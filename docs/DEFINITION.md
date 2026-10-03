@@ -1112,4 +1112,24 @@ Timo am 03.10.2026: *"Ich würde mich gerne um die Gamification kümmern: den HU
 
 **Schritt 1 gebaut am 03.10.2026:** `td-core/src/spiel.ts` (`SPIELPAKET_MACHER` mit Bereichen als Baum und vier Attributen, `XP_GROESSEN` 10/25/50, Kurve `stufeAus` aus dem rln-Bestand, `questAus`, `teilnahmeAus`, `spielstand` nur aus bestätigten Teilnahmen, niemand bestätigt sich selbst, eine Quest zählt einmal), Tests `td-core/tests/spiel.test.ts`.
 
-**Offen für Timo:** die Bereiche des Macher-Pakets, feste XP-Stufen je Quest (klein 10, mittel 25, groß 50) oder frei, wer bestätigen darf, und die Attribute des Charakters.
+### 14.5 Die Rechenregel (freigegeben von Timo am 03.10.2026 abends)
+
+Grundlage: `docs/REAL-LIFE-GAME-GRUNDMODELL.md` und die Recherche `08-ROLLENSPIEL-MATHEMATIK.md` im Workspace (`10-vision/Real-Life-Network/Visionen/Module/07-Gamification-Recherche/`). Timo: *"Wenn in Hamburg eine Quest ist, muss die genauso von Attributen her das hergeben wie in München."*
+
+| Regel | Festlegung | Eine Quelle |
+|---|---|---|
+| **Kurve** | Stufe n beginnt bei `ceil(100 · (n−1)^1,6)` XP; Stufe 50 nach rund 1.010 aktiven Stunden | `xpFuerStufe` |
+| **Stufe** | das größte n mit `xpFuerStufe(n) ≤ xp`, ganzzahlig bestimmt, für jede Achse dieselbe Funktion | `stufeVon`, `stufeAus` |
+| **Wertung `regel_v1`** | `P = h × (K + G + S + I)`, `XP = 10 × P`; h aktive Stunden (je Tag höchstens 8, auf halbe Stunden abgerundet); K aus MET (unter 3 → 1, unter 6 → 2, sonst 3); G Niveau 1 bis 3; S allein 0, mit anderen 1, trägt die Gruppe 2; I Innen 0 bis 2 aus dem Katalog | `wertung`, `REGEL_V1` |
+| **Lebens-Anteile** | Körper 10·h·K, Geist 10·h·G, Soziales 10·h·S bei S = 1, Gemeinschaft 10·h·S bei S = 2, Seele oder Bewusstsein 10·h·I nach Ziel; Summe = XP, ohne Rundung | `wertung(…).leben` |
+| **Größe** | nur Anzeige: bis 120 XP klein, bis 360 mittel, bis 1.080 groß, darüber episch | `groesseAus` |
+| **Namen** | die sechs Lebens-Attribute (Seele, Geist, Bewusstsein, Körper, Soziales, Gemeinschaft) gehören dem Lebens-Universum; kein Spielpaket trägt sie als Bereich oder Attribut. Im Macher-Paket heißt der Bereich „Zusammenarbeit“ | `LEBENS_ATTRIBUTE`, `paketPruefen` |
+| **Nie in der Rechnung** | Ort, Datum, Gruppengröße, Stufe der Person, Zahl der Zeugen; keine Streaks, keine Ortsfaktoren, kein Abschlag für Erfahrene | Tests |
+
+Die festen Größen 10/25/50 (`XP_GROESSEN`) entfallen.
+
+**Schritt 1b (dieser Bau):** Kurve, ganzzahlige Stufe, `wertung` mit Lebens-Anteilen, `groesseAus`, Umbenennung „Zusammenarbeit“, Paket-Prüfung. Die Quest trägt weiter `belohnung` je Bereich.
+
+**Schritt 1c (folgt):** der gemeinsame Tätigkeits-Katalog (`taetigkeit@version` mit Compendium-Code, MET, Innen-Wert und Ziel, Bereichsanteilen); die Quest trägt dann Tätigkeit, Stunden und Niveau statt rohen XP, die Teilnahme ihre Rolle; das Lebens-Universum rechnet aus allen Abschlüssen; der Deckel von 500 XP je Bereich weicht der Grenze von 8 Stunden je Tag.
+
+**Entschieden:** Bereiche des Macher-Pakets wie gebaut, „Gemeinschaft“ heißt dort „Zusammenarbeit“; XP aus der Wertung statt fester Größen; Bestätigung über QR, Gastgeber, Mentor, Peer, Gruppe, Bild als Beleg (Grundmodell Abschnitt V); Attribute des Macher-Pakets Handwerk, Natur, Wissen, Zusammenarbeit.

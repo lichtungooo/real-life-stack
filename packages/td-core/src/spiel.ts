@@ -55,20 +55,98 @@ export const SPIELPAKET_MACHER: Spielpaket = /* @__PURE__ */ Object.freeze({
     { id: "textil", name: "Textil", symbol: "scissors" },
     { id: "digital", name: "Digital", symbol: "cpu" },
     { id: "digital-programmieren", name: "Programmieren", eltern: "digital" },
-    { id: "gemeinschaft", name: "Gemeinschaft", symbol: "users" },
-    { id: "gemeinschaft-lehren", name: "Lehren", eltern: "gemeinschaft" },
-    { id: "gemeinschaft-moderation", name: "Moderation", eltern: "gemeinschaft" },
+    { id: "zusammenarbeit", name: "Zusammenarbeit", symbol: "users" },
+    { id: "zusammenarbeit-lehren", name: "Lehren", eltern: "zusammenarbeit" },
+    { id: "zusammenarbeit-moderation", name: "Moderation", eltern: "zusammenarbeit" },
   ]),
   attribute: Object.freeze([
     { id: "handwerk", name: "Handwerk", aus: ["holz", "metall", "elektro", "textil"] },
     { id: "natur", name: "Natur", aus: ["garten"] },
     { id: "wissen", name: "Wissen", aus: ["digital"] },
-    { id: "gemeinschaft", name: "Gemeinschaft", aus: ["gemeinschaft"] },
+    { id: "zusammenarbeit", name: "Zusammenarbeit", aus: ["zusammenarbeit"] },
   ]),
 })
 
-/** Feste XP-Größen für eine Quest, damit Quests vergleichbar bleiben. */
-export const XP_GROESSEN = Object.freeze({ klein: 10, mittel: 25, gross: 50 })
+// ── Das Lebens-Universum ───────────────────────────────────────────────────
+
+/** Die sechs Lebens-Attribute; kein Spielpaket darf ihre Namen tragen (14.5). */
+export const LEBENS_ATTRIBUTE = /* @__PURE__ */ Object.freeze([
+  { id: "seele", name: "Seele" },
+  { id: "geist", name: "Geist" },
+  { id: "bewusstsein", name: "Bewusstsein" },
+  { id: "koerper", name: "Körper" },
+  { id: "soziales", name: "Soziales" },
+  { id: "gemeinschaft", name: "Gemeinschaft" },
+] as const)
+
+export type LebensAttribut = (typeof LEBENS_ATTRIBUTE)[number]["id"]
+
+/** Was an einem Spielpaket nicht stimmt; leer heißt in Ordnung. */
+export function paketPruefen(paket: Spielpaket): string[] {
+  const probleme: string[] = []
+  const lebensNamen = new Set<string>(LEBENS_ATTRIBUTE.flatMap((l) => [l.id, l.name.toLowerCase()]))
+  for (const x of [...paket.bereiche, ...paket.attribute]) {
+    if (lebensNamen.has(x.id) || lebensNamen.has(x.name.toLowerCase())) probleme.push(`„${x.id}“ trägt einen Lebens-Namen`)
+  }
+  const wurzelIn = new Map<string, number>()
+  for (const at of paket.attribute) for (const w of at.aus) wurzelIn.set(w, (wurzelIn.get(w) ?? 0) + 1)
+  for (const [w, n] of wurzelIn) if (n > 1) probleme.push(`Wurzel „${w}“ speist ${n} Attribute`)
+  return probleme
+}
+
+// ── Die Wertung einer Quest (regel_v1) ─────────────────────────────────────
+
+export const REGEL_V1 = Object.freeze({ id: "regel_v1", xpJePunkt: 10, maxStundenJeTag: 8 })
+
+export type Groesse = "klein" | "mittel" | "gross" | "episch"
+
+/** Körper-Stufe aus dem MET-Wert des Compendium of Physical Activities. */
+export function koerperKlasse(met: number): 1 | 2 | 3 {
+  return met < 3 ? 1 : met < 6 ? 2 : 3
+}
+
+/** Die Größe ist nur eine Anzeige; die XP folgen allein aus der Wertung. */
+export function groesseAus(xp: number): Groesse {
+  return xp <= 120 ? "klein" : xp <= 360 ? "mittel" : xp <= 1080 ? "gross" : "episch"
+}
+
+export interface WertungEingabe {
+  /** Aktive Stunden ohne Anreise und Pausen. */
+  stunden: number
+  tage?: number
+  K: 1 | 2 | 3
+  G: 1 | 2 | 3
+  S: 0 | 1 | 2
+  I: 0 | 1 | 2
+  innenZiel?: "seele" | "bewusstsein"
+}
+
+export interface Wertung {
+  regel: string
+  stunden: number
+  punkte: number
+  xp: number
+  groesse: Groesse
+  leben: Record<LebensAttribut, number>
+}
+
+/**
+ * P = h × (K + G + S + I), XP = 10 × P. Ort, Gruppengröße und Stufe der Person
+ * gehen nicht ein: dieselbe Tätigkeit bringt überall dieselben XP.
+ */
+export function wertung(e: WertungEingabe): Wertung {
+  const tage = Math.max(1, Math.floor(e.tage ?? 1))
+  const roh = Number.isFinite(e.stunden) && e.stunden > 0 ? e.stunden : 0
+  const h = Math.floor(Math.min(roh, REGEL_V1.maxStundenJeTag * tage) * 2) / 2
+  const je = (w: number) => REGEL_V1.xpJePunkt * h * w
+  const leben: Record<LebensAttribut, number> = { seele: 0, geist: je(e.G), bewusstsein: 0, koerper: je(e.K), soziales: 0, gemeinschaft: 0 }
+  if (e.S === 1) leben.soziales = je(e.S)
+  if (e.S === 2) leben.gemeinschaft = je(e.S)
+  if (e.I > 0) leben[e.innenZiel ?? "bewusstsein"] = je(e.I)
+  const punkte = h * (e.K + e.G + e.S + e.I)
+  const xp = REGEL_V1.xpJePunkt * punkte
+  return { regel: REGEL_V1.id, stunden: h, punkte, xp, groesse: groesseAus(xp), leben }
+}
 
 /** Wer eine Teilnahme bestätigen darf (RLNP §10, vereinfacht). */
 export type BestaetigtVon = "gastgeber" | "mentor" | "dabei"
@@ -87,9 +165,18 @@ export function bereichsKette(paket: Spielpaket, id: string): string[] {
 
 // ── Stufe aus XP ───────────────────────────────────────────────────────────
 
-/** Die Kurve aus unserem rln-Bestand: Stufe n beginnt bei 100 · (n−1)^1,5 XP. */
+/** Stufe n beginnt bei 100 · (n−1)^1,6 XP (14.5). */
 export function xpFuerStufe(stufe: number): number {
-  return stufe <= 1 ? 0 : Math.ceil(100 * Math.pow(stufe - 1, 1.5))
+  return stufe <= 1 ? 0 : Math.ceil(100 * Math.pow(stufe - 1, 1.6))
+}
+
+/** Das größte n mit xpFuerStufe(n) ≤ xp; ganzzahlig, weil die Umkehr mit pow auf Schwellen eine Stufe verliert. */
+export function stufeVon(xp: number): number {
+  const x = Number.isFinite(xp) && xp > 0 ? Math.floor(xp) : 0
+  let n = Math.max(1, Math.floor(Math.pow(x / 100, 1 / 1.6)) + 1)
+  while (xpFuerStufe(n + 1) <= x) n++
+  while (n > 1 && xpFuerStufe(n) > x) n--
+  return n
 }
 
 export interface StufenStand {
@@ -105,7 +192,7 @@ export interface StufenStand {
 
 export function stufeAus(xp: number): StufenStand {
   const x = Number.isFinite(xp) && xp > 0 ? Math.floor(xp) : 0
-  const stufe = x <= 0 ? 1 : Math.floor(Math.pow(x / 100, 1 / 1.5)) + 1
+  const stufe = stufeVon(x)
   const beginn = xpFuerStufe(stufe)
   const breite = xpFuerStufe(stufe + 1) - beginn
   return { xp: x, stufe, inStufe: x - beginn, stufeBreite: breite, anteil: breite > 0 ? (x - beginn) / breite : 0 }
