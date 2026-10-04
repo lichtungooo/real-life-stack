@@ -1209,6 +1209,61 @@ Die festen Größen 10/25/50 (`XP_GROESSEN`) entfallen.
 
 **Schritt 1b (dieser Bau):** Kurve, ganzzahlige Stufe, `wertung` mit Lebens-Anteilen, `groesseAus`, Umbenennung „Zusammenarbeit“, Paket-Prüfung. Die Quest trägt weiter `belohnung` je Bereich.
 
-**Schritt 1c (folgt):** der gemeinsame Tätigkeits-Katalog (`taetigkeit@version` mit Compendium-Code, MET, Innen-Wert und Ziel, Bereichsanteilen); die Quest trägt dann Tätigkeit, Stunden und Niveau statt rohen XP, die Teilnahme ihre Rolle; das Lebens-Universum rechnet aus allen Abschlüssen; der Deckel von 500 XP je Bereich weicht der Grenze von 8 Stunden je Tag.
+**Schritt 1c (gebaut am 04.10.2026, siehe 14.6):** der gemeinsame Tätigkeits-Katalog (`taetigkeit@version` mit Compendium-Code, MET, Innen-Wert und Ziel, Bereichsanteilen); die Quest trägt dann Tätigkeit, Stunden und Niveau statt rohen XP, die Teilnahme ihre Rolle; das Lebens-Universum rechnet aus allen Abschlüssen; der Deckel von 500 XP je Bereich weicht der Grenze von 8 Stunden je Tag.
 
 **Entschieden:** Bereiche des Macher-Pakets wie gebaut, „Gemeinschaft“ heißt dort „Zusammenarbeit“; XP aus der Wertung statt fester Größen; Bestätigung über QR, Gastgeber, Mentor, Peer, Gruppe, Bild als Beleg (Grundmodell Abschnitt V); Attribute des Macher-Pakets Handwerk, Natur, Wissen, Zusammenarbeit.
+
+### 14.6 Der Tätigkeits-Katalog (Schritt 1c)
+
+**Frage, die dieser Abschnitt beantwortet:** Was folgt daraus, dass eine Quest eine Tätigkeit aus dem Katalog trägt?
+
+Heute trägt eine Quest rohe XP je Bereich, die ein Mensch eintippt. Dann bringt derselbe Bogenkurs in Hamburg 50 XP und in München 30. Künftig trägt die Quest nur, **was** getan wird (eine Tätigkeit mit Version), **wie lange** und **auf welchem Niveau**. Die Teilnahme trägt die **Rolle** des Menschen. Alles Weitere steht fest an der Tätigkeit: der Körperwert aus dem gemessenen MET, der Innen-Wert, die Bereichsanteile je Spielpaket. Daraus rechnet `wertung` (14.5) die XP, an jedem Ort gleich. Spiele und Netzwerke (Antons Spec 01, Schicht „Real Life Game“) liegen außerhalb des Stacks; der Katalog gehört darum nach `td-core` und berührt keinen Code von Anton.
+
+#### Eintrag: eine Tätigkeit
+
+| Feld | Schicht | Zweck |
+|---|---|---|
+| `id`, `version` | td-core | Kennung; eine Quest zeigt auf `id@version` |
+| `name`, `aliase` | td-core | wie Menschen die Tätigkeit nennen; Aliase führen die KI und die Suche zum selben Eintrag |
+| `compendium`, `met` | td-core | Code und MET-Wert aus dem Compendium of Physical Activities 2024; `stellvertreter: true`, wenn der Code eine verwandte Tätigkeit beschreibt |
+| `geistZusatz` | td-core | +1 auf G, wenn schon der Einstieg Planen oder ein eigenes Werkstück verlangt |
+| `innen`, `innenZiel` | td-core | 0 bis 2, Ziel Seele oder Bewusstsein |
+| `bereiche` | td-core | je Spielpaket höchstens drei Bereiche mit Anteilen in Zehnteln, Summe 1, Hauptanteil mindestens 0,5 |
+| `stundenRichtwert` | td-core | Hilfe beim Anlegen; die Quest nennt ihre echten Stunden selbst |
+| Name, Symbol in der Oberfläche | td-ui | folgt mit Schritt 2 |
+
+#### Eintrag: was Quest und Teilnahme neu tragen
+
+| Wo | Feld | Zweck |
+|---|---|---|
+| Quest (`type: "quest"`, `data`) | `taetigkeit` (`id@version`), `stunden`, `tage`, `niveau` (einsteiger, fortgeschritten, meister) | Eingaben der Wertung |
+| Teilnahme (`type: "quest-run"`, `data`) | `rolle` (`allein`, `mit-anderen`, `traegt`) | S der Wertung; der Gastgeber trägt, wer anleitet, trägt |
+
+#### Regeln
+
+1. **Die eine Quelle** ist `TAETIGKEITEN` in `td-core/src/taetigkeiten.ts`, gelesen über `taetigkeitAus(id@version)`. Eine zweite Liste von Tätigkeiten, Werten oder Anteilen ist ein Fehler, auch in einem Formular oder einem MCP-Werkzeug.
+2. **Gleich an jedem Ort.** Die Werte stehen im Code des Kerns, weil sie sich zwischen Instanzen gerade **nicht** unterscheiden dürfen. Ort, Datum, Gruppengröße und Stufe der Person gehen nie ein.
+3. **Versionen bleiben.** Wer einen Wert ändert, legt eine neue Version an. Die alte bleibt im Katalog, damit jede Quest ihre Zahl behält. Nur in großzügige Richtung, siehe Recherche.
+4. **Ein Space ergänzt additiv.** Eigene Tätigkeiten stehen in `Group.data.taetigkeiten` mit eigener Kennung. Eine Kennung des Kerns zu überschreiben ist ein Konflikt und wird abgewiesen, kein Shadowing.
+5. **Unbekanntes bleibt erhalten.** Eine Quest ohne oder mit unbekannter Tätigkeit bleibt sichtbar, bringt keine XP und zeigt „Tätigkeit fehlt“. Alte Felder wie `belohnung` bleiben in `data` stehen und zählen nicht mehr. Eine Teilnahme ohne Rolle zählt als „allein“ (S = 0) und zeigt „Rolle fehlt“. Ein Bereich, den das Paket nicht kennt, nimmt keinen Anteil, die Prüfung meldet ihn.
+6. **Bereichs-XP** verteilt `wertung` nach den Anteilen der Tätigkeit für das Paket, ganzzahlig nach größtem Rest. Lebens-XP verteilt sie nach K, G, S, I, ohne Rundung.
+7. **Das Lebens-Universum** rechnet `spielstand` aus allen bestätigten Teilnahmen des Menschen, in jedem Paket gleich, weil die Lebens-Anteile an der Tätigkeit hängen und nie am Paket.
+8. **Der Katalog trägt nicht:** XP-Zahlen, Rechte, Freischaltungen, Ortsfaktoren, Bewertungen von Menschen. Er trägt auch keine Vorschläge der KI; neue Tätigkeiten kommen über einen eigenen Weg mit Bestätigung durch einen Menschen (Schritt 1d, eigene Definition).
+
+#### Erste Fassung des Katalogs
+
+Die fünf durchgerechneten Tätigkeiten aus der Recherche. Stellvertreter-Codes sind markiert und warten auf Timos Blick.
+
+| id | Compendium, MET | geistZusatz | innen | Bereiche Macher |
+|---|---|---|---|---|
+| `bogenschiessen@1` | 15010, 4,3 | 0 | 1 Bewusstsein | keine |
+| `hochbeet-bauen@1` | 06050 Stellvertreter, 6,0 | 1 | 0 | Holz 0,5, Garten 0,5 |
+| `loeten@1` | 11038 Stellvertreter, 2,5 | 0 | 0 | Elektro 1,0 |
+| `schmieden@1` | 11042 Stellvertreter, 7,0 | 1 | 0 | Metall 1,0 |
+| `qigong@1` | 15670, 3,3 | 0 | 2 Bewusstsein | keine |
+
+Ob Schaffen mit den Händen auch Seele nährt (Recherche Seele, offene Entscheidung 4), ändert später `innen` von Hochbeet und Schmieden als neue Version.
+
+**Freigegeben:** Timo, 2026-10-04
+
+**Gebaut am 04.10.2026:** `td-core/src/taetigkeiten.ts` (`TAETIGKEITEN`, `taetigkeitAus`, `taetigkeitenAusSpace`, `katalogPruefen`); in `spiel.ts` trägt die Quest `taetigkeit`, `stunden`, `tage`, `niveau`, die Teilnahme `rolle`; `wertungFuer`, `bereichsXp` (größter Rest), `spielstand` mit `leben` und den Hinweisen `taetigkeit-fehlt` und `rolle-fehlt`. Der Deckel von 500 XP ist mit `belohnung` entfallen. Tests `tests/taetigkeiten.test.ts` und `tests/spiel.test.ts`.

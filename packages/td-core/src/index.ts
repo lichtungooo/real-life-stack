@@ -231,6 +231,8 @@ export {
   koerperKlasse,
   groesseAus,
   wertung,
+  wertungFuer,
+  bereichsXp,
   bereichsKette,
   xpFuerStufe,
   stufeVon,
@@ -255,4 +257,15 @@ export {
   type Bestaetigung,
   type QuestEintrag,
   type Spielstand,
+  type Hinweis,
 } from "./spiel.js"
+export {
+  TAETIGKEITEN,
+  taetigkeitSchluessel,
+  taetigkeitAus,
+  taetigkeitenAusSpace,
+  katalogPruefen,
+  type Taetigkeit,
+  type Niveau,
+  type Rolle,
+} from "./taetigkeiten.js"

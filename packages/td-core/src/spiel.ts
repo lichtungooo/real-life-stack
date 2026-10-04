@@ -9,7 +9,8 @@
 // sondern aus bestätigten Teilnahmen gerechnet. Die Seite behauptet nicht
 // mehr, als die Bestätigungen tragen. Keine Rangliste.
 
-import { liste, objekt, text, texte, zahl, type Roh } from "./schleuse.js"
+import { text, texte, zahl, type Roh } from "./schleuse.js"
+import { taetigkeitAus, type Niveau, type Rolle, type Taetigkeit } from "./taetigkeiten.js"
 
 // ── Das Spielpaket eines Netzwerks ─────────────────────────────────────────
 
@@ -204,8 +205,12 @@ export interface Quest {
   id: string
   titel: string
   beschreibung: string | null
-  /** Was die Quest bringt, je Bereich. */
-  belohnung: { bereich: string; xp: number }[]
+  /** Was getan wird, als `id@version` aus dem Katalog (14.6). */
+  taetigkeit: string | null
+  /** Aktive Stunden über alle Tage. */
+  stunden: number | null
+  tage: number | null
+  niveau: Niveau
   /** Was man in der Realität gewinnt: Wissen, Werkzeug, Essen, Kontakt. */
   lohn: string[]
   bestaetigtVon: BestaetigtVon
@@ -214,23 +219,24 @@ export interface Quest {
   zeit: string | null
 }
 
-/** Eine Quest aus rohen Daten; Bereiche, die das Paket nicht kennt, fallen weg. */
-export function questAus(id: string, daten: Roh | null | undefined, paket: Spielpaket = SPIELPAKET_MACHER): Quest | null {
+const NIVEAUS: readonly Niveau[] = ["einsteiger", "fortgeschritten", "meister"]
+const ROLLEN: readonly Rolle[] = ["allein", "mit-anderen", "traegt"]
+
+/** Eine Quest aus rohen Daten. Felder, die die Quest nicht mehr liest (etwa `belohnung`), bleiben in `data` und zählen nicht. */
+export function questAus(id: string, daten: Roh | null | undefined): Quest | null {
   const d = daten ?? {}
   const titel = text(d.title) ?? text(d.titel)
   if (!titel) return null
-  const bekannt = new Set(paket.bereiche.map((b) => b.id))
-  const belohnung = liste(d.belohnung)
-    .map((x) => objekt(x))
-    .map((o) => ({ bereich: text(o?.bereich) ?? "", xp: zahl(o?.xp) ?? 0 }))
-    .filter((b) => bekannt.has(b.bereich) && b.xp > 0)
-    .map((b) => ({ ...b, xp: Math.min(Math.round(b.xp), 500) }))
   const von = text(d.bestaetigtVon)
+  const niveau = text(d.niveau)
   return {
     id,
     titel,
     beschreibung: text(d.description) ?? text(d.beschreibung),
-    belohnung,
+    taetigkeit: text(d.taetigkeit),
+    stunden: zahl(d.stunden),
+    tage: zahl(d.tage),
+    niveau: NIVEAUS.includes(niveau as Niveau) ? (niveau as Niveau) : "einsteiger",
     lohn: texte(d.lohn),
     bestaetigtVon: von === "mentor" || von === "dabei" ? von : "gastgeber",
     plaetze: zahl(d.plaetze),
@@ -246,6 +252,8 @@ export interface Teilnahme {
   quest: string
   person: string
   stand: TeilnahmeStand
+  /** Allein, mit anderen, oder trägt die Gruppe (leitet an, richtet aus). */
+  rolle: Rolle | null
 }
 
 export function teilnahmeAus(id: string, daten: Roh | null | undefined): Teilnahme | null {
@@ -253,7 +261,40 @@ export function teilnahmeAus(id: string, daten: Roh | null | undefined): Teilnah
   const quest = text(d.quest)
   const person = text(d.person)
   if (!quest || !person) return null
-  return { id, quest, person, stand: d.stand === "gemeldet" ? "gemeldet" : "angenommen" }
+  const rolle = text(d.rolle)
+  return {
+    id, quest, person,
+    stand: d.stand === "gemeldet" ? "gemeldet" : "angenommen",
+    rolle: ROLLEN.includes(rolle as Rolle) ? (rolle as Rolle) : null,
+  }
+}
+
+// ── Wertung aus der Tätigkeit (14.6) ───────────────────────────────────────
+
+const NIVEAU_WERT: Record<Niveau, 1 | 2 | 3> = { einsteiger: 1, fortgeschritten: 2, meister: 3 }
+const ROLLE_WERT: Record<Rolle, 0 | 1 | 2> = { allein: 0, "mit-anderen": 1, traegt: 2 }
+
+/** Die Wertung einer Teilnahme: K aus MET, G aus Niveau und Zusatz (wer trägt, mindestens 2), S aus der Rolle, I aus dem Katalog. */
+export function wertungFuer(t: Taetigkeit, q: { stunden: number; tage?: number | null; niveau: Niveau }, rolle: Rolle): Wertung {
+  let G = Math.min(3, NIVEAU_WERT[q.niveau] + t.geistZusatz)
+  if (rolle === "traegt") G = Math.max(G, 2)
+  return wertung({
+    stunden: q.stunden, tage: q.tage ?? 1,
+    K: koerperKlasse(t.met), G: G as 1 | 2 | 3, S: ROLLE_WERT[rolle], I: t.innen, innenZiel: t.innenZiel,
+  })
+}
+
+/** XP auf Bereiche nach Anteilen, ganzzahlig nach größtem Rest; Gleichstand in Reihenfolge der Anteile. */
+export function bereichsXp(xp: number, anteile: Readonly<Record<string, number>>): Record<string, number> {
+  const eintraege = Object.entries(anteile)
+  const roh = eintraege.map(([b, a]) => ({ b, voll: Math.floor(xp * a), rest: xp * a - Math.floor(xp * a) }))
+  let offen = Math.round(xp * eintraege.reduce((s, [, a]) => s + a, 0)) - roh.reduce((s, r) => s + r.voll, 0)
+  for (const r of [...roh].sort((x, y) => y.rest - x.rest)) {
+    if (offen <= 0) break
+    r.voll++
+    offen--
+  }
+  return Object.fromEntries(roh.map((r) => [r.b, r.voll]))
 }
 
 // ── Bestätigungen ──────────────────────────────────────────────────────────
@@ -280,17 +321,25 @@ export function bezeugt(b: Bestaetigung, t: Teilnahme): boolean {
 
 // ── Der Spielstand eines Menschen ──────────────────────────────────────────
 
+export type Hinweis = "taetigkeit-fehlt" | "rolle-fehlt"
+
 export interface QuestEintrag {
   quest: Quest
   teilnahme: Teilnahme
   /** „bestaetigt“ nur mit einer zählenden Bestätigung. */
   stand: TeilnahmeStand | "bestaetigt"
+  /** Was die Teilnahme bringt oder bringen wird; null, solange Tätigkeit oder Stunden fehlen. */
+  wertung: Wertung | null
+  hinweise: Hinweis[]
 }
 
 export interface Spielstand {
+  /** Das Universum des Pakets: nur XP, die in seine Bereiche fließen. */
   gesamt: StufenStand
   bereiche: Record<string, StufenStand>
   attribute: { id: string; name: string; stand: StufenStand }[]
+  /** Das Lebens-Universum: jede bestätigte Teilnahme, in jedem Paket gleich. */
+  leben: { gesamt: StufenStand; attribute: { id: LebensAttribut; name: string; stand: StufenStand }[] }
   quests: QuestEintrag[]
   /** Gemeldet, aber noch nicht bestätigt: zählt nicht als XP. */
   wartend: number
@@ -298,8 +347,8 @@ export interface Spielstand {
 
 /**
  * Der Spielstand eines Menschen aus Quests, Teilnahmen und Bestätigungen.
- * XP einer bestätigten Teilnahme zählen in ihrem Bereich und allen
- * Oberbereichen; die Gesamtstufe zählt jede XP einmal.
+ * Jede bestätigte Teilnahme wird aus ihrer Tätigkeit gewertet; die XP zählen
+ * in ihren Bereichen und deren Oberbereichen und vollständig im Leben.
  */
 export function spielstand(a: {
   person: string
@@ -307,12 +356,16 @@ export function spielstand(a: {
   teilnahmen: readonly Teilnahme[]
   bestaetigungen: readonly Bestaetigung[]
   paket?: Spielpaket
+  /** Eigene Tätigkeiten des Space (`taetigkeitenAusSpace`). */
+  eigene?: readonly Taetigkeit[]
   beispielwelt?: boolean
 }): Spielstand {
   const paket = a.paket ?? SPIELPAKET_MACHER
   const questJe = new Map(a.quests.map((q) => [q.id, q]))
   const xpJe = new Map<string, number>()
+  const lebenJe = new Map<LebensAttribut, number>()
   let gesamt = 0
+  let lebenGesamt = 0
   let wartend = 0
   const quests: QuestEintrag[] = []
   const gezaehlt = new Set<string>()
@@ -320,18 +373,26 @@ export function spielstand(a: {
     if (t.person !== a.person) continue
     const q = questJe.get(t.quest)
     if (!q) continue
+    const taetigkeit = taetigkeitAus(q.taetigkeit, a.eigene)
+    const hinweise: Hinweis[] = []
+    if (!taetigkeit) hinweise.push("taetigkeit-fehlt")
+    if (!t.rolle) hinweise.push("rolle-fehlt")
+    const w = taetigkeit && q.stunden ? wertungFuer(taetigkeit, { stunden: q.stunden, tage: q.tage, niveau: q.niveau }, t.rolle ?? "allein") : null
     const bestaetigt = a.bestaetigungen.some((b) => zaehlt(b, Boolean(a.beispielwelt)) && bezeugt(b, t))
-    quests.push({ quest: q, teilnahme: t, stand: bestaetigt ? "bestaetigt" : t.stand })
+    quests.push({ quest: q, teilnahme: t, stand: bestaetigt ? "bestaetigt" : t.stand, wertung: w, hinweise })
     if (!bestaetigt) {
       if (t.stand === "gemeldet") wartend++
       continue
     }
     // Eine Quest zählt für einen Menschen einmal, auch bei mehreren Teilnahmen.
-    if (gezaehlt.has(q.id)) continue
+    if (gezaehlt.has(q.id) || !w || !taetigkeit) continue
     gezaehlt.add(q.id)
-    for (const b of q.belohnung) {
-      gesamt += b.xp
-      for (const id of bereichsKette(paket, b.bereich)) xpJe.set(id, (xpJe.get(id) ?? 0) + b.xp)
+    lebenGesamt += w.xp
+    for (const [id, x] of Object.entries(w.leben) as [LebensAttribut, number][]) lebenJe.set(id, (lebenJe.get(id) ?? 0) + x)
+    for (const [bereich, x] of Object.entries(bereichsXp(w.xp, taetigkeit.bereiche[paket.id] ?? {}))) {
+      const kette = bereichsKette(paket, bereich)
+      if (kette.length) gesamt += x
+      for (const id of kette) xpJe.set(id, (xpJe.get(id) ?? 0) + x)
     }
   }
   const bereiche: Record<string, StufenStand> = {}
@@ -341,5 +402,9 @@ export function spielstand(a: {
     name: at.name,
     stand: stufeAus(at.aus.reduce((s, id) => s + (xpJe.get(id) ?? 0), 0)),
   }))
-  return { gesamt: stufeAus(gesamt), bereiche, attribute, quests, wartend }
+  const leben = {
+    gesamt: stufeAus(lebenGesamt),
+    attribute: LEBENS_ATTRIBUTE.map((l) => ({ id: l.id, name: l.name, stand: stufeAus(lebenJe.get(l.id) ?? 0) })),
+  }
+  return { gesamt: stufeAus(gesamt), bereiche, attribute, leben, quests, wartend }
 }

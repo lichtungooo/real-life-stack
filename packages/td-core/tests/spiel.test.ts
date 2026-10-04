@@ -1,9 +1,10 @@
 /** Das Real Life Game (DEFINITION Teil 14): Kurve, Wertung, Quest, Spielstand nur aus bestätigten Teilnahmen. */
 import { describe, expect, it } from "vitest"
 import {
-  LEBENS_ATTRIBUTE, SPIELPAKET_MACHER, bereichsKette, bezeugt, groesseAus, koerperKlasse, paketPruefen, questAus,
-  spielstand, stufeAus, stufeVon, teilnahmeAus, wertung, xpFuerStufe, type Bestaetigung, type Spielpaket,
+  LEBENS_ATTRIBUTE, SPIELPAKET_MACHER, bereichsKette, bereichsXp, bezeugt, groesseAus, koerperKlasse, paketPruefen, questAus,
+  spielstand, stufeAus, stufeVon, teilnahmeAus, wertung, wertungFuer, xpFuerStufe, type Bestaetigung, type Spielpaket,
 } from "../src/spiel"
+import { taetigkeitAus } from "../src/taetigkeiten"
 
 describe("Stufe aus XP (14.5)", () => {
   it("die Kurve mit Exponent 1,6", () => {
@@ -75,54 +76,124 @@ describe("Spielpaket (14.5)", () => {
   })
 })
 
-describe("Quest und Teilnahme", () => {
-  it("unbekannte Bereiche und Unsinn fallen weg, XP gedeckelt", () => {
-    const q = questAus("q1", { title: "Hochbeet bauen", belohnung: [{ bereich: "holz-moebelbau", xp: 25 }, { bereich: "mond", xp: 99 }, { bereich: "garten", xp: 9999 }, { bereich: "holz", xp: -3 }], lohn: ["Gemüse", ""], bestaetigtVon: "boese" })!
-    expect(q.belohnung).toEqual([{ bereich: "holz-moebelbau", xp: 25 }, { bereich: "garten", xp: 500 }])
-    expect(q.lohn).toEqual(["Gemüse"])
-    expect(q.bestaetigtVon).toBe("gastgeber")
+describe("Quest und Teilnahme (14.6)", () => {
+  it("die Quest trägt Tätigkeit, Stunden, Niveau; alte belohnung bleibt in data und zählt nicht", () => {
+    const q = questAus("q1", { title: "Hochbeet bauen", taetigkeit: "hochbeet-bauen@1", stunden: 12, tage: 2, niveau: "fortgeschritten", belohnung: [{ bereich: "holz", xp: 9999 }], lohn: ["Gemüse", ""], bestaetigtVon: "boese" })!
+    expect(q).toMatchObject({ taetigkeit: "hochbeet-bauen@1", stunden: 12, tage: 2, niveau: "fortgeschritten", lohn: ["Gemüse"], bestaetigtVon: "gastgeber" })
+    expect("belohnung" in q).toBe(false)
+    expect(questAus("q2", { title: "Ohne alles" })).toMatchObject({ taetigkeit: null, stunden: null, tage: null, niveau: "einsteiger" })
     expect(questAus("x", { beschreibung: "ohne Titel" })).toBeNull()
+  })
+
+  it("die Teilnahme trägt ihre Rolle, Unbekanntes wird null", () => {
+    expect(teilnahmeAus("t", { quest: "q1", person: "mira", rolle: "traegt" })!.rolle).toBe("traegt")
+    expect(teilnahmeAus("t", { quest: "q1", person: "mira", rolle: "chef" })!.rolle).toBeNull()
     expect(teilnahmeAus("t", { quest: "q1" })).toBeNull()
   })
+
   it("ein Bereich kennt seine Oberbereiche", () => {
     expect(bereichsKette(SPIELPAKET_MACHER, "holz-moebelbau")).toEqual(["holz-moebelbau", "holz"])
     expect(bereichsKette(SPIELPAKET_MACHER, "unbekannt")).toEqual([])
   })
 })
 
-describe("Spielstand", () => {
-  const quests = [
-    questAus("q1", { title: "Hochbeet", belohnung: [{ bereich: "holz-moebelbau", xp: 25 }, { bereich: "garten-gemuese", xp: 10 }] })!,
-    questAus("q2", { title: "Workshop leiten", belohnung: [{ bereich: "zusammenarbeit-lehren", xp: 50 }] })!,
-  ]
-  const teilnahmen = [
-    teilnahmeAus("t1", { quest: "q1", person: "mira", stand: "gemeldet" })!,
-    teilnahmeAus("t2", { quest: "q2", person: "mira", stand: "gemeldet" })!,
-    teilnahmeAus("t3", { quest: "q1", person: "jan", stand: "gemeldet" })!,
-  ]
-  const signiert = (subjectId: string, issuerId = "gastgeber"): Bestaetigung => ({ subjectId, issuerId, trustLevel: "signed-attested" })
+describe("Wertung aus der Tätigkeit (14.6)", () => {
+  const t = (ref: string) => taetigkeitAus(ref)!
+  const ein = (stunden: number, tage = 1) => ({ stunden, tage, niveau: "einsteiger" as const })
 
-  it("nur bestätigte Teilnahmen zählen, in Bereich, Oberbereich, gesamt und Attribut", () => {
-    const s = spielstand({ person: "mira", quests, teilnahmen, bestaetigungen: [signiert("t1")] })
-    expect(s.gesamt.xp).toBe(35)
-    expect(s.bereiche["holz-moebelbau"].xp).toBe(25)
-    expect(s.bereiche.holz.xp).toBe(25)
-    expect(s.bereiche.garten.xp).toBe(10)
-    expect(s.attribute.find((a) => a.id === "handwerk")!.stand.xp).toBe(25)
-    expect(s.wartend).toBe(1)
-    expect(s.quests.map((q) => q.stand)).toEqual(["bestaetigt", "gemeldet"])
+  it("die fünf Beispiele der Recherche", () => {
+    expect(wertungFuer(t("bogenschiessen@1"), ein(2), "mit-anderen").xp).toBe(100)
+    expect(wertungFuer(t("hochbeet-bauen@1"), ein(12, 2), "allein").xp).toBe(600)
+    expect(wertungFuer(t("loeten@1"), ein(1), "traegt").xp).toBe(50)
+    expect(wertungFuer(t("loeten@1"), ein(1), "mit-anderen").xp).toBe(30)
+    expect(wertungFuer(t("schmieden@1"), ein(21, 3), "mit-anderen").xp).toBe(1260)
+    expect(wertungFuer(t("qigong@1"), ein(1), "mit-anderen").xp).toBe(60)
   })
 
-  it("niemand bestätigt sich selbst; Demo zählt nur in der Beispielwelt; attests über Relation", () => {
-    expect(spielstand({ person: "mira", quests, teilnahmen, bestaetigungen: [signiert("t1", "mira")] }).gesamt.xp).toBe(0)
+  it("Geist höchstens 3, wer trägt, mindestens 2", () => {
+    expect(wertungFuer(t("hochbeet-bauen@1"), { stunden: 1, tage: 1, niveau: "meister" }, "allein").punkte).toBe(6)
+    expect(wertungFuer(t("bogenschiessen@1"), ein(1), "traegt").punkte).toBe(2 + 2 + 2 + 1)
+  })
+
+  it("Bereichs-XP nach größtem Rest, Summe bleibt", () => {
+    expect(bereichsXp(600, { holz: 0.5, garten: 0.5 })).toEqual({ holz: 300, garten: 300 })
+    expect(bereichsXp(25, { holz: 0.5, garten: 0.5 })).toEqual({ holz: 13, garten: 12 })
+    expect(bereichsXp(55, { metall: 0.7, holz: 0.3 })).toEqual({ metall: 39, holz: 16 })
+    expect(bereichsXp(100, {})).toEqual({})
+  })
+})
+
+describe("Spielstand (14.6)", () => {
+  const quests = [
+    questAus("q1", { title: "Hochbeet", taetigkeit: "hochbeet-bauen@1", stunden: 12, tage: 2 })!,
+    questAus("q2", { title: "Bogen in Hamburg", taetigkeit: "bogenschiessen@1", stunden: 2, ort: "Hamburg" })!,
+    questAus("q3", { title: "Bogen in München", taetigkeit: "bogenschiessen@1", stunden: 2, ort: "München" })!,
+    questAus("q4", { title: "Ohne Tätigkeit", stunden: 3, belohnung: [{ bereich: "holz", xp: 500 }] })!,
+    questAus("q5", { title: "Löten zeigen", taetigkeit: "loeten@1", stunden: 1 })!,
+  ]
+  const teilnahmen = [
+    teilnahmeAus("t1", { quest: "q1", person: "mira", stand: "gemeldet", rolle: "allein" })!,
+    teilnahmeAus("t2", { quest: "q2", person: "mira", stand: "gemeldet", rolle: "mit-anderen" })!,
+    teilnahmeAus("t3", { quest: "q3", person: "jan", stand: "gemeldet", rolle: "mit-anderen" })!,
+    teilnahmeAus("t4", { quest: "q4", person: "mira", stand: "gemeldet", rolle: "allein" })!,
+    teilnahmeAus("t5", { quest: "q5", person: "mira", stand: "gemeldet" })!,
+  ]
+  const signiert = (subjectId: string, issuerId = "gastgeber"): Bestaetigung => ({ subjectId, issuerId, trustLevel: "signed-attested" })
+  const alle = ["t1", "t2", "t3", "t4", "t5"].map((id) => signiert(id))
+
+  it("Hamburg und München bringen dieselben XP", () => {
+    const mira = spielstand({ person: "mira", quests, teilnahmen, bestaetigungen: alle })
+    const jan = spielstand({ person: "jan", quests, teilnahmen, bestaetigungen: alle })
+    const hamburg = mira.quests.find((e) => e.quest.id === "q2")!.wertung!
+    const muenchen = jan.quests.find((e) => e.quest.id === "q3")!.wertung!
+    expect(hamburg).toEqual(muenchen)
+    expect(jan.leben.gesamt.xp).toBe(100)
+  })
+
+  it("das Universum zählt seine Bereiche, das Leben zählt alles", () => {
+    const s = spielstand({ person: "mira", quests, teilnahmen, bestaetigungen: alle })
+    expect(s.bereiche.holz.xp).toBe(300)
+    expect(s.bereiche.garten.xp).toBe(300)
+    expect(s.bereiche.elektro.xp).toBe(20)
+    expect(s.gesamt.xp).toBe(620)
+    expect(s.attribute.find((a) => a.id === "handwerk")!.stand.xp).toBe(320)
+    expect(s.leben.gesamt.xp).toBe(600 + 100 + 20)
+    const leben = Object.fromEntries(s.leben.attribute.map((a) => [a.id, a.stand.xp]))
+    expect(leben).toEqual({ seele: 0, geist: 240 + 20 + 10, bewusstsein: 20, koerper: 360 + 40 + 10, soziales: 20, gemeinschaft: 0 })
+  })
+
+  it("Unbekanntes bleibt sichtbar: Tätigkeit fehlt, Rolle fehlt", () => {
+    const s = spielstand({ person: "mira", quests, teilnahmen, bestaetigungen: alle })
+    const ohne = s.quests.find((e) => e.quest.id === "q4")!
+    expect(ohne.wertung).toBeNull()
+    expect(ohne.hinweise).toEqual(["taetigkeit-fehlt"])
+    const ohneRolle = s.quests.find((e) => e.quest.id === "q5")!
+    expect(ohneRolle.hinweise).toEqual(["rolle-fehlt"])
+    expect(ohneRolle.wertung!.xp).toBe(20)
+  })
+
+  it("nur bestätigte Teilnahmen zählen; niemand bestätigt sich selbst; Demo nur in der Beispielwelt", () => {
+    const nurEine = spielstand({ person: "mira", quests, teilnahmen, bestaetigungen: [signiert("t2")] })
+    expect(nurEine.leben.gesamt.xp).toBe(100)
+    expect(nurEine.wartend).toBe(3)
+    expect(spielstand({ person: "mira", quests, teilnahmen, bestaetigungen: [signiert("t2", "mira")] }).leben.gesamt.xp).toBe(0)
     const demo: Bestaetigung = { subjectId: "t2", issuerId: "x", trustLevel: "demo" }
-    expect(spielstand({ person: "mira", quests, teilnahmen, bestaetigungen: [demo] }).gesamt.xp).toBe(0)
-    expect(spielstand({ person: "mira", quests, teilnahmen, bestaetigungen: [demo], beispielwelt: true }).gesamt.xp).toBe(50)
+    expect(spielstand({ person: "mira", quests, teilnahmen, bestaetigungen: [demo] }).leben.gesamt.xp).toBe(0)
+    expect(spielstand({ person: "mira", quests, teilnahmen, bestaetigungen: [demo], beispielwelt: true }).leben.gesamt.xp).toBe(100)
     expect(bezeugt({ subjectId: "mira", issuerId: "x", trustLevel: "signed-attested", relations: [{ predicate: "attests", target: "t1" }] }, teilnahmen[0])).toBe(true)
   })
 
   it("eine Quest zählt einmal, auch bei doppelter Teilnahme", () => {
-    const doppelt = [...teilnahmen, teilnahmeAus("t4", { quest: "q1", person: "mira", stand: "gemeldet" })!]
-    expect(spielstand({ person: "mira", quests, teilnahmen: doppelt, bestaetigungen: [signiert("t1"), signiert("t4")] }).gesamt.xp).toBe(35)
+    const doppelt = [...teilnahmen, teilnahmeAus("t6", { quest: "q2", person: "mira", stand: "gemeldet", rolle: "mit-anderen" })!]
+    const s = spielstand({ person: "mira", quests, teilnahmen: doppelt, bestaetigungen: [signiert("t2"), signiert("t6")] })
+    expect(s.leben.gesamt.xp).toBe(100)
+  })
+
+  it("eine eigene Tätigkeit des Space zählt wie eine des Kerns", () => {
+    const eigene = [{ id: "kraeuterwanderung", version: 1, name: "Kräuterwanderung", aliase: [], compendium: "17080", met: 3.5, geistZusatz: 0 as const, innen: 1 as const, innenZiel: "bewusstsein" as const, bereiche: { macher: { garten: 1 } } }]
+    const q = questAus("k1", { title: "Kräuter", taetigkeit: "kraeuterwanderung@1", stunden: 2 })!
+    const tn = teilnahmeAus("k", { quest: "k1", person: "mira", stand: "gemeldet", rolle: "mit-anderen" })!
+    const s = spielstand({ person: "mira", quests: [q], teilnahmen: [tn], bestaetigungen: [signiert("k")], eigene })
+    expect(s.bereiche.garten.xp).toBe(100)
   })
 })
