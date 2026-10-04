@@ -59,3 +59,4 @@ steht in der Spalte Lehre (von Claude nachgetragen).
 | 2026-10-04-105153 | – | 57a1f4da | – | – | – | – | ohne Kimi ausgeliefert | Kimi Runde 1 und 2 über die Blind-Date-Korrekturen ohne kritischen Befund; der kleine Befund aus Runde 2 (doppelte Bilder) ist behoben und getestet |
 | 2026-10-04-121145 | – | fb23930d | – | – | – | – | ohne Kimi ausgeliefert | Timo: ausliefern, Kimi prüft nach (Erfolge, Schritt 5) |
 | 2026-10-04-133707 | – | 01466473 | – | – | – | – | ohne Kimi ausgeliefert | Timo: ausliefern, Kimi prüft nach. Profil-Reiter (9.3, freigegeben), eigenes Profil nachgeladen, Beispielwelt ohne Marker & Maps und Löwenherz (Timos Wunsch) |
+| 2026-10-04-151551 | – | bd09731c | – | – | – | – | ohne Kimi ausgeliefert | Timo: ausliefern, Kimi prüft nach (Reihen, Schritt 6) |
