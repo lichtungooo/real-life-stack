@@ -68,6 +68,11 @@
       "types": "./dist/src/person-profil.d.ts",
       "development": "./src/person-profil.tsx",
       "import": "./dist/src/person-profil.js"
+    },
+    "./blind-date": {
+      "types": "./dist/src/blind-date.d.ts",
+      "development": "./src/blind-date.tsx",
+      "import": "./dist/src/blind-date.js"
     }
   },
   "files": [

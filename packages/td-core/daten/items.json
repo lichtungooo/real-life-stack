@@ -361,6 +361,113 @@
     }
   },
   {
+    "@context": ["https://real-life-stack.org/vocab/base/v1"],
+    "id": "blind-date-muster-nora",
+    "type": "person",
+    "createdAt": "2026-10-04T06:00:00.000Z",
+    "createdBy": "timo",
+    "tags": ["Kassel", "Spaziergang", "Konzert"],
+    "data": {
+      "displayName": "Nora",
+      "rufname": "Nora",
+      "muster": true,
+      "einSatz": "Ich mag Umwege und frisches Brot.",
+      "jahrzehnt": "30er",
+      "bilder": [
+        "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=800&q=80",
+        "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=800&q=80"
+      ],
+      "wasMichBewegt": "Wie viel ein ehrliches Gespräch gerade mehr trägt als ein geplanter Abend.",
+      "wasIchGerneTeile": ["Spaziergang am Fluss", "selbst gebackenes Brot", "lange Küchengespräche", "Konzert ohne Vorwissen"],
+      "klingt": "Mazzy Star · Fade Into You",
+      "woIchGeradeBin": "Kassel, Nordstadt",
+      "wasIchSuche": "Jemanden, der mit mir in den Habichtswald geht und über etwas Albernes lacht.",
+      "position": { "type": "Point", "coordinates": [9.4924, 51.3225] },
+      "sichtbar": {
+        "rufname": "kontakte",
+        "einSatz": "oeffentlich",
+        "jahrzehnt": "kontakte",
+        "bilder": "kontakte",
+        "wasMichBewegt": "kontakte",
+        "wasIchGerneTeile": "oeffentlich",
+        "klingt": "kontakte",
+        "woIchGeradeBin": "kontakte",
+        "wasIchSuche": "kontakte"
+      }
+    }
+  },
+  {
+    "@context": ["https://real-life-stack.org/vocab/base/v1"],
+    "id": "blind-date-muster-jonas",
+    "type": "person",
+    "createdAt": "2026-10-04T06:00:00.000Z",
+    "createdBy": "timo",
+    "tags": ["Berlin", "Fahrrad", "Küche"],
+    "data": {
+      "displayName": "Jonas",
+      "rufname": "Jonas",
+      "muster": true,
+      "einSatz": "Beste Pläne entstehen beim Zwiebeln schneiden.",
+      "jahrzehnt": "40er",
+      "bilder": [
+        "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=800&q=80",
+        "https://images.unsplash.com/photo-1529333166437-7750a6dd5a70?w=800&q=80"
+      ],
+      "wasMichBewegt": "Dass ich seit einem Jahr jeden Freitag für die Nachbarschaft koche und jedes Mal weniger weiß, wer eigentlich wen bewirtet.",
+      "wasIchGerneTeile": ["eine Fahrradtour an einen Fluss", "Essen im Freien", "ehrliches Zuhören", "Buchläden"],
+      "klingt": "Rilke · Herbsttag",
+      "woIchGeradeBin": "Berlin, Neukölln",
+      "wasIchSuche": "Jemanden, der weder einen Plan braucht noch eine Bühne.",
+      "position": { "type": "Point", "coordinates": [13.4411, 52.4751] },
+      "sichtbar": {
+        "rufname": "kontakte",
+        "einSatz": "oeffentlich",
+        "jahrzehnt": "kontakte",
+        "bilder": "kontakte",
+        "wasMichBewegt": "kontakte",
+        "wasIchGerneTeile": "oeffentlich",
+        "klingt": "kontakte",
+        "woIchGeradeBin": "kontakte",
+        "wasIchSuche": "kontakte"
+      }
+    }
+  },
+  {
+    "@context": ["https://real-life-stack.org/vocab/base/v1"],
+    "id": "blind-date-muster-amal",
+    "type": "person",
+    "createdAt": "2026-10-04T06:00:00.000Z",
+    "createdBy": "timo",
+    "tags": ["Leipzig", "Tanz", "Garten"],
+    "data": {
+      "displayName": "Amal",
+      "rufname": "Amal",
+      "muster": true,
+      "einSatz": "Ich tanze gerne, auch ohne Musik.",
+      "jahrzehnt": "20er",
+      "bilder": [
+        "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=800&q=80"
+      ],
+      "wasMichBewegt": "Wie unsere Nachbarschaftsgärten im zweiten Jahr tragen, nachdem anfangs niemand glaubte, dass das trockene Stück Erde etwas hergibt.",
+      "wasIchGerneTeile": ["Garten", "Tanz im Freien", "ein geteiltes Buch", "Sonntagsfrühstück"],
+      "klingt": "Nils Frahm · Says",
+      "woIchGeradeBin": "Leipzig, Plagwitz",
+      "wasIchSuche": "Jemanden mit Zeit für ein langes Gespräch über Dinge, die wachsen.",
+      "position": { "type": "Point", "coordinates": [12.3450, 51.3330] },
+      "sichtbar": {
+        "rufname": "kontakte",
+        "einSatz": "oeffentlich",
+        "jahrzehnt": "kontakte",
+        "bilder": "kontakte",
+        "wasMichBewegt": "kontakte",
+        "wasIchGerneTeile": "oeffentlich",
+        "klingt": "kontakte",
+        "woIchGeradeBin": "kontakte",
+        "wasIchSuche": "kontakte"
+      }
+    }
+  },
+  {
     "@context": [
       "https://real-life-stack.org/vocab/base/v1",
       "https://real-life-stack.org/vocab/place/v1"

@@ -74,6 +74,7 @@ export {
   PROJEKT_PROFIL,
   PERSON_PROFIL,
   STIFTUNGS_PROFIL,
+  BLIND_DATE,
   type Erweiterung,
   type ErweiterungsArt,
   type ErweiterungsEintrag,
@@ -207,6 +208,21 @@ export {
   type Sichtbarkeit,
   type PersonProfil,
 } from "./person-profil.js"
+export {
+  BLIND_DATE_FELDER,
+  BLIND_DATE_VORGABE,
+  JAHRZEHNTE,
+  NIE_VORGABE_OEFFENTLICH,
+  MUSTER_BLIND_DATE,
+  blindDateSichtbarkeit,
+  blindDateSichtbarkeitSetzen,
+  blindDateProfil,
+  oeffentlichesBlindDate,
+  traegtBlindDateProfil,
+  darfEinladen,
+  type BlindDateAnsicht,
+  type BlindDateProfil,
+} from "./blind-date-profil.js"
 export {
   SPIELPAKET_MACHER,
   LEBENS_ATTRIBUTE,

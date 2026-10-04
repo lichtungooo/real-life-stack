@@ -30,7 +30,9 @@ import {
   PROJEKT_PROFIL,
   PERSON_PROFIL,
   STIFTUNGS_PROFIL,
+  BLIND_DATE,
   traegtPersonProfil,
+  traegtBlindDateProfil,
   darfStiftungBearbeiten,
   uebernahmeAblehnen,
   uebernahmeAnfragen,
@@ -226,4 +228,28 @@ function PersonOderMeta({ item }: ItemSlotProps) {
 
 registerTypePresentation("trustdonation-real-life-profil", {
   extensions: [{ id: "person", detail: PersonOderMeta }],
+})
+
+// Blind Date (DEFINITION 9.2, freigegeben von Timo am 04.10.2026): zeigt
+// einen Menschen für die spontane reale Begegnung, getragen vom Web of
+// Trust. Eigene Schicht wie bei den anderen Profil-Komponenten; ohne
+// gewählte Komponente oder ohne Rufnamen bleibt das Real Life Profil oder
+// Antons Darstellung.
+const BlindDateSeite = lazy(() => import("@trustdonation/ui/blind-date"))
+
+function BlindDateOderPerson({ item }: ItemSlotProps) {
+  const space = useCurrentGroup()
+  const daten = (item.data ?? {}) as Record<string, unknown>
+  if (!komponenteAktiv(space?.data as Record<string, unknown> | undefined, BLIND_DATE) || !traegtBlindDateProfil(daten)) {
+    return <PersonOderMeta item={item} />
+  }
+  return (
+    <Suspense fallback={<div className="h-40 w-full animate-pulse rounded-2xl bg-muted" />}>
+      <BlindDateSeite key={item.id} daten={daten} />
+    </Suspense>
+  )
+}
+
+registerTypePresentation("trustdonation-blind-date", {
+  extensions: [{ id: "person", detail: BlindDateOderPerson }],
 })

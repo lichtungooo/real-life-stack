@@ -768,6 +768,85 @@ Die Oberfläche sagt bei jeder Angabe ehrlich, wer sie **heute** sieht. Vorgabe 
 
 **Nicht in diesem Schritt:** Bestätigungen anderer (Attestations), Profil in der Beispielwelt (der Local-Connector hat kein Profil; dort zeigt die Seite ein Musterprofil zum Ansehen).
 
+---
+
+### 9.2 Blind Date: ein Profil für die spontane reale Begegnung, getragen vom Web of Trust (freigegeben von Timo am 04.10.2026)
+
+Timo am 04.10.2026: *"Eine Dating-Profil-Variante, die da heißt Blind Date. Hängt zusammen mit dem Web of Trust, weil es funktioniert auch nur, wenn Menschen sich im Web of Trust vertrauen, um sich dann spontan an irgendwelchen Orten der Realität zu begegnen und sich dafür einzuladen. Ein Profil, um ein bisschen was von sich zu erzählen. Natürlich kann man das auch mit AI ausfüllen, aber wo man Bilder von sich preisgibt und so ein bisschen was erzählt, so dass es verschiedene Möglichkeiten gibt, dass man schon mal so ein bisschen Gefühl dafür bekommt, wer das ist."* Und: *"Komponente ist im Real Life. Sie baut auf das Web of Trust auf, weil es wichtig ist, dass man dieses Trust-Protokoll am Laufen hat, damit das ganze Netzwerk funktioniert. Wir können das auch schön anlegen als Netzwerk. Ich werde dazu noch mal ein Logo machen."*
+
+**Was es ist:** Eine dritte Profil-Komponente für Typ `person`, neben Real Life Profil (9.1) und den Space-Profilen (9). Sie zeigt einen Menschen so, dass ein anderer Mensch im Vertrauensnetz ein Gefühl für ihn bekommt und ihn für eine spontane reale Begegnung einladen kann. Sie steht und fällt mit dem Web of Trust: Ohne Vertrauenspfad kein Einladen.
+
+**Wie das Vertrauen trägt:** Der Knopf „Einladen" erscheint nur, wenn der Betrachter und die Person im Web of Trust über eine Kette von Bestätigungen verbunden sind (Spec 05). Kein Pfad, kein Knopf. Dasselbe Profil sichtbar, aber keine Einladung möglich. Das ist der Unterschied zu Tinder: Vertrauen zuerst, Begegnung danach.
+
+**Als Netzwerk:** Timo legt dafür ein eigenes Netzwerk an (Teil 4.1), mit eigener Domain und eigenem Logo. Spaces in diesem Netzwerk wählen die Komponente `blind-date` in ihren Erweiterungen. Die Komponente läuft aber auch in jedem anderen Space, der sie wählt. Netzwerk-Zugehörigkeit ist Darstellung, keine Bedingung (Teil 4.1, Regel 1).
+
+### Eintrag
+
+Verzeichnis in `td-core/src/erweiterungen.ts`:
+
+| Feld | Wert |
+|---|---|
+| `id` | `blind-date` |
+| `art` | `komponente` |
+| `fuerTyp` | `person` |
+| `name` | `Blind Date` |
+| `erbauer` | `Timo Martin und Eli · trustdonation` |
+| `reife` | `beta` |
+| `beschreibung` | Ein Profil für die spontane reale Begegnung. Zeigt genug, dass ein Mensch im Vertrauensnetz einlädt, und zurückhaltend genug, dass die Begegnung die Antworten gibt. |
+
+Feld-Register in `td-core/src/blind-date-profil.ts` (`BLIND_DATE_FELDER`), warm und knapp:
+
+| Feld | Form | Zweck | Vorgabe Stufe |
+|---|---|---|---|
+| `rufname` | Text, kurz | wie man gerufen wird (nicht voller Name) | Kontakte |
+| `bilder` | Liste von Bildern mit Reihenfolge | Gesicht und Alltag | Kontakte |
+| `jahrzehnt` | eine der Spannen `20er`, `30er`, `40er`, `50er`, `60er`, `70er+` | grobe Alterseinordnung ohne genaues Datum | Kontakte |
+| `einSatz` | Text, 140 Zeichen | ein Satz, der mich trägt | öffentlich |
+| `wasMichBewegt` | Text, mehrzeilig | was mich gerade innerlich bewegt | Kontakte |
+| `wasIchGerneTeile` | Liste von Vorschlägen | Spaziergang, Essen, Konzert, Werkstatt, Stille, Tanz … Freitext erlaubt | öffentlich |
+| `klingt` | Lied, Buch oder Bild als Link oder Datei | ein Zeichen, das zu mir passt | Kontakte |
+| `woIchGeradeBin` | Region, grob | Kassel, Nordhessen, Berlin-Mitte, nicht Adresse | Kontakte |
+| `wasIchSuche` | Text, mehrzeilig | freier Text, keine Haken, keine Kategorien | Kontakte |
+
+Technisch liegt ein Blind-Date-Profil als weiterer `person`-Eintrag nach Spec 12 (`id = DID`, persönlicher Space), die Angaben in `data`, Sichtbarkeit je Feld in `data.sichtbar`. Es teilt die Sichtbarkeits-Mechanik aus 9.1, trägt aber eine eigene Feldliste.
+
+**Einladung:** Ein Einladungseintrag als Typ `event` (Antons Vokabular), mit `relations[]` auf einladender und eingeladener Person, `data.art: "blind-date-einladung"`, `data.ort`, `data.zeit`, `data.nachricht` (ein Satz). Dadurch nutzen wir Antons Kalender- und Spiegel-Mechanik, ohne einen neuen Typ einzuführen. Der Empfänger entscheidet: annehmen, verschieben, höflich ablehnen. Alle drei Entscheidungen sind sichtbar für beide, für niemand sonst.
+
+### Regeln
+
+1. **Eine Quelle** für die Felder: `BLIND_DATE_FELDER` in `td-core`. Formular, Prüfung, MCP-Vorgabe lesen daraus.
+2. **Zwei Schichten:** `td-core` trägt Felder, Sichtbarkeits-Logik, Prüfung und die Vertrauensprüfung (`darfEinladen(betrachter, person)`); `td-ui` trägt die Darstellung `@trustdonation/ui/blind-date` mit Seite, Voll-Ansicht und Einlade-Dialog.
+3. **Vertrauen zuerst, Einladung danach.** Der Einlade-Knopf erscheint nur, wenn `darfEinladen` wahr ist. Die Funktion fragt den WoT nach einem Pfad bis zu einer Tiefe von drei Bestätigungen; ohne Pfad bleibt der Knopf aus. Die Grenze ist eine Zahl in der Instanz-Konfiguration (Spec 11), kein Code.
+4. **Keine Bewertungen, keine Rangliste, keine Match-Prozente** (Teil 3, Regel 5). Vorschläge kommen über Teil 10 (Matching) und tragen Gründe, nie Zahlen.
+5. **Keine Swipe-Mechanik, keine Streaks, keine Push-Jagd** (Teil 14, Regel 5). Blind Date ist Einladung, nicht Konsum.
+6. **Keine Pflicht zum Namen oder zum Geburtsdatum.** Rufname und Jahrzehnt reichen. Die Begegnung bringt den Rest.
+7. **Bilder nie Vorgabe öffentlich.** Ein Mensch stellt bewusst eins öffentlich, oder er lässt es bei Kontakten.
+8. **Unbekanntes bleibt erhalten:** Eine ältere App, die `klingt` oder `wasIchGerneTeile` nicht kennt, lässt die Felder stehen und zeigt sie nicht (Muster 5).
+9. **Was die Komponente nicht trägt:** keine Rangliste, keine Likes, keine Sterne, keine Match-Zahl, keine Swipes, keinen Einlade-Knopf ohne WoT-Pfad, keine Pflicht-Angaben, keine Rechteebene (es gelten die des Space), keine automatischen Nachrichten (ein Mensch schreibt den Satz).
+
+### Wie die KI hilft
+
+Eine neue Art im MCP-Server (`td-mcp`): `blind-date`, mit Werkzeugen `blind_date_profil_vorgabe`, `_pruefen`, `_link`. Ein Mensch erzählt im Companion von sich (Sprache oder Text), die KI schlägt für jedes Feld einen Entwurf vor, der Mensch bestätigt, verwirft oder berichtigt. Die KI vergibt keine Sichtbarkeit; die liegt immer beim Menschen. Vorgabe für neue Angaben: `Kontakte`.
+
+### Als Netzwerk anlegen
+
+Timo legt in trustdonation einen neuen Space als Netzwerk an, mit `isNetwork: true`, einer Art `blind-date-mitglied`, einer Domain (Vorschlag: `blinddate.wir.ooo` oder `blinddate.reallife.network`, Timo entscheidet) und einem Logo (Timo baut es). Die Komponente `blind-date` wird in diesem Netzwerk vorgewählt; andere Netzwerke können sie dazunehmen.
+
+### Nähte in Antons Code
+
+**Vermutlich eine neue:** Antons WoT-Haken für „gibt es einen Vertrauenspfad von A nach B, Tiefe N" muss geprüft werden. Besteht er, ist es keine Naht. Fehlt er, trägt `/td-naht` die Naht ein und formuliert den Wunsch an Anton. Alles andere baut auf bestehenden Haken: `useItemPermissions`, `updateMyProfile`, `createItem`.
+
+### Nicht in diesem Schritt
+
+- Treffen im Vorbeigehen (Standortfreigabe in Echtzeit, Umkreis-Hinweis). Kommt später als eigene Erweiterung.
+- Gruppen-Blind-Dates (drei oder mehr).
+- Bestätigung nach dem Treffen („Wir haben uns getroffen"). Baut auf Attestations auf, siehe 9.1 Nachtrag.
+- Nachrichten-Faden zwischen zwei Menschen vor der Einladung. Die Einladung ist die erste Berührung.
+
+**Freigegeben:** Timo, 2026-10-04
+
+---
+
 ## Teil 10: Matching
 
 **Frage:** Wie entsteht ein Vorschlag, und woran erkennt ein Mensch, ob er taugt?

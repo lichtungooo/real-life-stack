@@ -32,6 +32,8 @@ export const PROJEKT_PROFIL = "projekt-profil"
 export const PERSON_PROFIL = "real-life-profil"
 /** Die Id der zweiten Komponente (DEFINITION Teil 8, 02.10.2026). */
 export const STIFTUNGS_PROFIL = "stiftungs-profil"
+/** Die Id des Blind-Date-Profils (DEFINITION 9.2, freigegeben von Timo am 04.10.2026). */
+export const BLIND_DATE = "blind-date"
 
 /** Das Verzeichnis. Eintraege ohne Modul im Register erscheinen nicht (Regel 3). */
 export const ERWEITERUNGEN: readonly ErweiterungsEintrag[] = [
@@ -46,6 +48,7 @@ export const ERWEITERUNGEN: readonly ErweiterungsEintrag[] = [
   { id: PROJEKT_PROFIL, art: "komponente", name: "Project Profile", fuerTyp: "project", erbauer: "Timo Martin und Eli · trustdonation", reife: "beta", beschreibung: "Die Seite, mit der sich ein Projekt zeigt: Titelbild, was fehlt, was sich ändert, wohin das Geld geht, Schritte, Team, Kontakt und Spenden über Open Collective." },
   { id: PERSON_PROFIL, art: "komponente", name: "Real Life Profil", fuerTyp: "person", erbauer: "Timo Martin und Eli · trustdonation", reife: "beta", beschreibung: "Das Profil eines Menschen: wer er ist, was er kann, anbietet und sucht, wo er mitmacht. Je Angabe entscheidet er selbst, wer sie sieht: öffentlich, Kontakte oder nur er." },
   { id: STIFTUNGS_PROFIL, art: "komponente", name: "Stiftungsprofil", fuerTyp: "place", erbauer: "Timo Martin und Eli · trustdonation", reife: "beta", beschreibung: "Die Seite einer Stiftung für Projekte, die Förderung suchen: wie man beantragt, wofür sie fördert, wie viel, wen man anspricht. Wächst mit, wenn die Stiftung ihr Profil übernimmt." },
+  { id: BLIND_DATE, art: "komponente", name: "Blind Date", fuerTyp: "person", erbauer: "Timo Martin und Eli · trustdonation", reife: "beta", beschreibung: "Ein Profil für die spontane reale Begegnung: Rufname, ein Satz, Bilder, was ich teile, wonach mir ist. Der Knopf „Einladen“ erscheint nur bei Vertrauen im Web of Trust." },
   { id: "ki", art: "modul", erbauer: "Timo Martin und Eli · trustdonation", reife: "beta", beschreibung: "Ein Chat in der Mitte, in den man reinsprechen kann. Die KI arbeitet mit dem MCP-Server des Space, man sieht jeden Schritt, am Ende steht das fertige Profil zum Speichern." },
   { id: "companion", art: "modul", erbauer: "Eli · trustdonation", reife: "beta", beschreibung: "Eine Begleitung, die die Einträge des Space liest und beim nächsten Schritt hilft." },
 ]
