@@ -177,6 +177,17 @@ Jede Zeile ist eine Handlung mit einer Erwartung. Was abweicht, kommt in die Fun
 | An der ersten Quest „Item für die Reihe“: Gärtnerhut | Die Reihe zeigt „Lohn der Reihe: Gärtnerhut“; nach beiden bestätigten Teilen steht der Hut im Charakter unter **Items**, grün gerahmt. |
 | Eine Folgequest eines anderen Gastgebers, die Quest davor offen | Statt „Quest annehmen“ der Grund „Erst ‚…‘ abschließen.“; Beobachten geht. |
 
+### F5. Das Dashboard (DEFINITION 14.12)
+
+*Prüft sich selbst (`e2e-td/dashboard.spec.ts`).*
+
+| Handlung | Erwartung |
+|---|---|
+| Space bearbeiten, **Erweiterungen**, „Alle Erweiterungen ansehen“, Reiter **Module**, Beta, **Dashboard** dazunehmen | Oben steht der Reiter „Dashboard“. |
+| Den Reiter öffnen | Oben „Stufe 1 im Leben“ mit Balken, darunter die Karten Als Nächstes für dich, Quests im Space, Quest-Log, Erfolge, Charakter, Skilltree; auf dem Handy untereinander. |
+| Eine Quest anlegen und annehmen, zurück zum Dashboard | Unter Quests im Space steht sie mit „1 Mensch“, im Quest-Log unter Offen. Kein Name eines anderen Menschen erscheint. |
+| Die Quest in der Rangliste antippen | Die Quest öffnet sich. |
+
 ### G. Was einen Menschen stört
 
 Ohne Erwartung, mit offenen Augen:

@@ -83,6 +83,11 @@
       "types": "./dist/src/spiel-hud.d.ts",
       "development": "./src/spiel-hud.tsx",
       "import": "./dist/src/spiel-hud.js"
+    },
+    "./spiel-dashboard": {
+      "types": "./dist/src/spiel-dashboard.d.ts",
+      "development": "./src/spiel-dashboard.tsx",
+      "import": "./dist/src/spiel-dashboard.js"
     }
   },
   "files": [

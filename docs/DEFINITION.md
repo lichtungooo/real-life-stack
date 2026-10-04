@@ -1534,3 +1534,37 @@ Wer den Erfolg erreicht, besitzt das Item. Timo am 03.10.2026: *"Abschluss der R
 
 **Gebaut am 04.10.2026:** in td-core `items.ts` (`ITEMS`, `ITEM_PLAETZE`, `ITEM_STUFEN`, `ITEM_AUSWAHL`, `itemAus`, `itemVon`, `items`, `itemsAusSpace`, `itemsKatalogPruefen`), bewusst ohne Import aus `erfolge.ts`, damit das Formular nur den Katalog in den Hauptteil zieht; der Erfolg trägt `item`, die Quest `reiheItem`, die Reihe ihr Item in `reiheFuer`. In td-ui `spiel-symbol.tsx` (`ItemZeichen`), der Abschnitt Items im Charakter, „bringt: …“ am Erfolg, „Lohn der Reihe“ in der Quest. Antons Register zeichnet „Item für die Reihe“ mit vier Einträgen als Pillen. Das Formular bietet die Items des Kerns; eigene Items des Space trägt in dieser Fassung ein eigener Erfolg. Tests: `tests/items.test.ts`, `src/quest-reihe.test.tsx`, Browser `e2e-td/reihe.spec.ts` und `e2e-td/spiel-hud.spec.ts` (TESTPLAN F3, F4).
 
+
+### 14.12 Das Dashboard (Schritt 8, Modul)
+
+**Frage, die dieser Abschnitt beantwortet:** Was folgt daraus, dass ein Space das Modul Dashboard führt?
+
+Er bekommt einen Reiter, auf dem die Bausteine des Real Life Game ineinanderspielen. Timo am 01.10.2026: *"Komponenten wie ein Skilltree … Questlog … Avatar … die spielen ineinander, verbunden mit einem Dashboard, was wiederum ein Modul ist."* Am 04.10.2026: *"ein Dashboard als Modul, auf dem Bausteine wie Erfahrungspunkte, Level, Fähigkeitenbaum und Quest-Log stehen."* Am 03.10.2026 zum Quest-Dashboard: *"beste Quests … was man mal gemacht haben muss"*, eine Rangliste über Quests, nie über Menschen.
+
+#### Eintrag
+
+| Was | Schicht | Wo |
+|---|---|---|
+| Modul `dashboard`, Name „Dashboard“, nicht von selbst an | App | unsere Schicht `trustdonation` in `apps/reference/src/module-register.tsx`, die Fläche nachgeladen |
+| Verzeichnis-Eintrag, Beta | td-core | `ERWEITERUNGEN` mit `art: "modul"`; die Wahl trifft der Space in `Group.data.modules` wie bei jedem Modul |
+| Bausteine | td-ui | `spiel-bausteine.tsx`: Stufe, Charakter, Skilltree, Quest-Log, Erfolge; dieselben Bausteine zeigt das Fenster des HUD |
+| Fläche | td-ui | Einstieg `@trustdonation/ui/spiel-dashboard`: die Bausteine als Karten, auf dem Handy untereinander, breit in zwei Spalten |
+| Quests im Space | td-core | `questRangliste(quests, teilnahmen)`: je Quest die Zahl der Menschen, die sie angenommen, gemeldet oder abgeschlossen haben; die fünf mit den meisten oben |
+| Als Nächstes für mich | td-core | die Quests, die ich jetzt annehmen kann (`darfAnnehmen`) und noch nicht angenommen habe, höchstens drei |
+
+#### Regeln
+
+1. **Eine Quelle:** Der Spielstand kommt aus `useMeinSpielstand`, die Teilnahmen aller aus den Records `attends`. Die Bausteine rechnen nichts.
+2. **Dieselben Bausteine wie im HUD:** Was im Fenster des HUD steht, steht auch hier, aus einer Datei. Das HUD bleibt ein Widget für sich.
+3. **Rangliste über Quests, nie über Menschen:** Die Zahl zählt Menschen je Quest. Kein Name, keine XP, keine Stufe eines anderen erscheint.
+4. **Ein Tipp auf eine Quest öffnet sie.**
+5. **Ohne Anmeldung:** Stufe 1, die Einladung mitzuspielen, die Quests im Space bleiben sichtbar.
+6. **Fehlt dem Connector die Teilnahme (keine Records),** steht dort sachlich „Hier lassen sich keine Teilnahmen lesen“, die übrigen Bausteine bleiben.
+7. **Das Dashboard trägt nicht:** eine eigene Wahl und Reihenfolge der Bausteine (Personalisierung, eigener Schritt), Bausteine anderer Module, Benachrichtigungen, Fristen.
+
+**Naht:** keine neue. Eine Zeile in der eingetragenen Schicht `trustdonation` in `module-register.tsx` (NAEHTE.md), wie KI und Begleitung.
+
+**Freigegeben:** Timo, 2026-10-04
+
+**Gebaut am 04.10.2026:** in td-core `rangliste.ts` (`questRangliste`, `naechsteQuests`) und der Verzeichnis-Eintrag `dashboard` (Beta); in td-ui `spiel-bausteine.tsx` (`QuestLogBaustein`, `SkilltreeBaustein`, `CharakterBaustein`, `ErfolgsListe`, `Balken`, `Abschnitt`), aus dem Fenster des HUD herausgelöst, und der Einstieg `@trustdonation/ui/spiel-dashboard`; in der App `views/spiel-dashboard-view.tsx` und das Modul in der Schicht `trustdonation` von `module-register.tsx`, nachgeladen. Tests: `tests/rangliste.test.ts`, `src/module-register-td.test.ts`, Browser `e2e-td/dashboard.spec.ts` (TESTPLAN F5).
+

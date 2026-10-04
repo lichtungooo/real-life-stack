@@ -50,6 +50,22 @@ describe("Die Schicht trustdonation", () => {
    * Steht als Test, weil ein Eintrag im Register zwei Zeilen kostet und die
    * Einordnung still umdreht.
    */
+  /**
+   * Das Dashboard des Real Life Game (DEFINITION 14.12): ein Modul, das der
+   * Space unter Erweiterungen dazunimmt. Nicht von selbst an, ohne
+   * `presents` (es liest Quests, es ist keine Sicht auf ein Feld), mit
+   * Fläche und mit Eintrag im Verzeichnis.
+   */
+  it("bringt das Dashboard mit: nicht von selbst an, ohne presents, mit Fläche", () => {
+    const dashboard = getModules().find((m) => m.id === "dashboard")
+    expect(dashboard, "das Modul dashboard fehlt im Register").toBeTruthy()
+    expect(dashboard?.label).toBe("Dashboard")
+    expect(dashboard?.enabledByDefault ?? false).toBe(false)
+    expect(dashboard?.presents ?? []).toEqual([])
+    expect(dashboard?.view).toBeTruthy()
+    expect(defaultModuleIds()).not.toContain("dashboard")
+  })
+
   it("⚠ fuehrt das Profil nicht als Modul", () => {
     const ids = getModules().map((m) => m.id)
     expect(ids, "das Profil gehoert ins Panel, nicht in die Reiterleiste").not.toContain("profil")

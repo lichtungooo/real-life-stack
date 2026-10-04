@@ -7,7 +7,7 @@
 // ausdruecklich ersetzt (`extensions` mit `replaces: ["view"]`).
 
 import { Suspense, lazy } from "react"
-import { Bot, Sparkles, Video } from "lucide-react"
+import { Bot, LayoutDashboard, Sparkles, Video } from "lucide-react"
 import {
   TOOLKIT_DEFINITION,
   composeModules,
@@ -29,6 +29,10 @@ export const einladungsLink = (gruppeId: string, gruppeName: string) =>
 // Das KI-Modul (DEFINITION 13.10): Chat nachgeladen, erst wer den Reiter öffnet.
 const KiViewLazy = lazy(() => import("./views/ki-view").then((m) => ({ default: m.KiView })))
 const KiModul = () => <Suspense fallback={laedt}><KiViewLazy /></Suspense>
+// Das Dashboard des Real Life Game (DEFINITION 14.12): nachgeladen, mit ihm
+// Spielstand, Reihen und Erfolge.
+const DashboardLazy = lazy(() => import("./views/spiel-dashboard-view"))
+const DashboardModul = () => <Suspense fallback={laedt}><DashboardLazy /></Suspense>
 const VideoModul = (p: ModuleViewProps) => <Suspense fallback={laedt}><VideoLazy {...p} einladungsLink={einladungsLink} /></Suspense>
 
 // Einmal komponiert, einmal gebunden, danach unveraenderlich (Spec 01, Regel 3).
@@ -52,6 +56,7 @@ export const MODULE_REGISTRY = composeModules([
     // gibt.
     { id: "companion", label: "Begleitung", icon: Sparkles, maxWidth: "max-w-3xl", view: CompanionView },
     { id: "ki", label: "KI", icon: Bot, fill: "bleed", frame: "bare", view: KiModul },
+    { id: "dashboard", label: "Dashboard", icon: LayoutDashboard, maxWidth: "max-w-5xl", view: DashboardModul },
   ] },
   // Das Video (docs/spec/modules/video.md), eine eigene Schicht, damit es
   // ohne trustdonation zu Anton hinuebergehen kann. Der Kreis mit Redestab

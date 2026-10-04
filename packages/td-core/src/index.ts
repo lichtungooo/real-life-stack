@@ -337,3 +337,4 @@ export {
   type Item,
   type ItemStufe,
 } from "./items.js"
+export { questRangliste, naechsteQuests } from "./rangliste.js"
