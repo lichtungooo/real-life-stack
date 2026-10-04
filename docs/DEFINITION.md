@@ -1267,3 +1267,43 @@ Ob Schaffen mit den Händen auch Seele nährt (Recherche Seele, offene Entscheid
 **Freigegeben:** Timo, 2026-10-04
 
 **Gebaut am 04.10.2026:** `td-core/src/taetigkeiten.ts` (`TAETIGKEITEN`, `taetigkeitAus`, `taetigkeitenAusSpace`, `katalogPruefen`); in `spiel.ts` trägt die Quest `taetigkeit`, `stunden`, `tage`, `niveau`, die Teilnahme `rolle`; `wertungFuer`, `bereichsXp` (größter Rest), `spielstand` mit `leben` und den Hinweisen `taetigkeit-fehlt` und `rolle-fehlt`. Der Deckel von 500 XP ist mit `belohnung` entfallen. Tests `tests/taetigkeiten.test.ts` und `tests/spiel.test.ts`.
+
+### 14.7 Eine Quest anlegen und spielen (Schritt 2)
+
+**Frage, die dieser Abschnitt beantwortet:** Was folgt daraus, dass ein Eintrag den Typ `quest` oder `quest-run` trägt?
+
+Eine Quest entsteht über den Plus-Knopf unten, wie eine Veranstaltung: mit Titel, Beschreibung, Bild, Ort und Zeit, dazu Tätigkeit, Stunden, Tage, Niveau, Lohn und Material. Sie steht auf der Karte und im Kalender, weil sie `position` und `start` trägt. Ihre Ansicht ist gegliedert: Kopf, Ablauf, Material, Ort und Zeit, Gastgeber, was sie bringt (mit Rechenweg), Lohn in der Realität. Ein Mensch **nimmt an** oder **beobachtet**. Wer angenommen hat, **meldet** nach der Tat und nennt seine Rolle. Der Gastgeber **bestätigt**. Erst die Bestätigung zählt als XP (14.2).
+
+#### Eintrag
+
+| Was | Schicht | Wo |
+|---|---|---|
+| Typ `quest` mit der Kante `attends` (Person → Quest) | Manifest | eigene Schicht `trustdonation` in `apps/reference/src/type-register.tsx` über `composeTypeManifest`, ohne Naht |
+| Formular, Plus-Knopf, Name, Symbol, Marker | Darstellung | `registerTypePresentation("trustdonation-spiel", { definitions })`; Felder aus Antons Feld-Register (title, text, media, location, date, select, number, chips) |
+| Auswahl der Tätigkeit | td-core | Optionen aus `TAETIGKEITEN` (14.6), Wert `id@version` |
+| Gegliederte Ansicht, Annehmen, Beobachten, Melden, Bestätigen | td-ui | Komponente `quest` mit eigenem Einstieg `@trustdonation/ui/quest`, als `detail` von `quest` |
+| Regeln: wer melden, wer bestätigen darf, was angezeigt wird | td-core | reine Funktionen in `spiel.ts` (`darfMelden`, `darfBestaetigen`, `darfBeispielBestaetigen`, `questAus`, `rechenweg`) |
+
+**Die Teilnahme ist ein Record `attends`** von der Person zur Quest (`global:<Person>` → `item:<Quest>`), wie Antons Zusage zu einer Veranstaltung (Spec 08). Seine Felder: `stand` (`beobachtet`, `angenommen`, `gemeldet`), `rolle`, `gemeldetAm`. Bestätigungen stehen nie in der Teilnahme, sondern im Web of Trust (`issueConfirmation` mit `attests` auf die Kennung des Records).
+
+**Berichtigt am 04.10.2026 vor dem Bau:** Zuerst stand hier ein eigener Typ `quest-run` und für das Beobachten eine eigene Kante. Drei Gründe dagegen: Ein eigener Typ erscheint bei Anton entweder im Plus-Knopf (mit Darstellung) oder als nackte Karte im Feed (ohne), denn ausblenden lassen sich nur seine System-Typen; der signierte Kanten-Speicher im Web of Trust weist Prädikate außerhalb seines Katalogs ab; und Anton hat für genau diese Frage schon `attends`. Ein Record ist ein System-Eintrag, erscheint nie im Feed, und `attends` steht im Katalog. Spec 04 nennt `quest-run`; die Abweichung geht als Hinweis an Anton.
+
+#### Regeln
+
+1. **Eine Quelle je Frage.** Die Felder der Quest stehen einmal in der Darstellungs-Schicht; `questAus` (td-core) liest genau diese Felder. Wer darf melden, wer darf bestätigen: `darfMelden`, `darfBestaetigen`. Die Oberfläche fragt diese Funktionen, sie entscheidet nie selbst.
+2. **Melden** darf nur, wer die Quest angenommen hat. **Bestätigen** darf der Gastgeber (wer die Quest angelegt hat), nie der Mensch selbst. Mentor, Peer, QR und Gruppe folgen in eigenen Schritten (Grundmodell Abschnitt V).
+3. **Bestätigen im Web of Trust** über `issueConfirmation` (signiert). **Wo der Connector nicht bestätigen kann** (heute die Beispielwelt), trägt die Teilnahme `demoBestaetigung` (wann), gelesen als Bestätigung der Beispielwelt mit `trustLevel: "demo"`, sichtbar als „Beispiel“ gekennzeichnet und nur dort gezählt (`zaehlt`). Keine Naht.
+4. **Beobachten** ist der Stand `beobachtet` derselben Teilnahme; Annehmen hebt ihn auf `angenommen`. Ein Mensch hat je Quest genau eine Teilnahme. Ablehnen gibt es keines.
+5. **Unbekanntes bleibt erhalten.** Eine Quest ohne Tätigkeit zeigt „Tätigkeit fehlt“ und bringt keine XP; fremde Felder in `data` bleiben stehen.
+6. **Kein Feld `status`** an der Quest: Es würde sie ins Kanban ziehen. Der Stand gehört der Teilnahme.
+7. **Die Quest trägt nicht:** XP-Zahlen, Bestätigungen, eine Rangliste, Verfall, Fristen mit Verlust.
+8. **Plus-Knopf in jedem Space.** Antons Register kennt keine Schicht je Space (rls#212). Die Quest erscheint darum überall; nur in bestimmten Spaces bräuchte eine neue Naht.
+9. **Voraussetzungen und Reihen** (Folgequests) folgen als eigener Schritt; dieser Schritt baut die einzelne Quest.
+
+**Musterdaten:** Beispiel-Quests kommen aus Timos echtem Leben (Regel „Musterdaten sind Timos eigene Daten“), nicht erfunden. Timo am 04.10.2026: erst ohne.
+
+**Freigegeben:** Timo, 2026-10-04 (Quest im Plus-Knopf in jedem Space)
+
+**Gebaut am 04.10.2026, ohne Naht:** Manifest-Schicht `trustdonation` und Darstellung `trustdonation-spiel` in `apps/reference/src/type-register.tsx` (`QuestDetail` liest die Records über `observeRelationRecords`, Bestätigungen über `observeConfirmations`, schreibt über `createRelationRecord`, `updateRelationRecord`, `issueConfirmation`); in td-core `teilnahmeAusRecord`, `beispielBestaetigungAus`, `darfMelden`, `darfBestaetigen`, `darfBeispielBestaetigen`, `rechenweg`, `TAETIGKEIT_AUSWAHL`, `Quest.gastgeber`, `Quest.material`, `Quest.bilder`; in td-ui die Komponente `@trustdonation/ui/quest`. Tests: `tests/spiel.test.ts`, `tests/taetigkeiten.test.ts`, Browser-Durchgang `e2e-td/quest.spec.ts` (TESTPLAN F2). axe-core in der Quest-Ansicht hell und dunkel: null Funde. Auf dem Handy als Blatt von unten angesehen.
+
+**Hinweise an Anton** (keine Naht, Anwendungsfall Quest): (1) Spec 04 nennt `quest-run` als eigenen Typ; wir nehmen den Record `attends`, weil ein eigener Typ entweder im Plus-Knopf steht oder als nackte Karte im Feed. Ein Merkmal je Typ wie „nicht zum Anlegen“ oder „nicht in Sammelansichten“ würde beides lösen. (2) Eine Schicht je Space im Darstellungs-Register (rls#212), damit eine Quest nur dort im Plus-Knopf steht, wo das Spiel läuft. (3) Eine Kante mit `widget: "people"` erzeugt im Formular ein Feld „Personen“, auch wenn nur die Person selbst sich eintragen soll; ein Merkmal „nur Selbstaktion“ an der Kante.

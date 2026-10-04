@@ -73,6 +73,11 @@
       "types": "./dist/src/blind-date.d.ts",
       "development": "./src/blind-date.tsx",
       "import": "./dist/src/blind-date.js"
+    },
+    "./quest": {
+      "types": "./dist/src/quest.d.ts",
+      "development": "./src/quest.tsx",
+      "import": "./dist/src/quest.js"
     }
   },
   "files": [

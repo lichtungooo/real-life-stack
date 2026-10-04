@@ -1,8 +1,9 @@
 /** Das Real Life Game (DEFINITION Teil 14): Kurve, Wertung, Quest, Spielstand nur aus bestätigten Teilnahmen. */
 import { describe, expect, it } from "vitest"
 import {
-  LEBENS_ATTRIBUTE, SPIELPAKET_MACHER, bereichsKette, bereichsXp, bezeugt, groesseAus, koerperKlasse, paketPruefen, questAus,
-  spielstand, stufeAus, stufeVon, teilnahmeAus, wertung, wertungFuer, xpFuerStufe, type Bestaetigung, type Spielpaket,
+  LEBENS_ATTRIBUTE, SPIELPAKET_MACHER, beispielBestaetigungAus, bereichsKette, bereichsXp, bezeugt, darfBeispielBestaetigen,
+  darfBestaetigen, darfMelden, groesseAus, koerperKlasse, paketPruefen, questAus, rechenweg, spielstand, stufeAus, stufeVon,
+  teilnahmeAus, teilnahmeAusRecord, wertung, wertungFuer, xpFuerStufe, type Bestaetigung, type Spielpaket,
 } from "../src/spiel"
 import { taetigkeitAus } from "../src/taetigkeiten"
 
@@ -81,6 +82,8 @@ describe("Quest und Teilnahme (14.6)", () => {
     const q = questAus("q1", { title: "Hochbeet bauen", taetigkeit: "hochbeet-bauen@1", stunden: 12, tage: 2, niveau: "fortgeschritten", belohnung: [{ bereich: "holz", xp: 9999 }], lohn: ["Gemüse", ""], bestaetigtVon: "boese" })!
     expect(q).toMatchObject({ taetigkeit: "hochbeet-bauen@1", stunden: 12, tage: 2, niveau: "fortgeschritten", lohn: ["Gemüse"], bestaetigtVon: "gastgeber" })
     expect("belohnung" in q).toBe(false)
+    const mitBild = questAus("q3", { title: "Mit Bild", media: [{ url: "javascript:alert(1)" }, { url: "https://example.org/beet.jpg" }, "Unsinn"] })!
+    expect(mitBild.bilder).toEqual(["https://example.org/beet.jpg"])
     expect(questAus("q2", { title: "Ohne alles" })).toMatchObject({ taetigkeit: null, stunden: null, tage: null, niveau: "einsteiger" })
     expect(questAus("x", { beschreibung: "ohne Titel" })).toBeNull()
   })
@@ -120,6 +123,53 @@ describe("Wertung aus der Tätigkeit (14.6)", () => {
     expect(bereichsXp(25, { holz: 0.5, garten: 0.5 })).toEqual({ holz: 13, garten: 12 })
     expect(bereichsXp(55, { metall: 0.7, holz: 0.3 })).toEqual({ metall: 39, holz: 16 })
     expect(bereichsXp(100, {})).toEqual({})
+  })
+})
+
+describe("Teilnahme als Record attends (14.7)", () => {
+  const record = (fields: Record<string, unknown>, predicate = "attends") =>
+    ({ id: "r1", predicate, from: "global:mira", to: "item:q1", fields, createdBy: "mira", createdAt: "2026-10-04T10:00:00Z" })
+
+  it("liest Person, Quest, Stand und Rolle; fremde Prädikate sind keine Teilnahme", () => {
+    expect(teilnahmeAusRecord(record({ stand: "gemeldet", rolle: "traegt" }))).toEqual({ id: "r1", quest: "q1", person: "mira", stand: "gemeldet", rolle: "traegt" })
+    expect(teilnahmeAusRecord(record({})).stand).toBe("beobachtet")
+    expect(teilnahmeAusRecord(record({ stand: "gemeldet" }, "invited"))).toBeNull()
+    expect(teilnahmeAusRecord({ ...record({}), to: "global:jan" })).toBeNull()
+  })
+
+  it("die Beispiel-Bestätigung kommt von der Beispielwelt und zählt nur dort", () => {
+    const b = beispielBestaetigungAus(record({ stand: "gemeldet", demoBestaetigung: "2026-10-04" }))!
+    expect(b).toEqual({ subjectId: "r1", issuerId: "beispielwelt", trustLevel: "demo" })
+    expect(beispielBestaetigungAus(record({ stand: "gemeldet" }))).toBeNull()
+  })
+
+  it("wer melden, wer bestätigen darf", () => {
+    const t = (stand: string, person = "mira") => teilnahmeAus("r1", { quest: "q1", person, stand })!
+    const q = questAus("q1", { title: "Bogen" }, "gastgeber")!
+    expect(darfMelden(t("angenommen"), "mira")).toBe(true)
+    expect(darfMelden(t("beobachtet"), "mira")).toBe(false)
+    expect(darfMelden(t("angenommen"), "jan")).toBe(false)
+    expect(darfBestaetigen(q, t("gemeldet"), "gastgeber", false)).toBe(true)
+    expect(darfBestaetigen(q, t("gemeldet"), "gastgeber", true)).toBe(false)
+    expect(darfBestaetigen(q, t("gemeldet"), "jan", false)).toBe(false)
+    expect(darfBestaetigen(q, t("gemeldet", "gastgeber"), "gastgeber", false)).toBe(false)
+    expect(darfBestaetigen(q, t("angenommen"), "gastgeber", false)).toBe(false)
+    expect(darfBeispielBestaetigen(t("gemeldet"), true, false)).toBe(true)
+    expect(darfBeispielBestaetigen(t("gemeldet"), false, false)).toBe(false)
+  })
+
+  it("der Rechenweg in einer Zeile", () => {
+    const w = wertungFuer(taetigkeitAus("bogenschiessen@1")!, { stunden: 2, tage: 1, niveau: "einsteiger" }, "mit-anderen")
+    expect(rechenweg(w)).toBe("2 h × (Körper 2 + Geist 1 + Sozial 1 + Innen 1) = 10 Punkte → 100 XP")
+  })
+
+  it("Beobachten bringt keine XP und wartet nicht", () => {
+    const q = questAus("q1", { title: "Bogen", taetigkeit: "bogenschiessen@1", stunden: 2 })!
+    const t = teilnahmeAus("r1", { quest: "q1", person: "mira", stand: "beobachtet" })!
+    const s = spielstand({ person: "mira", quests: [q], teilnahmen: [t], bestaetigungen: [] })
+    expect(s.wartend).toBe(0)
+    expect(s.quests[0].stand).toBe("beobachtet")
+    expect(s.leben.gesamt.xp).toBe(0)
   })
 })
 

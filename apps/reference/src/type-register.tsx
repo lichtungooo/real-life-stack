@@ -7,12 +7,25 @@
 //
 // Import this module once, before first render (main.tsx).
 
-import { lazy, Suspense, useMemo, type ComponentType } from "react"
-import { composeTypeManifest, TOOLKIT_TYPE_LAYER } from "@real-life-stack/data-interface"
+import { lazy, Suspense, useEffect, useMemo, useState, type ComponentType } from "react"
+import { Flag } from "lucide-react"
+import {
+  composeTypeManifest,
+  hasConfirmations,
+  hasConfirmationWriter,
+  hasRelationRecords,
+  hasRelationRecordWriter,
+  TOOLKIT_TYPE_LAYER,
+  type ConfirmationView,
+  type Observable,
+  type RelationRecord,
+  type TypeManifestLayer,
+} from "@real-life-stack/data-interface"
 import {
   registerTypePresentation,
   resolveTypePresentation,
   setTypeManifest,
+  useConnector,
   useCurrentGroup,
   useItemPermissions,
   useMembers,
@@ -20,6 +33,15 @@ import {
   useUpdateItem,
   type ItemSlotProps,
 } from "@real-life-stack/toolkit"
+import {
+  TAETIGKEIT_AUSWAHL,
+  TEILNAHME_PRAEDIKAT,
+  beispielBestaetigungAus,
+  teilnahmeAusRecord,
+  type Bestaetigung,
+  type Rolle,
+  type Teilnahme,
+} from "@trustdonation/core"
 import {
   traegtProfil,
   bauplanFuer,
@@ -43,8 +65,21 @@ import {
 // 02.10.2026, Platz für die Naht A-Cluster im Kartenadapter).
 const ProfilFlaeche = lazy(() => import("@trustdonation/ui/profil-flaeche").then((m) => ({ default: m.ProfilFlaeche })))
 
-/** The app's composed manifest — today the toolkit's, unchanged. */
-export const TYPE_MANIFEST = composeTypeManifest([TOOLKIT_TYPE_LAYER])
+/**
+ * Das Real Life Game (DEFINITION 14.7): Die Quest ist unser erster eigener
+ * Typ. Die Teilnahme ist Antons Record `attends` (Person → Quest), wie die
+ * Zusage zu einer Veranstaltung: ein System-Eintrag, nie im Feed, und das
+ * Prädikat steht im Katalog des signierten Speichers.
+ */
+const SPIEL_LAYER: TypeManifestLayer = {
+  name: "trustdonation",
+  definitions: [
+    { id: "quest", vocabularies: [], relations: [{ predicate: "attends", itemRole: "to", otherKind: "person" }] },
+  ],
+}
+
+/** The app's composed manifest: the toolkit's plus our quest. */
+export const TYPE_MANIFEST = composeTypeManifest([TOOLKIT_TYPE_LAYER, SPIEL_LAYER])
 
 setTypeManifest(TYPE_MANIFEST)
 
@@ -239,4 +274,126 @@ function PersonKomponenteOderMeta({ item }: ItemSlotProps) {
 
 registerTypePresentation("trustdonation-person-komponenten", {
   extensions: [{ id: "person", detail: PersonKomponenteOderMeta }],
+})
+
+// ── Die Quest (DEFINITION 14.7) ────────────────────────────────────────────
+
+const QuestSeite = lazy(() => import("@trustdonation/ui/quest"))
+const KEINE: never[] = []
+
+/** Der jeweils aktuelle Wert eines Observable; leer, solange es keines gibt. */
+function useAktuell<T>(quelle: Observable<T[]> | null): T[] {
+  const [wert, setWert] = useState<T[]>(() => quelle?.current ?? KEINE)
+  useEffect(() => {
+    if (!quelle) {
+      setWert(KEINE)
+      return
+    }
+    setWert(quelle.current)
+    return quelle.subscribe(setWert)
+  }, [quelle])
+  return wert
+}
+
+const vorhanden = <T,>(x: T | null): x is T => x !== null
+
+function QuestDetail({ item }: ItemSlotProps) {
+  const connector = useConnector()
+  const space = useCurrentGroup()
+  const { data: ich } = useOptionalCurrentUser()
+  const { data: mitglieder } = useMembers(space?.id ?? null)
+  const recordQuelle = useMemo(
+    () => (hasRelationRecords(connector) ? connector.observeRelationRecords({ predicate: TEILNAHME_PRAEDIKAT, to: `item:${item.id}` }) : null),
+    [connector, item.id],
+  )
+  const bestaetigungsQuelle = useMemo(() => (hasConfirmations(connector) ? connector.observeConfirmations() : null), [connector])
+  const records = useAktuell<RelationRecord>(recordQuelle)
+  const bestaetigungen = useAktuell<ConfirmationView>(bestaetigungsQuelle)
+  const ohneBestaetiger = !hasConfirmationWriter(connector)
+  const teilnahmen = useMemo<Teilnahme[]>(() => records.map(teilnahmeAusRecord).filter(vorhanden), [records])
+  const alleBestaetigungen = useMemo<Bestaetigung[]>(
+    () => [...bestaetigungen, ...records.map(beispielBestaetigungAus).filter(vorhanden)],
+    [bestaetigungen, records],
+  )
+  const titel = typeof item.data?.title === "string" ? item.data.title : "Quest"
+
+  const handlungen = useMemo(() => {
+    if (!ich || !hasRelationRecordWriter(connector)) return undefined
+    const meinRecord = records.find((r) => r.from === `global:${ich.id}`)
+    const setzen = (felder: Record<string, unknown>) =>
+      meinRecord
+        ? connector.updateRelationRecord(meinRecord.id, { fields: { ...(meinRecord.fields ?? {}), ...felder } })
+        : connector.createRelationRecord({ predicate: TEILNAHME_PRAEDIKAT, from: `global:${ich.id}`, to: `item:${item.id}`, fields: felder })
+    return {
+      beobachten: () => setzen({ stand: "beobachtet" }),
+      annehmen: () => setzen({ stand: "angenommen" }),
+      melden: (rolle: Rolle) => setzen({ stand: "gemeldet", rolle, gemeldetAm: new Date().toISOString() }),
+      bestaetigen: hasConfirmationWriter(connector)
+        ? (id: string) => connector.issueConfirmation({ subjectId: id, claim: `Teilnahme an der Quest „${titel}“ bestätigt`, relations: [{ predicate: "attests", target: id }] })
+        : undefined,
+      beispielBestaetigen: ohneBestaetiger
+        ? (id: string) => {
+            const r = records.find((x) => x.id === id)
+            return connector.updateRelationRecord(id, { fields: { ...(r?.fields ?? {}), demoBestaetigung: new Date().toISOString() } })
+          }
+        : undefined,
+    }
+  }, [connector, ich, item.id, ohneBestaetiger, records, titel])
+
+  const name = (person: string) =>
+    mitglieder?.find((m) => m.id === person)?.displayName ?? (person === ich?.id ? (ich.displayName ?? "du") : "ein Mensch")
+
+  return (
+    <Suspense fallback={<div className="h-40 w-full animate-pulse rounded-2xl bg-muted" />}>
+      <QuestSeite
+        key={item.id}
+        questId={item.id}
+        daten={(item.data ?? {}) as Record<string, unknown>}
+        gastgeber={item.createdBy ?? null}
+        ich={ich?.id ?? null}
+        teilnahmen={teilnahmen}
+        bestaetigungen={alleBestaetigungen}
+        ohneBestaetiger={ohneBestaetiger}
+        name={name}
+        handlungen={handlungen}
+      />
+    </Suspense>
+  )
+}
+
+const NIVEAU_AUSWAHL = [
+  { id: "einsteiger", label: "Einstieg" },
+  { id: "fortgeschritten", label: "Fortgeschritten" },
+  { id: "meister", label: "Meister" },
+] as const
+
+registerTypePresentation("trustdonation-spiel", {
+  definitions: [
+    {
+      id: "quest",
+      label: "Quest",
+      composer: { submitLabel: "Quest anlegen" },
+      badge: { icon: Flag, className: "bg-amber-50 text-amber-800 border-amber-200" },
+      // Kein Feld `status`: Es zöge die Quest ins Kanban (Regel 6). Die Felder
+      // liest `questAus` in td-core, die eine Quelle der Quest (Regel 1).
+      fields: [
+        { key: "title", widget: "title", pos: "head" },
+        { key: "description", widget: "text", pos: "content", label: "Ablauf" },
+        { key: "media", widget: "media", pos: "content" },
+        { key: "start", widget: "date", pos: "meta", label: "Wann" },
+        { key: "address", widget: "location", pos: "meta", label: "Wo" },
+        { key: "taetigkeit", widget: "select", pos: "meta", label: "Tätigkeit", options: TAETIGKEIT_AUSWAHL },
+        { key: "niveau", widget: "select", pos: "meta", label: "Niveau", options: NIVEAU_AUSWAHL },
+        { key: "stunden", widget: "number", pos: "meta", label: "Aktive Stunden", unit: "h", min: 0.5, max: 400 },
+        { key: "tage", widget: "number", pos: "meta", label: "Tage", min: 1, max: 60 },
+        { key: "material", widget: "chips", pos: "meta", label: "Material" },
+        { key: "lohn", widget: "chips", pos: "meta", label: "Lohn in der Realität" },
+        { key: "tags", widget: "tags", pos: "tags" },
+      ],
+      // Keine Kante in der Darstellung: Sonst böte das Formular ein Feld
+      // „Personen“, und wer anlegt, trüge andere als Teilnehmer ein. Jeder
+      // nimmt selbst an (14.7, Regel 4); die Kante steht nur im Manifest.
+      detail: QuestDetail,
+    },
+  ],
 })

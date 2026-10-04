@@ -57,6 +57,11 @@ export const TAETIGKEITEN: readonly Taetigkeit[] = /* @__PURE__ */ Object.freeze
 
 export const taetigkeitSchluessel = (t: Pick<Taetigkeit, "id" | "version">): string => `${t.id}@${t.version}`
 
+/** Die Auswahl im Formular der Quest, abgeleitet aus dem Katalog (14.7, Regel 1). */
+export const TAETIGKEIT_AUSWAHL: readonly { id: string; label: string }[] = /* @__PURE__ */ Object.freeze(
+  TAETIGKEITEN.map((t) => ({ id: taetigkeitSchluessel(t), label: t.name })),
+)
+
 /** Die Tätigkeit zu `id@version`, zuerst im Kern, dann in den eigenen des Space. */
 export function taetigkeitAus(ref: string | null | undefined, eigene: readonly Taetigkeit[] = []): Taetigkeit | null {
   const m = /^([a-z0-9-]+)@(\d+)$/.exec(ref ?? "")

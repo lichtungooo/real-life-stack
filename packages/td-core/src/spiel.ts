@@ -9,7 +9,7 @@
 // sondern aus bestätigten Teilnahmen gerechnet. Die Seite behauptet nicht
 // mehr, als die Bestätigungen tragen. Keine Rangliste.
 
-import { text, texte, zahl, type Roh } from "./schleuse.js"
+import { liste, objekt, sichererBildPfad, text, texte, zahl, type Roh } from "./schleuse.js"
 import { taetigkeitAus, type Niveau, type Rolle, type Taetigkeit } from "./taetigkeiten.js"
 
 // ── Das Spielpaket eines Netzwerks ─────────────────────────────────────────
@@ -129,6 +129,15 @@ export interface Wertung {
   xp: number
   groesse: Groesse
   leben: Record<LebensAttribut, number>
+  teile: { K: number; G: number; S: number; I: number }
+}
+
+const zahlDe = (n: number) => n.toLocaleString("de-DE", { maximumFractionDigits: 1 })
+
+/** Der Rechenweg in einer Zeile, damit jeder Mensch die Zahl nachrechnen kann. */
+export function rechenweg(w: Wertung): string {
+  const { K, G, S, I } = w.teile
+  return `${zahlDe(w.stunden)} h × (Körper ${K} + Geist ${G} + Sozial ${S} + Innen ${I}) = ${zahlDe(w.punkte)} Punkte → ${zahlDe(w.xp)} XP`
 }
 
 /**
@@ -146,7 +155,7 @@ export function wertung(e: WertungEingabe): Wertung {
   if (e.I > 0) leben[e.innenZiel ?? "bewusstsein"] = je(e.I)
   const punkte = h * (e.K + e.G + e.S + e.I)
   const xp = REGEL_V1.xpJePunkt * punkte
-  return { regel: REGEL_V1.id, stunden: h, punkte, xp, groesse: groesseAus(xp), leben }
+  return { regel: REGEL_V1.id, stunden: h, punkte, xp, groesse: groesseAus(xp), leben, teile: { K: e.K, G: e.G, S: e.S, I: e.I } }
 }
 
 /** Wer eine Teilnahme bestätigen darf (RLNP §10, vereinfacht). */
@@ -213,7 +222,13 @@ export interface Quest {
   niveau: Niveau
   /** Was man in der Realität gewinnt: Wissen, Werkzeug, Essen, Kontakt. */
   lohn: string[]
+  /** Was mitzubringen ist oder bereitliegt. */
+  material: string[]
+  /** Bilder aus `data.media`, nur sichere Quellen. */
+  bilder: string[]
   bestaetigtVon: BestaetigtVon
+  /** Wer die Quest angelegt hat und bestätigt (`createdBy`). */
+  gastgeber: string | null
   plaetze: number | null
   ort: string | null
   zeit: string | null
@@ -223,7 +238,7 @@ const NIVEAUS: readonly Niveau[] = ["einsteiger", "fortgeschritten", "meister"]
 const ROLLEN: readonly Rolle[] = ["allein", "mit-anderen", "traegt"]
 
 /** Eine Quest aus rohen Daten. Felder, die die Quest nicht mehr liest (etwa `belohnung`), bleiben in `data` und zählen nicht. */
-export function questAus(id: string, daten: Roh | null | undefined): Quest | null {
+export function questAus(id: string, daten: Roh | null | undefined, gastgeber: string | null = null): Quest | null {
   const d = daten ?? {}
   const titel = text(d.title) ?? text(d.titel)
   if (!titel) return null
@@ -238,14 +253,19 @@ export function questAus(id: string, daten: Roh | null | undefined): Quest | nul
     tage: zahl(d.tage),
     niveau: NIVEAUS.includes(niveau as Niveau) ? (niveau as Niveau) : "einsteiger",
     lohn: texte(d.lohn),
+    material: texte(d.material),
+    bilder: liste(d.media).map((m) => sichererBildPfad(objekt(m)?.url)).filter((u): u is string => u !== null),
     bestaetigtVon: von === "mentor" || von === "dabei" ? von : "gastgeber",
+    gastgeber,
     plaetze: zahl(d.plaetze),
     ort: text(d.ort) ?? text(d.address),
     zeit: text(d.zeit) ?? text(d.start),
   }
 }
 
-export type TeilnahmeStand = "angenommen" | "gemeldet"
+export type TeilnahmeStand = "beobachtet" | "angenommen" | "gemeldet"
+
+const STAENDE: readonly TeilnahmeStand[] = ["beobachtet", "angenommen", "gemeldet"]
 
 export interface Teilnahme {
   id: string
@@ -264,9 +284,56 @@ export function teilnahmeAus(id: string, daten: Roh | null | undefined): Teilnah
   const rolle = text(d.rolle)
   return {
     id, quest, person,
-    stand: d.stand === "gemeldet" ? "gemeldet" : "angenommen",
+    stand: d.stand === "gemeldet" || d.stand === "beobachtet" ? d.stand : "angenommen",
     rolle: ROLLEN.includes(rolle as Rolle) ? (rolle as Rolle) : null,
   }
+}
+
+// ── Die Teilnahme als Record `attends` (14.7) ─────────────────────────────
+
+/** Was von Antons `RelationRecord` hier gebraucht wird. */
+export interface TeilnahmeRecord {
+  id: string
+  predicate: string
+  from: string
+  to: string
+  fields?: Record<string, unknown>
+}
+
+export const TEILNAHME_PRAEDIKAT = "attends"
+
+/** Die Teilnahme aus einem Record Person → Quest; ohne Stand gilt „beobachtet“. */
+export function teilnahmeAusRecord(r: TeilnahmeRecord): Teilnahme | null {
+  if (r.predicate !== TEILNAHME_PRAEDIKAT || !r.from.startsWith("global:") || !r.to.startsWith("item:")) return null
+  const f = r.fields ?? {}
+  const rolle = text(f.rolle)
+  return {
+    id: r.id,
+    quest: r.to.slice("item:".length),
+    person: r.from.slice("global:".length),
+    stand: STAENDE.includes(f.stand as TeilnahmeStand) ? (f.stand as TeilnahmeStand) : "beobachtet",
+    rolle: ROLLEN.includes(rolle as Rolle) ? (rolle as Rolle) : null,
+  }
+}
+
+/** Wo kein Connector bestätigen kann, steht die Bestätigung der Beispielwelt im Record (14.7, Regel 3). */
+export function beispielBestaetigungAus(r: TeilnahmeRecord): Bestaetigung | null {
+  return text(r.fields?.demoBestaetigung) ? { subjectId: r.id, issuerId: "beispielwelt", trustLevel: "demo" } : null
+}
+
+/** Melden darf, wer die Quest angenommen hat. */
+export function darfMelden(t: Teilnahme, ich: string | null | undefined): boolean {
+  return Boolean(ich) && t.person === ich && t.stand === "angenommen"
+}
+
+/** Bestätigen darf der Gastgeber eine gemeldete Teilnahme, nie die eigene. */
+export function darfBestaetigen(q: Quest, t: Teilnahme, ich: string | null | undefined, schonBestaetigt: boolean): boolean {
+  return Boolean(ich) && ich === q.gastgeber && t.person !== ich && t.stand === "gemeldet" && !schonBestaetigt
+}
+
+/** Die Beispiel-Bestätigung gibt es nur, wo der Connector nicht bestätigen kann. */
+export function darfBeispielBestaetigen(t: Teilnahme, ohneBestaetiger: boolean, schonBestaetigt: boolean): boolean {
+  return ohneBestaetiger && t.stand === "gemeldet" && !schonBestaetigt
 }
 
 // ── Wertung aus der Tätigkeit (14.6) ───────────────────────────────────────

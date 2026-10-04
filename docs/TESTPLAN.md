@@ -140,6 +140,17 @@ Jede Zeile ist eine Handlung mit einer Erwartung. Was abweicht, kommt in die Fun
 | Auf die Karte gehen | Sie lädt (kurz "Karte wird geladen"), dann erscheint sie. |
 | Zwischen Modulen wechseln und zurück zur Karte | Sie baut sich **nicht** neu auf. |
 
+### F2. Die Quest (DEFINITION 14.7)
+
+*Prüft sich selbst (`e2e-td/quest.spec.ts`). Was bleibt: ansehen, ob sie sich gut anfühlt.*
+
+| Handlung | Erwartung |
+|---|---|
+| Auf der Karte das Plus, Typ **Quest**, Titel, Ablauf, Tätigkeit „Bogenschießen“, 2 Stunden | „Quest anlegen“ legt sie an; im Feed steht sie mit Fahne. |
+| Die Quest öffnen | „Was sie bringt“: 100 XP mit Rechenweg, Lebens-Anteile. Gleich an jedem Ort. |
+| **Quest annehmen**, Rolle wählen, **Als getan melden** | „Gemeldet. Der Gastgeber bestätigt.“ |
+| In der Beispielwelt **Beispiel-Bestätigung** | „Bestätigt. Die Erfahrung zählt.“; keine Teilnahme als eigene Karte im Feed. |
+
 ### G. Was einen Menschen stört
 
 Ohne Erwartung, mit offenen Augen:

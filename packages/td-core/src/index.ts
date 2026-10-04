@@ -232,7 +232,15 @@ export {
   groesseAus,
   wertung,
   wertungFuer,
+  rechenweg,
   bereichsXp,
+  TEILNAHME_PRAEDIKAT,
+  teilnahmeAusRecord,
+  beispielBestaetigungAus,
+  darfMelden,
+  darfBestaetigen,
+  darfBeispielBestaetigen,
+  type TeilnahmeRecord,
   bereichsKette,
   xpFuerStufe,
   stufeVon,
@@ -261,6 +269,7 @@ export {
 } from "./spiel.js"
 export {
   TAETIGKEITEN,
+  TAETIGKEIT_AUSWAHL,
   taetigkeitSchluessel,
   taetigkeitAus,
   taetigkeitenAusSpace,

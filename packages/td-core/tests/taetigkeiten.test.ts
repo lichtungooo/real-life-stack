@@ -1,6 +1,6 @@
 /** Der Tätigkeits-Katalog (DEFINITION 14.6): eine Quelle, gleich an jedem Ort, ein Space ergänzt additiv. */
 import { describe, expect, it } from "vitest"
-import { TAETIGKEITEN, katalogPruefen, taetigkeitAus, taetigkeitenAusSpace, type Taetigkeit } from "../src/taetigkeiten"
+import { TAETIGKEITEN, TAETIGKEIT_AUSWAHL, katalogPruefen, taetigkeitAus, taetigkeitenAusSpace, type Taetigkeit } from "../src/taetigkeiten"
 import { SPIELPAKET_MACHER } from "../src/spiel"
 
 const basis: Taetigkeit = {
@@ -30,6 +30,10 @@ describe("Tätigkeits-Katalog (14.6)", () => {
     for (const id of ["vier", "summe", "zehntel", "haupt", "mond", "doppelt@1", "innen"]) {
       expect(probleme.some((p) => p.includes(id))).toBe(true)
     }
+  })
+
+  it("die Auswahl im Formular kommt aus dem Katalog, nie aus einer zweiten Liste", () => {
+    expect(TAETIGKEIT_AUSWAHL).toEqual(TAETIGKEITEN.map((t) => ({ id: `${t.id}@${t.version}`, label: t.name })))
   })
 
   it("eine Quest zeigt auf id@version; unbekannte Version oder ohne Version ergibt nichts", () => {
