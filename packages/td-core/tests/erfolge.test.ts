@@ -30,7 +30,7 @@ describe("Katalog (14.9)", () => {
     expect(erfolgeKatalogPruefen([...ERFOLGE, ERFOLGE[0], { ...ERFOLGE[1], id: "x", bedingung: { art: "glueck" } }])).toEqual([
       "erste-quest@1 steht doppelt", "x@1: Art glueck unbekannt",
     ])
-    expect(ERFOLGS_ARTEN).toEqual(["quests", "taetigkeit", "rolle", "lebens-stufe", "lebens-attribut", "bereich"])
+    expect(ERFOLGS_ARTEN).toEqual(["quests", "taetigkeit", "rolle", "lebens-stufe", "lebens-attribut", "bereich", "reihe"])
   })
 })
 

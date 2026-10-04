@@ -22,6 +22,7 @@ import {
   type TypeManifestLayer,
 } from "@real-life-stack/data-interface"
 import { useAktuell, vorhanden } from "./views/use-aktuell"
+import { useMeinSpielstand } from "./views/use-spielstand"
 import {
   registerTypePresentation,
   resolveTypePresentation,
@@ -30,7 +31,9 @@ import {
   useCurrentGroup,
   useItemPermissions,
   useMembers,
+  useOptionalCreate,
   useOptionalCurrentUser,
+  useOptionalItemFocus,
   useUpdateItem,
   type ItemSlotProps,
 } from "@real-life-stack/toolkit"
@@ -38,6 +41,9 @@ import {
   TAETIGKEIT_AUSWAHL,
   TEILNAHME_PRAEDIKAT,
   beispielBestaetigungAus,
+  darfAnnehmen,
+  questAus,
+  reiheFuer,
   teilnahmeAusRecord,
   type Bestaetigung,
   type Rolle,
@@ -345,6 +351,13 @@ function QuestDetail({ item }: ItemSlotProps) {
   const name = (person: string) =>
     mitglieder?.find((m) => m.id === person)?.displayName ?? (person === ich?.id ? (ich.displayName ?? "du") : "ein Mensch")
 
+  // Reihe und Sperre aus meinem ganzen Spielstand (14.10): die Quest davor zählt, wenn sie für mich bestätigt ist.
+  const { stand } = useMeinSpielstand()
+  const fokus = useOptionalItemFocus()
+  const anlegen = useOptionalCreate()
+  const quest = useMemo(() => questAus(item.id, item.data as Record<string, unknown>, item.createdBy ?? null), [item.id, item.data, item.createdBy])
+  const annehmen = quest && ich ? darfAnnehmen(quest, stand, ich.id) : null
+
   return (
     <Suspense fallback={<div className="h-40 w-full animate-pulse rounded-2xl bg-muted" />}>
       <QuestSeite
@@ -358,6 +371,11 @@ function QuestDetail({ item }: ItemSlotProps) {
         ohneBestaetiger={ohneBestaetiger}
         name={name}
         handlungen={handlungen}
+        reihe={reiheFuer(item.id, stand)}
+        reihenHinweis={stand.reihen.hinweise[item.id] ?? null}
+        sperre={annehmen && !annehmen.ja ? annehmen.grund : null}
+        zurQuest={fokus ? (id) => fokus.focusItem(id) : undefined}
+        folgequestAnlegen={anlegen && ich && ich.id === item.createdBy ? () => anlegen.startCreate("quest", { nach: `item:${item.id}` }) : undefined}
       />
     </Suspense>
   )
@@ -388,6 +406,9 @@ registerTypePresentation("trustdonation-spiel", {
         { key: "niveau", widget: "select", pos: "meta", label: "Niveau", options: NIVEAU_AUSWAHL },
         { key: "stunden", widget: "number", pos: "meta", label: "Aktive Stunden", unit: "h", min: 0.5, max: 400 },
         { key: "tage", widget: "number", pos: "meta", label: "Tage", min: 1, max: 60 },
+        // Folgequest und Voraussetzung (14.10): Antons Feld mit Item-Verweis und ein Zahlenfeld.
+        { key: "nach", widget: "item-ref", pos: "meta", label: "Kommt nach", ref: { type: "quest", missing: "Quest davor nicht gefunden" } },
+        { key: "abStufe", widget: "number", pos: "meta", label: "Ab Stufe", min: 2, max: 100 },
         { key: "material", widget: "chips", pos: "meta", label: "Material" },
         { key: "lohn", widget: "chips", pos: "meta", label: "Lohn in der Realität" },
         { key: "tags", widget: "tags", pos: "tags" },

@@ -1458,3 +1458,35 @@ Er bekommt einen **Erfolg**: ein Abzeichen mit Namen, Symbol und einem Satz, was
 **Freigegeben:** Timo, 2026-10-04
 
 **Gebaut am 04.10.2026:** in td-core `erfolge.ts` (`ERFOLGE`, `ERFOLGS_ARTEN`, `erfolgeAusSpace`, `erfolge`, `erfolgeKatalogPruefen`), `questLog(stand, eigene)` füllt die Erfolge; im Widget `spiel-hud` die Liste der Erfolge im Quest-Log und Bild, Name und Abzeichen im Charakter; `views/spiel-hud-host.tsx` liest `Group.data.erfolge` und reicht dazu die eigenen Tätigkeiten des Space an den Spielstand (14.6, Regel 1). Tests: `tests/erfolge.test.ts`, `tests/spiel.test.ts`, Browser `e2e-td/spiel-hud.spec.ts` (TESTPLAN F3).
+
+### 14.10 Folgequests und Reihen (Schritt 6)
+
+**Frage, die dieser Abschnitt beantwortet:** Was folgt daraus, dass eine Quest auf eine andere folgt?
+
+Sie wird Teil einer **Reihe**. Timo am 03.10.2026: *"Einzelquest oder Reihe (Hochbeet: Rahmen, füllen, bepflanzen). Abschluss der Reihe gibt einen Bonus, meist ein Item."* Eine Quest nennt die Quest davor; aus diesen Verweisen ergibt sich die Reihe. Wer die vorige Quest abgeschlossen hat, kann die nächste annehmen. Wer alle Teile abgeschlossen hat, bekommt den Erfolg der Reihe (14.9). Der Bonus ist ein Abzeichen, keine XP: So hängt die XP einer Teilnahme an keiner Vorgeschichte (Recherche 08, Multiplikatoren). Das Item als Lohn folgt in einem eigenen Schritt.
+
+#### Eintrag: was die Quest neu trägt
+
+| Feld | Schicht | Zweck |
+|---|---|---|
+| `nach` | Darstellung `item-ref` auf `quest`, Formular „Kommt nach“ | die Quest davor (`item:<id>`); macht die Quest zur Folgequest |
+| `abStufe` | Darstellung `number`, Formular „Ab Stufe“ | Stufe im Leben, ab der man die Quest annimmt |
+
+Beide Felder stehen in `data`. Antons Register zeichnet sie im Formular; eine Naht braucht es nicht.
+
+#### Regeln
+
+1. **Die Reihe ergibt sich, sie wird nie gespeichert:** `reihen(quests)` in td-core folgt den Verweisen `nach`. Eine Reihe beginnt bei einer Quest ohne `nach`, der mindestens eine andere folgt; sie heißt wie ihre erste Quest. Jede Quest kennt ihren Platz („Teil 2 von 3“).
+2. **Annehmen:** `darfAnnehmen(quest, stand)` sagt ja oder nennt den Grund: „Erst ‚Rahmen bauen‘ abschließen“, „Ab Stufe 3 im Leben“. Die vorige Quest zählt, wenn sie für diesen Menschen bestätigt ist. Wer die Quest angelegt hat, darf sie immer annehmen. **Beobachten geht immer.** Eine schon angenommene Teilnahme bleibt.
+3. **Die XP zählen aus der Bestätigung**, wie bisher. Die Voraussetzung ist ein Wegweiser in der Oberfläche, kein Tor für die Wertung.
+4. **Erfolg der Reihe:** `erfolge` (14.9) führt je Reihe einen Erfolg „Reihe: <erste Quest>“ mit dem Weg „2 von 3“. Er erscheint, sobald der Mensch einen Teil der Reihe angenommen oder beobachtet hat, und ist erreicht, wenn alle Teile für ihn bestätigt sind.
+5. **Unbekanntes bleibt sichtbar:** Fehlt die Quest davor, steht „Quest davor nicht gefunden“ da, und die Quest bleibt annehmbar. Ein Kreis in den Verweisen (A nach B, B nach A) bildet keine Reihe; die Quests bleiben einzeln, mit dem Hinweis „Kreis in der Reihe“. Verzweigt eine Reihe (zwei Quests nach derselben), gehören beide Zweige dazu.
+6. **In der Quest:** ein Abschnitt „Reihe“ mit allen Teilen, ihrem Stand für mich (abgeschlossen, offen, diese) und einem Tipp zur jeweiligen Quest. Wer die Quest angelegt hat, sieht den Knopf **„Folgequest anlegen“**. Er öffnet das Formular mit vorbelegtem „Kommt nach“ (Antons `startCreate`).
+7. **Im Quest-Log** steht bei einem Teil einer Reihe „Teil 2 von 3“.
+8. **Reihen tragen nicht:** XP-Bonus, Fristen, Zwang zur Reihenfolge beim Bestätigen, Strafen für Abbruch.
+
+**Naht:** keine. td-core (`spiel.ts`), Darstellung der Quest in `type-register.tsx` (unsere Schicht), `QuestSeite` in td-ui, `spiel-hud`.
+
+**Freigegeben:** Timo, 2026-10-04
+
+**Gebaut am 04.10.2026:** in td-core `reihen.ts` (`reihen`, `darfAnnehmen`, `reiheFuer`), die Quest trägt `nach` und `abStufe`, der Spielstand `reihen`, die Erfolge die Art `reihe` und je begonnener Reihe einen Erfolg (`reihenErfolge`); in td-ui der Abschnitt Reihe und die Sperre in `QuestSeite`, „Teil 2 von 3“ im Quest-Log; in der App die Felder „Kommt nach“ (`item-ref`) und „Ab Stufe“ in der Darstellung der Quest und `views/use-spielstand.ts`, die eine Quelle des Spielstands für HUD und Quest. Antons Feed-Karte zeigt „Kommt nach“ von selbst. Tests: `tests/reihen.test.ts`, `tests/erfolge.test.ts`, `src/quest-reihe.test.tsx`, Browser `e2e-td/reihe.spec.ts` (TESTPLAN F4).

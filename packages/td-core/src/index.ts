@@ -299,6 +299,8 @@ export {
   ERFOLGE,
   ERFOLGS_ARTEN,
   ERFOLG_SYMBOL,
+  REIHE_SYMBOL,
+  reihenErfolge,
   erfolgSchluessel,
   erfolgeAusSpace,
   erfolge,
@@ -308,3 +310,14 @@ export {
   type ErfolgsStand,
   type Bedingung,
 } from "./erfolge.js"
+export {
+  reihen,
+  darfAnnehmen,
+  reiheFuer,
+  type Reihe,
+  type ReihenPlatz,
+  type ReihenHinweis,
+  type ReihenBild,
+  type ReiheAnzeige,
+  type TeilStand,
+} from "./reihen.js"

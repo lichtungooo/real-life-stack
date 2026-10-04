@@ -164,6 +164,17 @@ Jede Zeile ist eine Handlung mit einer Erwartung. Was abweicht, kommt in die Fun
 | Reiter **Charakter** | Bild und Name aus dem Profil, darunter das Abzeichen „Erster Schritt“, dann die Lebens-Attribute. |
 | Im Quest-Log die Quest antippen | Das Fenster schließt, die Quest öffnet sich. |
 
+### F4. Folgequests und Reihen (DEFINITION 14.10)
+
+*Prüft sich selbst (`e2e-td/reihe.spec.ts`; die Sperre `src/quest-reihe.test.tsx`, weil in der Beispielwelt jeder seine Quests selbst anlegt).*
+
+| Handlung | Erwartung |
+|---|---|
+| Eine Quest anlegen und öffnen | Abschnitt „Reihe“: „Diese Quest steht allein.“ und der Knopf **Folgequest anlegen**. |
+| **Folgequest anlegen** | Das Formular kommt mit vorbelegtem „Kommt nach“. |
+| Die Folgequest anlegen und öffnen | „Reihe · Teil 2 von 2“, beide Teile, die eigene als „diese“; ein Tipp auf Teil 1 öffnet ihn. |
+| Eine Folgequest eines anderen Gastgebers, die Quest davor offen | Statt „Quest annehmen“ der Grund „Erst ‚…‘ abschließen.“; Beobachten geht. |
+
 ### G. Was einen Menschen stört
 
 Ohne Erwartung, mit offenen Augen:

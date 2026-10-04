@@ -116,6 +116,7 @@ function QuestLogReiter({ stand, eigeneErfolge, zurQuest, schliessen }: { stand:
                 <span className="block truncate font-medium">{e.quest.titel}</span>
                 <span className="flex items-center gap-1 text-xs text-muted-foreground">
                   {e.stand === "gemeldet" && <Hourglass className="h-3 w-3" />} {STAND_NAME[e.stand]}
+                  {stand.reihen.platz[e.quest.id] && ` · Teil ${stand.reihen.platz[e.quest.id].teil} von ${stand.reihen.platz[e.quest.id].von}`}
                 </span>
               </span>
               {e.wertung && <span className="shrink-0 text-sm font-semibold">{e.wertung.xp.toLocaleString("de-DE")} XP</span>}

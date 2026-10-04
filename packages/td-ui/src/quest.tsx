@@ -6,9 +6,10 @@
 // Die Seite rechnet nichts selbst: was die Quest bringt, wer melden und wer
 // bestätigen darf, beantworten die Funktionen in td-core. Sie bekommt reine
 // Daten und Handlungen hinein; die Hooks des Stacks bleiben in der App.
+// Reihe und Sperre (14.10) rechnet td-core (`reiheFuer`, `darfAnnehmen`).
 
 import { useMemo, useState, type ComponentType, type ReactNode } from "react"
-import { Backpack, Calculator, CheckCircle2, Clock, Eye, Flag, Gift, Hourglass, ListChecks, MapPin, Sparkles, UserRound } from "lucide-react"
+import { Backpack, Calculator, CheckCircle2, Circle, Clock, Eye, Flag, Gift, Hourglass, ListChecks, Lock, MapPin, Plus, Route, Sparkles, UserRound } from "lucide-react"
 import {
   LEBENS_ATTRIBUTE,
   bezeugt,
@@ -21,6 +22,8 @@ import {
   wertungFuer,
   zaehlt,
   type Bestaetigung,
+  type ReiheAnzeige,
+  type ReihenHinweis,
   type Rolle,
   type Teilnahme,
 } from "@trustdonation/core"
@@ -55,6 +58,66 @@ export interface QuestSeiteProps {
   ohneBestaetiger: boolean
   name?: (person: string) => string
   handlungen?: QuestHandlungen
+  /** Die Reihe dieser Quest mit dem Stand jedes Teils für mich (14.10). */
+  reihe?: ReiheAnzeige | null
+  /** Was am Verweis auf die Quest davor nicht trägt. */
+  reihenHinweis?: ReihenHinweis | null
+  /** Warum ich die Quest noch nicht annehmen kann; null heißt: ich kann. */
+  sperre?: string | null
+  /** Eine andere Quest öffnen. */
+  zurQuest?: (questId: string) => void
+  /** Für den Gastgeber: das Formular einer Folgequest öffnen. */
+  folgequestAnlegen?: () => void
+}
+
+const TEIL_NAME = { abgeschlossen: "abgeschlossen", dabei: "angenommen", offen: "offen" } as const
+const HINWEIS_NAME: Record<ReihenHinweis, string> = {
+  "davor-fehlt": "Quest davor nicht gefunden.",
+  kreis: "Kreis in der Reihe: Die Quests verweisen aufeinander. Diese Quest steht darum allein.",
+}
+
+/** Die Reihe: alle Teile mit ihrem Stand für mich, dazu für den Gastgeber die Folgequest. */
+function ReiheKarte({ reihe, hinweis, zurQuest, folgequestAnlegen }: {
+  reihe: ReiheAnzeige | null; hinweis: ReihenHinweis | null; zurQuest?: (id: string) => void; folgequestAnlegen?: () => void
+}) {
+  return (
+    <section className={KARTE} aria-label="Reihe">
+      <Ueberschrift icon={Route}>{reihe ? `Reihe · Teil ${reihe.teil} von ${reihe.von}` : "Reihe"}</Ueberschrift>
+      {reihe && (
+        <>
+          <p className="mb-3 font-semibold">{reihe.name}</p>
+          <ol className="flex flex-col gap-1.5">
+            {reihe.teile.map((t) => {
+              const inhalt = (
+                <>
+                  {t.stand === "abgeschlossen"
+                    ? <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-700 dark:text-emerald-400" />
+                    : <Circle className={`h-5 w-5 shrink-0 ${t.stand === "dabei" ? "text-amber-700 dark:text-amber-400" : "text-muted-foreground"}`} />}
+                  <span className="min-w-0 flex-1 truncate">{t.teil}. {t.titel}</span>
+                  <span className="shrink-0 text-xs text-muted-foreground">{t.diese ? "diese" : TEIL_NAME[t.stand]}</span>
+                </>
+              )
+              return (
+                <li key={t.id}>
+                  {t.diese || !zurQuest
+                    ? <div className={`flex items-center gap-3 rounded-2xl px-3 py-2 text-sm ${t.diese ? "bg-amber-50 font-semibold dark:bg-amber-950/40" : ""}`} aria-current={t.diese ? "step" : undefined}>{inhalt}</div>
+                    : <button type="button" onClick={() => zurQuest(t.id)} className="flex w-full items-center gap-3 rounded-2xl px-3 py-2 text-left text-sm hover:bg-muted">{inhalt}</button>}
+                </li>
+              )
+            })}
+          </ol>
+        </>
+      )}
+      {!reihe && !hinweis && <p className="text-sm text-muted-foreground">Diese Quest steht allein. Eine Folgequest macht sie zur Reihe.</p>}
+      {hinweis && <p className="mt-2 text-sm text-muted-foreground">{HINWEIS_NAME[hinweis]}</p>}
+      {folgequestAnlegen && (
+        <button type="button" onClick={folgequestAnlegen}
+          className="mt-3 flex w-full items-center justify-center gap-2 rounded-2xl bg-muted px-4 py-2.5 text-sm font-semibold hover:bg-muted/70">
+          <Plus className="h-4 w-4" /> Folgequest anlegen
+        </button>
+      )}
+    </section>
+  )
 }
 
 function Ueberschrift({ icon: Icon, children }: { icon: Symbol; children: ReactNode }) {
@@ -100,8 +163,8 @@ function Knopf({ onKlick, children, haupt }: { onKlick: () => Promise<unknown>; 
 }
 
 /** Mitmachen: was ich mit dieser Quest gerade tun kann. */
-function Mitmachen({ meine, istBestaetigt, ich, ohneBestaetiger, handlungen }: {
-  meine: Teilnahme | undefined; istBestaetigt: boolean; ich: string | null; ohneBestaetiger: boolean; handlungen?: QuestHandlungen
+function Mitmachen({ meine, istBestaetigt, ich, ohneBestaetiger, handlungen, sperre }: {
+  meine: Teilnahme | undefined; istBestaetigt: boolean; ich: string | null; ohneBestaetiger: boolean; handlungen?: QuestHandlungen; sperre?: string | null
 }) {
   const [rolle, setRolle] = useState<Rolle>("mit-anderen")
   if (!ich) return <p className="text-sm text-muted-foreground">Melde dich an, um mitzumachen.</p>
@@ -111,7 +174,9 @@ function Mitmachen({ meine, istBestaetigt, ich, ohneBestaetiger, handlungen }: {
   if (!meine || meine.stand === "beobachtet") {
     return (
       <div className="flex flex-col gap-2">
-        {handlungen?.annehmen && <Knopf haupt onKlick={handlungen.annehmen}><Flag className="h-4 w-4" /> Quest annehmen</Knopf>}
+        {sperre
+          ? <p className="flex items-start gap-2 rounded-2xl bg-muted/60 px-4 py-2.5 text-sm"><Lock className="mt-0.5 h-4 w-4 shrink-0" /> {sperre}</p>
+          : handlungen?.annehmen && <Knopf haupt onKlick={handlungen.annehmen}><Flag className="h-4 w-4" /> Quest annehmen</Knopf>}
         {!meine && handlungen?.beobachten && <Knopf onKlick={handlungen.beobachten}><Eye className="h-4 w-4" /> Beobachten</Knopf>}
         {meine && <p className="text-xs text-muted-foreground">Du beobachtest diese Quest.</p>}
       </div>
@@ -143,7 +208,9 @@ function Mitmachen({ meine, istBestaetigt, ich, ohneBestaetiger, handlungen }: {
   )
 }
 
-export function QuestSeite({ questId, daten, gastgeber, ich, teilnahmen, bestaetigungen, ohneBestaetiger, name, handlungen }: QuestSeiteProps) {
+export function QuestSeite({
+  questId, daten, gastgeber, ich, teilnahmen, bestaetigungen, ohneBestaetiger, name, handlungen, reihe = null, reihenHinweis = null, sperre = null, zurQuest, folgequestAnlegen,
+}: QuestSeiteProps) {
   const q = useMemo(() => questAus(questId, daten, gastgeber), [questId, daten, gastgeber])
   const nameVon = name ?? ((p: string) => p)
   const istBestaetigt = (t: Teilnahme) => bestaetigungen.some((b) => zaehlt(b, ohneBestaetiger) && bezeugt(b, t))
@@ -174,11 +241,15 @@ export function QuestSeite({ questId, daten, gastgeber, ich, teilnahmen, bestaet
 
       <section className={KARTE} aria-label="Mitmachen">
         <Ueberschrift icon={Flag}>Mitmachen</Ueberschrift>
-        <Mitmachen meine={meine} istBestaetigt={meine ? istBestaetigt(meine) : false} ich={ich} ohneBestaetiger={ohneBestaetiger} handlungen={handlungen} />
+        <Mitmachen meine={meine} istBestaetigt={meine ? istBestaetigt(meine) : false} ich={ich} ohneBestaetiger={ohneBestaetiger} handlungen={handlungen} sperre={sperre} />
         <p className="mt-3 text-xs text-muted-foreground">
           {dabei.length} {dabei.length === 1 ? "Mensch ist" : "Menschen sind"} dabei{beobachter > 0 ? `, ${beobachter} ${beobachter === 1 ? "beobachtet" : "beobachten"}` : ""}.
         </p>
       </section>
+
+      {(reihe || reihenHinweis || folgequestAnlegen) && (
+        <ReiheKarte reihe={reihe} hinweis={reihenHinweis} zurQuest={zurQuest} folgequestAnlegen={folgequestAnlegen} />
+      )}
 
       {zuBestaetigen.length > 0 && (
         <section className={KARTE} aria-label="Bestätigen">

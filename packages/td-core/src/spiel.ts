@@ -12,6 +12,7 @@
 import { liste, objekt, sichererBildPfad, text, texte, zahl, type Roh } from "./schleuse.js"
 import { taetigkeitAus, type Niveau, type Rolle, type Taetigkeit } from "./taetigkeiten.js"
 import { erfolge, type Erfolg, type ErfolgsStand } from "./erfolge.js"
+import { reihen, type ReihenBild } from "./reihen.js"
 
 // ── Das Spielpaket eines Netzwerks ─────────────────────────────────────────
 
@@ -233,6 +234,18 @@ export interface Quest {
   plaetze: number | null
   ort: string | null
   zeit: string | null
+  /** Die Quest davor (14.10); macht diese zur Folgequest. */
+  nach: string | null
+  /** Stufe im Leben, ab der man annimmt (14.10). */
+  abStufe: number | null
+}
+
+/** Die Id hinter einem Verweis: `item:<id>` aus Antons Feld `item-ref` oder die blanke Id. */
+function verweisId(v: unknown): string | null {
+  const t = text(v)
+  if (!t) return null
+  const id = t.startsWith("item:") ? t.slice(5) : t
+  return id || null
 }
 
 const NIVEAUS: readonly Niveau[] = ["einsteiger", "fortgeschritten", "meister"]
@@ -261,7 +274,14 @@ export function questAus(id: string, daten: Roh | null | undefined, gastgeber: s
     plaetze: zahl(d.plaetze),
     ort: text(d.ort) ?? text(d.address),
     zeit: text(d.zeit) ?? text(d.start),
+    nach: verweisId(d.nach),
+    abStufe: ganzeStufe(d.abStufe),
   }
+}
+
+function ganzeStufe(v: unknown): number | null {
+  const z = zahl(v)
+  return z !== null && Number.isInteger(z) && z > 1 ? z : null
 }
 
 export type TeilnahmeStand = "beobachtet" | "angenommen" | "gemeldet"
@@ -429,6 +449,8 @@ export interface Spielstand {
   quests: QuestEintrag[]
   /** Gemeldet, aber noch nicht bestätigt: zählt nicht als XP. */
   wartend: number
+  /** Die Reihen aus allen Quests (14.10). */
+  reihen: ReihenBild
 }
 
 /**
@@ -492,5 +514,5 @@ export function spielstand(a: {
     gesamt: stufeAus(lebenGesamt),
     attribute: LEBENS_ATTRIBUTE.map((l) => ({ id: l.id, name: l.name, stand: stufeAus(lebenJe.get(l.id) ?? 0) })),
   }
-  return { gesamt: stufeAus(gesamt), bereiche, attribute, leben, quests, wartend }
+  return { gesamt: stufeAus(gesamt), bereiche, attribute, leben, quests, wartend, reihen: reihen(a.quests) }
 }

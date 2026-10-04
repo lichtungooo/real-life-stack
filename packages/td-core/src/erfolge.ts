@@ -8,7 +8,7 @@ import { liste, objekt, text, zahl } from "./schleuse.js"
 import type { Spielstand } from "./spiel.js"
 
 /** Die Arten von Bedingungen; eine unbekannte Art bleibt stehen und wird nie erreicht. */
-export const ERFOLGS_ARTEN = ["quests", "taetigkeit", "rolle", "lebens-stufe", "lebens-attribut", "bereich"] as const
+export const ERFOLGS_ARTEN = ["quests", "taetigkeit", "rolle", "lebens-stufe", "lebens-attribut", "bereich", "reihe"] as const
 export type ErfolgsArt = (typeof ERFOLGS_ARTEN)[number]
 
 export interface Bedingung {
@@ -21,6 +21,8 @@ export interface Bedingung {
   rolle?: string
   attribut?: string
   bereich?: string
+  /** Id der ersten Quest einer Reihe (14.10). */
+  reihe?: string
 }
 
 export interface Erfolg {
@@ -35,6 +37,8 @@ export interface Erfolg {
 
 /** Das Symbol, wenn keines trägt. */
 export const ERFOLG_SYMBOL = "🏅"
+/** Das Symbol einer abgeschlossenen Reihe. */
+export const REIHE_SYMBOL = "🏆"
 
 export const ERFOLGE: readonly Erfolg[] = /* @__PURE__ */ Object.freeze<Erfolg[]>([
   { id: "erste-quest", version: 1, name: "Erster Schritt", beschreibung: "Eine bestätigte Quest.", symbol: "sprout", bedingung: { art: "quests", anzahl: 1 } },
@@ -86,7 +90,7 @@ export function erfolgeAusSpace(roh: unknown): { eigene: Erfolg[]; abgewiesen: s
     const stufe = zahl(b.stufe)
     if (anzahl !== null) bedingung.anzahl = anzahl
     if (stufe !== null) bedingung.stufe = stufe
-    for (const f of ["taetigkeit", "rolle", "attribut", "bereich"] as const) {
+    for (const f of ["taetigkeit", "rolle", "attribut", "bereich", "reihe"] as const) {
       const t = text(b[f])
       if (t) bedingung[f] = t
     }
@@ -135,18 +139,35 @@ function weg(b: Bedingung, s: Spielstand, bestaetigt: ReturnType<typeof zaehlend
       const st = b.bereich ? s.bereiche[b.bereich] : undefined
       return stufe && st ? { ist: st.stufe, soll: stufe } : null
     }
+    case "reihe": {
+      // Ein Teil ist abgeschlossen, wenn er bestätigt ist, auch ohne Tätigkeit.
+      const r = s.reihen.reihen.find((x) => x.id === b.reihe)
+      if (!r) return null
+      const fertig = r.quests.filter((q) => s.quests.some((e) => e.quest.id === q.id && e.stand === "bestaetigt")).length
+      return { ist: fertig, soll: r.quests.length }
+    }
     default:
       return null
   }
 }
 
+/** Je Reihe, in der dieser Mensch einen Teil angenommen oder beobachtet hat, ihr Erfolg (14.10, Regel 4). */
+export function reihenErfolge(s: Spielstand): Erfolg[] {
+  return s.reihen.reihen
+    .filter((r) => r.quests.some((q) => s.quests.some((e) => e.quest.id === q.id)))
+    .map((r) => ({
+      id: `reihe-${r.id}`, version: 1, name: `Reihe: ${r.name}`, beschreibung: `Alle ${r.quests.length} Teile abgeschlossen.`,
+      symbol: REIHE_SYMBOL, bedingung: { art: "reihe", reihe: r.id },
+    }))
+}
+
 /**
  * Die Erfolge eines Menschen aus seinem Spielstand: zuerst die erreichten,
- * dann die offenen, je in der Reihenfolge des Katalogs (Kern, dann Space).
+ * dann die offenen, je in der Reihenfolge Kern, Space, Reihen.
  */
 export function erfolge(s: Spielstand, eigene: readonly Erfolg[] = []): ErfolgsStand[] {
   const bestaetigt = zaehlende(s)
-  const alle = [...ERFOLGE, ...eigene.filter((e) => !KERN_IDS.has(e.id))].map((erfolg): ErfolgsStand => {
+  const alle = [...ERFOLGE, ...eigene.filter((e) => !KERN_IDS.has(e.id)), ...reihenErfolge(s)].map((erfolg): ErfolgsStand => {
     const w = weg(erfolg.bedingung, s, bestaetigt)
     if (!w) return { erfolg, erreicht: false, ist: 0, soll: 0, unbekannt: true }
     return { erfolg, erreicht: w.ist >= w.soll, ist: Math.min(w.ist, w.soll), soll: w.soll, unbekannt: false }
