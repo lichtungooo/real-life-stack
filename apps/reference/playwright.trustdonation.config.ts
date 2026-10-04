@@ -19,7 +19,10 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 //     cd apps/reference
 //     npx playwright test --config playwright.trustdonation.config.ts
 //     npx playwright test --config playwright.trustdonation.config.ts --headed
-const PORT = 5177
+// Fremde Server nie mitbenutzen: Zwei Sitzungen teilten am 04.10.2026 den
+// Port 5177, und der Durchgang prüfte die Vorschau der anderen. pruefen.py
+// setzt je Lauf einen freien Port.
+const PORT = Number(process.env.TD_DURCHGANG_PORT) || 5177
 
 export default defineConfig({
   testDir: path.resolve(__dirname, "e2e-td"),
@@ -53,9 +56,9 @@ export default defineConfig({
   webServer: {
     // Die gebaute App, nicht der Entwicklungsserver: Getestet wird, was
     // ausgeliefert wird.
-    command: `npx vite preview --port ${PORT}`,
+    command: `npx vite preview --port ${PORT} --strictPort`,
     port: PORT,
-    reuseExistingServer: true,
+    reuseExistingServer: false,
     timeout: 60_000,
     cwd: __dirname,
   },

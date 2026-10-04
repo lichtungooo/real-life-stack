@@ -11,8 +11,10 @@ Rückgabe 0, wenn alles grün ist. Sonst 1: so lässt es sich in eine CI
 hängen, ohne dass jemand den Text lesen muss.
 """
 import json
+import os
 import re
 import shutil
+import socket
 import subprocess
 import sys
 from pathlib import Path
@@ -72,7 +74,14 @@ def tor(name, ok, text, hinweis="", blockiert=True):
                        "hinweis": hinweis, "blockiert": blockiert})
 
 
-def lauf(*args, cwd=None):
+def freier_port():
+    """Ein Port, den gerade niemand hält; je Lauf ein eigener, damit zwei Sitzungen sich nicht treffen."""
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def lauf(*args, cwd=None, env=None):
     """Ruft ein Programm auf und fängt seine Ausgabe.
 
     `pnpm` ist auf Windows eine `.cmd` und lässt sich ohne Shell nicht
@@ -85,7 +94,8 @@ def lauf(*args, cwd=None):
     if pfad:
         befehl[0] = pfad
     return subprocess.run(befehl, cwd=str(cwd or REPO), capture_output=True, text=True,
-                          encoding="utf-8", errors="replace")
+                          encoding="utf-8", errors="replace",
+                          env={**os.environ, **env} if env else None)
 
 
 # --- Tor 1: Typen ------------------------------------------------------------
@@ -192,7 +202,7 @@ if SCHNELL:
     tor("Durchgang", None, "uebersprungen (--schnell)")
 else:
     r = lauf("npx", "playwright", "test", "--config", "playwright.trustdonation.config.ts",
-             cwd=REPO / "apps" / "reference")
+             cwd=REPO / "apps" / "reference", env={"TD_DURCHGANG_PORT": str(freier_port())})
     text = r.stdout + r.stderr
     m = re.search(r"(\d+) passed", text)
     anzahl = m.group(1) if m else "?"
