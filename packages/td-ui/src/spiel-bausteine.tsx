@@ -1,6 +1,6 @@
 // Die Bausteine des Real Life Game (DEFINITION 14.8 bis 14.12): Quest-Log,
 // Skilltree, Charakter, Erfolge. Das Fenster des HUD zeigt sie als Reiter,
-// das Dashboard als Karten; beide aus dieser einen Datei. Gerechnet wird in
+// das Gamification Dashboard als Karten; beide aus dieser einen Datei. Gerechnet wird in
 // td-core, hier wird nur gezeigt.
 
 import { useId, useState, type ReactNode } from "react"

@@ -84,10 +84,10 @@
       "development": "./src/spiel-hud.tsx",
       "import": "./dist/src/spiel-hud.js"
     },
-    "./spiel-dashboard": {
-      "types": "./dist/src/spiel-dashboard.d.ts",
-      "development": "./src/spiel-dashboard.tsx",
-      "import": "./dist/src/spiel-dashboard.js"
+    "./gamification-dashboard": {
+      "types": "./dist/src/gamification-dashboard.d.ts",
+      "development": "./src/gamification-dashboard.tsx",
+      "import": "./dist/src/gamification-dashboard.js"
     }
   },
   "files": [

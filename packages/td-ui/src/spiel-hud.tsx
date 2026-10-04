@@ -4,7 +4,7 @@
 // Unten mittig die Stufe des Lebens und der Balken bis zur nächsten. Ein Tipp
 // öffnet das große Fenster mit Quest-Log, Skilltree und Charakter; man wischt
 // zwischen den Reitern wie im Menü eines Rollenspiels. Die Reiter sind die
-// Bausteine aus `spiel-bausteine.tsx`, dieselben wie auf dem Dashboard.
+// Bausteine aus `spiel-bausteine.tsx`, dieselben wie auf dem Gamification Dashboard.
 
 import { useRef, useState } from "react"
 import { ScrollText, Sparkles, TreeDeciduous, UserRound, X } from "lucide-react"

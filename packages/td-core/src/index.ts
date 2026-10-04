@@ -338,3 +338,14 @@ export {
   type ItemStufe,
 } from "./items.js"
 export { questRangliste, naechsteQuests } from "./rangliste.js"
+export {
+  GAMIFICATION_BAUSTEINE,
+  gamificationWahlAus,
+  gamificationReihenfolge,
+  gamificationAnordnung,
+  gamificationWahlNeu,
+  verschieben,
+  einordnen,
+  type GamificationBaustein,
+  type GamificationWahl,
+} from "./gamification-anordnung.js"

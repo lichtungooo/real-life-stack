@@ -1535,9 +1535,11 @@ Wer den Erfolg erreicht, besitzt das Item. Timo am 03.10.2026: *"Abschluss der R
 **Gebaut am 04.10.2026:** in td-core `items.ts` (`ITEMS`, `ITEM_PLAETZE`, `ITEM_STUFEN`, `ITEM_AUSWAHL`, `itemAus`, `itemVon`, `items`, `itemsAusSpace`, `itemsKatalogPruefen`), bewusst ohne Import aus `erfolge.ts`, damit das Formular nur den Katalog in den Hauptteil zieht; der Erfolg trägt `item`, die Quest `reiheItem`, die Reihe ihr Item in `reiheFuer`. In td-ui `spiel-symbol.tsx` (`ItemZeichen`), der Abschnitt Items im Charakter, „bringt: …“ am Erfolg, „Lohn der Reihe“ in der Quest. Antons Register zeichnet „Item für die Reihe“ mit vier Einträgen als Pillen. Das Formular bietet die Items des Kerns; eigene Items des Space trägt in dieser Fassung ein eigener Erfolg. Tests: `tests/items.test.ts`, `src/quest-reihe.test.tsx`, Browser `e2e-td/reihe.spec.ts` und `e2e-td/spiel-hud.spec.ts` (TESTPLAN F3, F4).
 
 
-### 14.12 Das Dashboard (Schritt 8, Modul)
+### 14.12 Das Gamification Dashboard (Schritt 8, Modul)
 
-**Frage, die dieser Abschnitt beantwortet:** Was folgt daraus, dass ein Space das Modul Dashboard führt?
+**Frage, die dieser Abschnitt beantwortet:** Was folgt daraus, dass ein Space das Modul Gamification Dashboard führt?
+
+**Berichtigt am 04.10.2026:** Bis proto-94 hieß das Modul „Dashboard“ mit der Kennung `dashboard`. Timo: *"Das ist nicht einfach nur ein Dashboard, sondern das ist das Gamification Dashboard. Das darf man nicht verwechseln. Es gibt verschiedene Dashboards."* Name und Kennung heißen seitdem „Gamification Dashboard“ und `gamification-dashboard`; ein Space, der unter der alten Kennung gewählt hatte, behält sie in `Group.data.modules`, sie wird nicht mehr gezeigt (Spec 01, Regel 5), und er nimmt das Modul neu dazu.
 
 Er bekommt einen Reiter, auf dem die Bausteine des Real Life Game ineinanderspielen. Timo am 01.10.2026: *"Komponenten wie ein Skilltree … Questlog … Avatar … die spielen ineinander, verbunden mit einem Dashboard, was wiederum ein Modul ist."* Am 04.10.2026: *"ein Dashboard als Modul, auf dem Bausteine wie Erfahrungspunkte, Level, Fähigkeitenbaum und Quest-Log stehen."* Am 03.10.2026 zum Quest-Dashboard: *"beste Quests … was man mal gemacht haben muss"*, eine Rangliste über Quests, nie über Menschen.
 
@@ -1545,10 +1547,10 @@ Er bekommt einen Reiter, auf dem die Bausteine des Real Life Game ineinanderspie
 
 | Was | Schicht | Wo |
 |---|---|---|
-| Modul `dashboard`, Name „Dashboard“, nicht von selbst an | App | unsere Schicht `trustdonation` in `apps/reference/src/module-register.tsx`, die Fläche nachgeladen |
+| Modul `gamification-dashboard`, Name „Gamification Dashboard“, nicht von selbst an | App | unsere Schicht `trustdonation` in `apps/reference/src/module-register.tsx`, die Fläche nachgeladen |
 | Verzeichnis-Eintrag, Beta | td-core | `ERWEITERUNGEN` mit `art: "modul"`; die Wahl trifft der Space in `Group.data.modules` wie bei jedem Modul |
 | Bausteine | td-ui | `spiel-bausteine.tsx`: Stufe, Charakter, Skilltree, Quest-Log, Erfolge; dieselben Bausteine zeigt das Fenster des HUD |
-| Fläche | td-ui | Einstieg `@trustdonation/ui/spiel-dashboard`: die Bausteine als Karten, auf dem Handy untereinander, breit in zwei Spalten |
+| Fläche | td-ui | Einstieg `@trustdonation/ui/gamification-dashboard`: die Bausteine als Karten, auf dem Handy untereinander, breit in zwei Spalten |
 | Quests im Space | td-core | `questRangliste(quests, teilnahmen)`: je Quest die Zahl der Menschen, die sie angenommen, gemeldet oder abgeschlossen haben; die fünf mit den meisten oben |
 | Als Nächstes für mich | td-core | die Quests, die ich jetzt annehmen kann (`darfAnnehmen`) und noch nicht angenommen habe, höchstens drei |
 
@@ -1560,11 +1562,42 @@ Er bekommt einen Reiter, auf dem die Bausteine des Real Life Game ineinanderspie
 4. **Ein Tipp auf eine Quest öffnet sie.**
 5. **Ohne Anmeldung:** Stufe 1, die Einladung mitzuspielen, die Quests im Space bleiben sichtbar.
 6. **Fehlt dem Connector die Teilnahme (keine Records),** steht dort sachlich „Hier lassen sich keine Teilnahmen lesen“, die übrigen Bausteine bleiben.
-7. **Das Dashboard trägt nicht:** eine eigene Wahl und Reihenfolge der Bausteine (Personalisierung, eigener Schritt), Bausteine anderer Module, Benachrichtigungen, Fristen.
+7. **Das Gamification Dashboard trägt nicht:** eine eigene Wahl und Reihenfolge der Bausteine (Personalisierung, eigener Schritt), Bausteine anderer Module, Benachrichtigungen, Fristen.
 
 **Naht:** keine neue. Eine Zeile in der eingetragenen Schicht `trustdonation` in `module-register.tsx` (NAEHTE.md), wie KI und Begleitung.
 
 **Freigegeben:** Timo, 2026-10-04
 
-**Gebaut am 04.10.2026:** in td-core `rangliste.ts` (`questRangliste`, `naechsteQuests`) und der Verzeichnis-Eintrag `dashboard` (Beta); in td-ui `spiel-bausteine.tsx` (`QuestLogBaustein`, `SkilltreeBaustein`, `CharakterBaustein`, `ErfolgsListe`, `Balken`, `Abschnitt`), aus dem Fenster des HUD herausgelöst, und der Einstieg `@trustdonation/ui/spiel-dashboard`; in der App `views/spiel-dashboard-view.tsx` und das Modul in der Schicht `trustdonation` von `module-register.tsx`, nachgeladen. Tests: `tests/rangliste.test.ts`, `src/module-register-td.test.ts`, Browser `e2e-td/dashboard.spec.ts` (TESTPLAN F5).
+**Gebaut am 04.10.2026:** in td-core `rangliste.ts` (`questRangliste`, `naechsteQuests`) und der Verzeichnis-Eintrag `gamification-dashboard` (Beta); in td-ui `spiel-bausteine.tsx` (`QuestLogBaustein`, `SkilltreeBaustein`, `CharakterBaustein`, `ErfolgsListe`, `Balken`, `Abschnitt`), aus dem Fenster des HUD herausgelöst, und der Einstieg `@trustdonation/ui/gamification-dashboard`; in der App `views/gamification-dashboard-view.tsx` und das Modul in der Schicht `trustdonation` von `module-register.tsx`, nachgeladen. Tests: `tests/rangliste.test.ts`, `src/module-register-td.test.ts`, Browser `e2e-td/gamification-dashboard.spec.ts` (TESTPLAN F5).
+
+
+### 14.13 Das Gamification Dashboard nach eigener Wahl (Schritt 9)
+
+**Frage, die dieser Abschnitt beantwortet:** Was folgt daraus, dass ein Mensch sein Gamification Dashboard einrichtet?
+
+Er sieht die Bausteine, die er gewählt hat, in seiner Reihenfolge. Timo am 01.10.2026: *"die einen wollen so, die anderen so."* Und am 06.05.2026 zur Personalisierung: kein Überladen, nur was für den Space zählt.
+
+#### Eintrag
+
+| Was | Schicht | Wo |
+|---|---|---|
+| Die Bausteine des Gamification Dashboards | td-core | `GAMIFICATION_BAUSTEINE`: Stufe, Als Nächstes für dich, Quests im Space, Quest-Log, Erfolge, Charakter, Skilltree |
+| Die Wahl | App | `{ reihenfolge, aus }` im Speicher des Browsers auf diesem Gerät, je Space und Mensch (`td:gamification-dashboard:<space>:<mensch>`) |
+| Was sichtbar ist | td-core | `gamificationAnordnung(wahl)`: die gewählte Reihenfolge, dann neue Bausteine am Ende, ohne die ausgeblendeten |
+| Einrichten | td-ui | Knopf **„Anpassen“** oben im Gamification Dashboard: je Baustein ein Schalter, Sortieren durch Ziehen am Griff wie in Antons Space-Dialog, dazu „nach oben“ und „nach unten“ für Tastatur und Handy, „Zurücksetzen“ |
+
+#### Regeln
+
+1. **Eine Quelle:** `GAMIFICATION_BAUSTEINE`. Die Fläche zeigt, was `gamificationAnordnung` liefert.
+2. **Ohne Wahl** stehen alle Bausteine in der Reihenfolge der Liste, wie bisher.
+3. **Neue Bausteine** erscheinen am Ende, sichtbar. **Eine unbekannte Kennung** in der Wahl bleibt erhalten und wird nicht gezeigt.
+4. **Alles ausgeblendet:** Der Hinweis „Alle Bausteine sind ausgeblendet“ führt zu „Anpassen“.
+5. **Auf diesem Gerät:** Die Wahl gilt im Browser, in dem sie getroffen wurde; am Handy darf das Gamification Dashboard anders aussehen als am Rechner. Fehlt der Speicher (privates Fenster), gilt die Liste ohne Wahl.
+6. **Die Wahl trägt nicht:** eine Synchronisation über Geräte (dafür fehlt bei Anton ein privater Ort für Einstellungen je Mensch; Wunsch an Anton), Bausteine anderer Module wie Kalender oder Karte (eigener Schritt), eine Vorgabe des Space für alle.
+
+**Naht:** keine.
+
+**Freigegeben:** Timo, 2026-10-04
+
+**Gebaut am 04.10.2026:** in td-core `gamification-anordnung.ts` (`GAMIFICATION_BAUSTEINE`, `gamificationAnordnung`, `gamificationReihenfolge`, `gamificationWahlNeu`, `gamificationWahlAus`, `verschieben`, `einordnen`); in td-ui „Anpassen“ in `gamification-dashboard.tsx` mit `wahl` und `onWahl`; in der App `views/gamification-dashboard-view.tsx` mit dem Speicher des Browsers unter `td:gamification-dashboard:<space>:<mensch>`. Tests: `tests/gamification-anordnung.test.ts`, `src/gamification-dashboard.test.tsx`, Browser `e2e-td/gamification-dashboard.spec.ts` (TESTPLAN F5). **Wunsch an Anton:** ein privater Ort für Einstellungen je Mensch, der über Geräte synchronisiert, etwa eine Capability `PreferencesCapable` mit `get/observe/updatePreferences(namespace)`.
 
