@@ -810,7 +810,7 @@ Feld-Register in `td-core/src/blind-date-profil.ts` (`BLIND_DATE_FELDER`), warm 
 
 Technisch liegt ein Blind-Date-Profil als weiterer `person`-Eintrag nach Spec 12 (`id = DID`, persönlicher Space), die Angaben in `data`, Sichtbarkeit je Feld in `data.sichtbar`. Es teilt die Sichtbarkeits-Mechanik aus 9.1, trägt aber eine eigene Feldliste.
 
-**Einladung:** Ein Einladungseintrag als Typ `event` (Antons Vokabular), mit `relations[]` auf einladender und eingeladener Person, `data.art: "blind-date-einladung"`, `data.ort`, `data.zeit`, `data.nachricht` (ein Satz). Dadurch nutzen wir Antons Kalender- und Spiegel-Mechanik, ohne einen neuen Typ einzuführen. Der Empfänger entscheidet: annehmen, verschieben, höflich ablehnen. Alle drei Entscheidungen sind sichtbar für beide, für niemand sonst.
+**Einladung (offen seit 04.10.2026):** Timos Idee ersetzt sie voraussichtlich: Wer eine Quest in die Welt setzt, wählt aus, wen er mitnimmt (siehe `memory/project_blind_date_quests.md`, ausgearbeitet mit der Quest aus Teil 14). Bis dahin wird hier nichts gebaut. Der ursprüngliche Entwurf: Ein Einladungseintrag als Typ `event` (Antons Vokabular), mit `relations[]` auf einladender und eingeladener Person, `data.art: "blind-date-einladung"`, `data.ort`, `data.zeit`, `data.nachricht` (ein Satz). Dadurch nutzen wir Antons Kalender- und Spiegel-Mechanik, ohne einen neuen Typ einzuführen. Der Empfänger entscheidet: annehmen, verschieben, höflich ablehnen. Alle drei Entscheidungen sind sichtbar für beide, für niemand sonst.
 
 ### Regeln
 
