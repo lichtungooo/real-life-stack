@@ -55,21 +55,21 @@ describe("Blind Date: Felder", () => {
 
 describe("Blind Date: das eigene Profil (DEFINITION 9.2.1)", () => {
   const eintraege = [
-    { id: "a", type: "person", createdBy: "did:ich", data: { displayName: "Timo" } },
-    { id: "b", type: "place", createdBy: "did:ich", data: { rufname: "Timo" } },
-    { id: "c", type: "person", createdBy: "did:du", data: { rufname: "Nora" } },
-    { id: "m", type: "person", createdBy: "did:ich", data: { rufname: "Nora", muster: true } },
-    { id: "d", type: "person", createdBy: "did:ich", data: { rufname: "Timo" } },
+    { id: "a", type: "person", createdBy: "mensch-ich", data: { displayName: "Timo" } },
+    { id: "b", type: "place", createdBy: "mensch-ich", data: { rufname: "Timo" } },
+    { id: "c", type: "person", createdBy: "mensch-du", data: { rufname: "Nora" } },
+    { id: "m", type: "person", createdBy: "mensch-ich", data: { rufname: "Nora", muster: true } },
+    { id: "d", type: "person", createdBy: "mensch-ich", data: { rufname: "Timo" } },
   ]
 
   it("findet nur den eigenen person-Eintrag mit Rufnamen, nie ein Muster", () => {
-    expect(meinBlindDate(eintraege, "did:ich")?.id).toBe("d")
-    expect(istEigenesBlindDate(eintraege[3]!, "did:ich")).toBe(false)
-    expect(istEigenesBlindDate(eintraege[4]!, "did:ich")).toBe(true)
+    expect(meinBlindDate(eintraege, "mensch-ich")?.id).toBe("d")
+    expect(istEigenesBlindDate(eintraege[3]!, "mensch-ich")).toBe(false)
+    expect(istEigenesBlindDate(eintraege[4]!, "mensch-ich")).toBe(true)
     expect(istEigenesBlindDate(eintraege[4]!, null)).toBe(false)
-    expect(meinBlindDate(eintraege, "did:niemand")).toBeNull()
+    expect(meinBlindDate(eintraege, "mensch-niemand")).toBeNull()
     expect(meinBlindDate(eintraege, null)).toBeNull()
-    expect(meinBlindDate(null, "did:ich")).toBeNull()
+    expect(meinBlindDate(null, "mensch-ich")).toBeNull()
   })
 
   it("ein neues Profil trägt nur den Vornamen als Rufnamen", () => {
