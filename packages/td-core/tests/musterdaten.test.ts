@@ -13,14 +13,18 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
 describe("Musterdaten", () => {
   const { groups, users, groupMembers, groupItems, items } = musterdaten
 
-  it("bringt die fuenf Spaces aus Timos Umschalter", () => {
-    // Timos eigene fünf, aus seinem Dev-Server ausgelesen. Sie sind die
-    // Wahrheit über seinen Umschalter und ändern sich nicht, weil wir
-    // etwas dazulegen.
-    const seine = ["Lichtung", "Löwenherz Stiftung", "Marker & Maps", "Real Life", "trustdonation"]
+  it("bringt die Spaces aus Timos Umschalter", () => {
+    // Timos Spaces aus seinem Dev-Server; am 04.10.2026 kam Blind Date dazu.
+    const seine = ["Blind Date", "Lichtung", "Real Life", "trustdonation"]
     for (const name of seine) {
       expect(groups.map((g) => g.name)).toContain(name)
     }
+  })
+
+  it("Marker & Maps und die Löwenherz Stiftung gehören nicht in die Beispielwelt (Timo, 04.10.2026)", () => {
+    expect(groups.map((g) => g.name)).not.toContain("Marker & Maps")
+    expect(groups.map((g) => g.name)).not.toContain("Löwenherz Stiftung")
+    expect(items.some((i) => i.id === "stiftung-muster-loewenherz")).toBe(false)
   })
 
   it("legt das Muster-Profil daneben, ohne Timos Spaces anzufassen", () => {

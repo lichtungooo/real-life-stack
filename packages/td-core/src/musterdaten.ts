@@ -14,6 +14,7 @@ import rohUsers from "../daten/users.json" with { type: "json" }
 import rohGroupMembers from "../daten/group-members.json" with { type: "json" }
 import rohGroupItems from "../daten/group-items.json" with { type: "json" }
 import rohItems from "../daten/items.json" with { type: "json" }
+import rohMusterStiftung from "../daten/muster-stiftung.json" with { type: "json" }
 
 /**
  * Ein Item, wie es in der JSON-Datei steht.
@@ -39,6 +40,18 @@ export const musterItems: Item[] = (rohItems as unknown as RohItem[]).map((item)
 }))
 
 /**
+ * Die erfundene Löwenherz Stiftung: ein Stiftungsprofil, das jedes Feld
+ * trägt, als Vorlage für Tests und das Beispiel des MCP-Servers. Seit dem
+ * 04.10.2026 nicht mehr in der Beispielwelt (Timo: *"Das gehört da nicht
+ * rein."*), darum außerhalb von `musterItems`.
+ */
+export const musterStiftung: Item = {
+  ...(rohMusterStiftung as unknown as RohItem),
+  data: (rohMusterStiftung as unknown as RohItem).data as Record<string, unknown>,
+  relations: (rohMusterStiftung as unknown as RohItem).relations as Item["relations"],
+}
+
+/**
  * Der vollstaendige Satz, wie ihn `new LocalConnector(...)` und
  * `new MockConnector(...)` erwarten.
  */
@@ -61,4 +74,4 @@ export const musterdaten = {
  * Solange `SEED_VERSION` im local-Connector die Wahrheit ist (Naht A5), muss
  * dort dieselbe Zahl stehen. Faellt die Naht, zaehlt allein diese hier.
  */
-export const MUSTERDATEN_VERSION = 32
+export const MUSTERDATEN_VERSION = 33

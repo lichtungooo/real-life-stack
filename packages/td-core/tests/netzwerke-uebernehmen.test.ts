@@ -13,11 +13,15 @@ describe("Unsere Netzwerke übernehmen", () => {
   const plan = netzwerkePlanen(musterGroups, [])
 
   it("nimmt die Netzwerke, Projekte und die recherchierte Stiftung", () => {
-    expect(namen(plan).sort()).toEqual(["Blind Date", "Lichtung", "Marker & Maps", "Real Life", "Software AG-Stiftung", "trustdonation"])
+    expect(namen(plan).sort()).toEqual(["Blind Date", "Lichtung", "Real Life", "Software AG-Stiftung", "trustdonation"])
   })
 
   it("lässt Erfundenes in der Demo", () => {
-    expect(plan.ausgelassen.map((a) => a.name)).toEqual(["Löwenherz Stiftung"])
+    // Seit 04.10.2026 steht kein erfundener Space mehr in der Beispielwelt;
+    // die Regel gilt weiter für jeden, der eine Adresse beispiel.de trägt.
+    expect(plan.ausgelassen).toEqual([])
+    const erfunden = { id: "erfunden-1", name: "Erfundene Stiftung", data: { website: "https://beispiel.de" } } as unknown as Group
+    expect(netzwerkePlanen([...musterGroups, erfunden], []).ausgelassen.map((a) => a.name)).toEqual(["Erfundene Stiftung"])
   })
 
   it("legt jedes Netzwerk vor den Spaces an, die auf es verweisen", () => {

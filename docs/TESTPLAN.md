@@ -85,7 +85,7 @@ Jede Zeile ist eine Handlung mit einer Erwartung. Was abweicht, kommt in die Fun
 | Handlung | Erwartung |
 |---|---|
 | `trustdonation.org/app` öffnen, ohne Anmeldung | Die App lädt und zeigt etwas. Keine Anmeldemaske. |
-| Auf den Umschalter oben links sehen | **Netzwerke:** Marker & Maps, Real Life, trustdonation, Lichtung. **Projekte:** Marker & Maps, Lichtung. **Stiftungen:** Löwenherz Stiftung. |
+| Auf den Umschalter oben links sehen | **Netzwerke:** trustdonation, Real Life, Blind Date, Lichtung. **Projekte:** Lichtung. **Stiftungen:** Software AG-Stiftung. |
 | Die Bilder ansehen | Jeder Space trägt sein eigenes Bild, keine Platzhalter. |
 | Die Seite neu laden | Derselbe Space ist noch aktiv. |
 | Die Seite im Telefon öffnen | Bedienbar, nichts läuft über den Rand. |

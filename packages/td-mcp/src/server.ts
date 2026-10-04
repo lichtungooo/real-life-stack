@@ -25,7 +25,7 @@ import {
   type EntwurfBericht,
   type ProfilArt,
 } from "@trustdonation/core"
-import { musterItems } from "@trustdonation/core/musterdaten"
+import { musterItems, musterStiftung } from "@trustdonation/core/musterdaten"
 
 export interface ServerOptionen {
   /** Wo die App läuft. Standard: https://trustdonation.org/app */
@@ -65,8 +65,8 @@ function beispielFuer(art: ProfilArt): Record<string, unknown> | null {
     const { muster: _m, ...beispiel } = MUSTER_PERSON
     return beispiel
   }
-  const id = art === "projekt" ? "projekt-gruenes-klassenzimmer" : art === "stiftung" ? "stiftung-muster-loewenherz" : null
-  const m = id ? musterItems.find((i) => i.id === id) : undefined
+  // Die Musterstiftung steht seit 04.10.2026 außerhalb der Beispielwelt.
+  const m = art === "stiftung" ? musterStiftung : art === "projekt" ? musterItems.find((i) => i.id === "projekt-gruenes-klassenzimmer") : undefined
   if (!m) return null
   const { muster: _m, color: _c, icon: _i, ...beispiel } = (m.data ?? {}) as Record<string, unknown>
   return { ...beispiel, tags: m.tags ?? [] }

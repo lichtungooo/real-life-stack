@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest"
 import { stiftungsProfil, traegtStiftungsProfil, kontrast, lesbarAuf, lesbarAufHell, dunkler, motivFuer } from "../src/stiftungs-profil"
 import { ERWEITERUNGEN, STIFTUNGS_PROFIL, PROJEKT_PROFIL } from "../src/erweiterungen"
-import { musterItems } from "../src/musterdaten"
+import { musterItems, musterStiftung } from "../src/musterdaten"
 
 const auridis = musterItems.find((i) => i.id === "stiftung-auridis-stiftung-11")!
 
@@ -63,7 +63,7 @@ describe("Stiftungsprofil", () => {
   })
 
   it("die Musterstiftung trägt jedes Feld der Vorlage", () => {
-    const m = musterItems.find((i) => i.id === "stiftung-muster-loewenherz")!
+    const m = musterStiftung
     const p = stiftungsProfil(m.data as Record<string, unknown>)
     expect(p.muster).toBe(true)
     expect(p.bild).toMatch(/^data:image\/svg/)

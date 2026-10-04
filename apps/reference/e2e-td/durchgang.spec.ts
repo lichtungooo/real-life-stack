@@ -8,7 +8,7 @@
 import { test, expect, type Page } from "@playwright/test"
 
 /** Die fuenf Spaces aus Timos Umschalter (docs/TESTPLAN.md, Abschnitt A). */
-const SPACES = ["trustdonation", "Real Life", "Marker & Maps", "Lichtung", "Löwenherz Stiftung"]
+const SPACES = ["trustdonation", "Real Life", "Blind Date", "Lichtung", "Software AG-Stiftung"]
 
 /** Das Netzwerk, in dem Stiftungen und Projekte haengen. */
 const TRUSTDONATION = "30455be1-a5f9-465d-8d19-a72dd8da2d83"
@@ -106,7 +106,7 @@ test.describe("C. Die Gliederung im Netzwerk", () => {
     expect(text, "Abschnitt Stiftungen fehlt").toContain("Stiftungen")
 
     // Die Stiftung steht unter ihrer Überschrift, nicht davor.
-    expect(text.indexOf("Stiftungen")).toBeLessThan(text.indexOf("Löwenherz"))
+    expect(text.indexOf("Stiftungen")).toBeLessThan(text.indexOf("Software AG-Stiftung"))
   })
 
   test("zeigt einen Space, der Netzwerk und Projekt ist, in beiden Abschnitten", async ({ page }) => {
@@ -156,10 +156,10 @@ test.describe("D. Die Bereiche des Space-Dialogs", () => {
   })
 
   test("zeigt Landingpage nur fuer ein Netzwerk", async ({ page }) => {
-    // Die Löwenherz Stiftung ist kein Netzwerk. Ohne Netzwerk gibt es nichts
+    // Die Software AG-Stiftung ist kein Netzwerk. Ohne Netzwerk gibt es nichts
     // zu verlinken, also entfällt der Bereich (docs/DEFINITION.md Teil 4.2).
     await appOeffnen(page, `/${TRUSTDONATION}/feed`)
-    const dialog = await spaceDialogOeffnen(page, "Löwenherz Stiftung")
+    const dialog = await spaceDialogOeffnen(page, "Software AG-Stiftung")
     const text = await dialog.innerText()
     expect(text, "Bereich Netzwerk sollte da sein").toContain("Netzwerk")
     expect(text, "Landingpage sollte ohne Netzwerk fehlen").not.toContain("Landingpage")

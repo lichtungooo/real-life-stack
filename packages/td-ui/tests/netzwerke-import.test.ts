@@ -62,9 +62,9 @@ describe("Netzwerke anlegen", () => {
   })
 
   it("ein Fehler haelt die uebrigen nicht auf", async () => {
-    const { connector, angelegt } = attrappe([], "Marker & Maps")
+    const { connector, angelegt } = attrappe([], "Real Life")
     const ende = await laufen(connector)
-    expect(ende.art === "fertig" && ende.fehler).toEqual(["Marker & Maps"])
+    expect(ende.art === "fertig" && ende.fehler).toEqual(["Real Life"])
     expect(angelegt.map((a) => a.name)).toContain("Lichtung")
   })
 
