@@ -11,8 +11,10 @@ import { useId, useRef, useState, type ReactNode } from "react"
 import { Hourglass, ScrollText, Sparkles, TreeDeciduous, UserRound, X } from "lucide-react"
 import { DEFAULT_ICON, Dialog, DialogContent, DialogTitle, iconToDataUrl, resolveIcon } from "@real-life-stack/toolkit"
 import {
-  ERFOLG_SYMBOL, questLog, type Bereich, type Erfolg, type ErfolgsStand, type QuestEintrag, type Spielstand, type StufenStand,
+  ERFOLG_SYMBOL, itemPlatzName, items, itemStufe, itemVon, questLog,
+  type Bereich, type Erfolg, type ErfolgsStand, type Item, type QuestEintrag, type Spielstand, type StufenStand,
 } from "@trustdonation/core"
+import { ItemZeichen } from "./spiel-symbol"
 
 const REITER = [
   { id: "log", titel: "Quest-Log", icon: ScrollText },
@@ -42,6 +44,20 @@ export interface SpielHudProps {
   person?: { name: string | null; bild: string | null } | null
   /** Die eigenen Erfolge des Space (`Group.data.erfolge`), additiv zum Katalog. */
   eigeneErfolge?: readonly Erfolg[]
+  /** Die eigenen Items des Space (`Group.data.items`), additiv zum Katalog (14.11). */
+  eigeneItems?: readonly Item[]
+}
+
+/** Was ein Erfolg an Item bringt, auch solange er offen ist (14.11, Regel 4). */
+function Bringt({ erfolg, eigeneItems }: { erfolg: Erfolg; eigeneItems?: readonly Item[] }) {
+  const item = itemVon(erfolg, eigeneItems)
+  if (!item) return null
+  if (item === "unbekannt") return <span className="mt-1 block text-xs text-muted-foreground">Item unbekannt</span>
+  return (
+    <span className="mt-1 flex items-center gap-1.5 text-xs">
+      <ItemZeichen item={item} /> <span>bringt: <span className="font-medium">{item.name}</span> · {itemStufe(item).name}</span>
+    </span>
+  )
 }
 
 /** Das Symbol eines Erfolgs aus Antons Symbol-Register; unbekannt zeigt die Medaille. */
@@ -54,7 +70,7 @@ function Abzeichen({ erfolg, erreicht, gross }: { erfolg: Erfolg; erreicht: bool
   )
 }
 
-function ErfolgsListe({ erfolge }: { erfolge: readonly ErfolgsStand[] }) {
+function ErfolgsListe({ erfolge, eigeneItems }: { erfolge: readonly ErfolgsStand[]; eigeneItems?: readonly Item[] }) {
   return (
     <ul className="flex flex-col gap-2">
       {erfolge.map(({ erfolg, erreicht, ist, soll, unbekannt }) => (
@@ -63,6 +79,7 @@ function ErfolgsListe({ erfolge }: { erfolge: readonly ErfolgsStand[] }) {
           <span className="min-w-0 flex-1">
             <span className={`block truncate font-medium ${erreicht ? "" : "text-muted-foreground"}`}>{erfolg.name}</span>
             <span className="block text-xs text-muted-foreground">{unbekannt ? "Bedingung unbekannt" : erfolg.beschreibung}</span>
+            <Bringt erfolg={erfolg} eigeneItems={eigeneItems} />
           </span>
           <span className="shrink-0 text-xs text-muted-foreground">{erreicht ? "erreicht" : unbekannt ? "" : `${ist} von ${soll}`}</span>
         </li>
@@ -103,7 +120,7 @@ function Abschnitt({ titel, children }: { titel: string; children: ReactNode }) 
   )
 }
 
-function QuestLogReiter({ stand, eigeneErfolge, zurQuest, schliessen }: { stand: Spielstand; eigeneErfolge?: readonly Erfolg[]; zurQuest?: (id: string) => void; schliessen: () => void }) {
+function QuestLogReiter({ stand, eigeneErfolge, eigeneItems, zurQuest, schliessen }: { stand: Spielstand; eigeneErfolge?: readonly Erfolg[]; eigeneItems?: readonly Item[]; zurQuest?: (id: string) => void; schliessen: () => void }) {
   const log = questLog(stand, eigeneErfolge)
   const liste = (eintraege: QuestEintrag[], leer: string) =>
     eintraege.length === 0 ? <p className="text-sm text-muted-foreground">{leer}</p> : (
@@ -129,7 +146,7 @@ function QuestLogReiter({ stand, eigeneErfolge, zurQuest, schliessen }: { stand:
     <div className="flex flex-col gap-6">
       <Abschnitt titel="Offen">{liste(log.offen, "Noch keine Quest angenommen. Auf der Karte findest du welche.")}</Abschnitt>
       <Abschnitt titel="Abgeschlossen">{liste(log.abgeschlossen, "Bestätigte Quests stehen hier.")}</Abschnitt>
-      <Abschnitt titel="Erfolge"><ErfolgsListe erfolge={log.erfolge} /></Abschnitt>
+      <Abschnitt titel="Erfolge"><ErfolgsListe erfolge={log.erfolge} eigeneItems={eigeneItems} /></Abschnitt>
     </div>
   )
 }
@@ -162,8 +179,10 @@ function Avatar({ person }: { person: NonNullable<SpielHudProps["person"]> }) {
     : <span aria-hidden className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-amber-600 to-orange-700 text-xl font-bold text-white">{kuerzel}</span>
 }
 
-function CharakterReiter({ stand, paketName, person, eigeneErfolge }: { stand: Spielstand; paketName: string; person?: SpielHudProps["person"]; eigeneErfolge?: readonly Erfolg[] }) {
-  const erreicht = questLog(stand, eigeneErfolge).erfolge.filter((e) => e.erreicht)
+function CharakterReiter({ stand, paketName, person, eigeneErfolge, eigeneItems }: { stand: Spielstand; paketName: string; person?: SpielHudProps["person"]; eigeneErfolge?: readonly Erfolg[]; eigeneItems?: readonly Item[] }) {
+  const alleErfolge = questLog(stand, eigeneErfolge).erfolge
+  const erreicht = alleErfolge.filter((e) => e.erreicht)
+  const meineItems = items(alleErfolge, eigeneItems)
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center gap-4">
@@ -187,6 +206,23 @@ function CharakterReiter({ stand, paketName, person, eigeneErfolge }: { stand: S
             </ul>
           )}
       </Abschnitt>
+      <Abschnitt titel="Items">
+        {meineItems.length === 0
+          ? <p className="text-sm text-muted-foreground">Items bringen Erfolge und abgeschlossene Reihen.</p>
+          : (
+            <ul className="flex flex-col gap-2">
+              {meineItems.map(({ item, von }) => (
+                <li key={`${item.id}@${item.version}`} className="flex items-center gap-3 rounded-2xl bg-muted/40 px-3 py-2">
+                  <ItemZeichen item={item} gross />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium">{item.name}</span>
+                    <span className="block text-xs text-muted-foreground">{itemPlatzName(item)} · {itemStufe(item).name} · aus „{von}“</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+      </Abschnitt>
       <Abschnitt titel="Dein Leben">
         <ul className="flex flex-col gap-3">{stand.leben.attribute.map((a) => <Zeile key={a.id} name={a.name} stand={a.stand} />)}</ul>
       </Abschnitt>
@@ -198,7 +234,7 @@ function CharakterReiter({ stand, paketName, person, eigeneErfolge }: { stand: S
 }
 
 /** Das große Fenster mit drei Reitern; Wischen nach links und rechts wechselt sie. */
-export function SpielFenster({ stand, paketName, bereiche, zurQuest, person, eigeneErfolge, offen, onOffen }: SpielHudProps & { offen: boolean; onOffen: (an: boolean) => void }) {
+export function SpielFenster({ stand, paketName, bereiche, zurQuest, person, eigeneErfolge, eigeneItems, offen, onOffen }: SpielHudProps & { offen: boolean; onOffen: (an: boolean) => void }) {
   const [reiter, setReiter] = useState<ReiterId>("log")
   const start = useRef<{ x: number; y: number } | null>(null)
   const index = REITER.findIndex((r) => r.id === reiter)
@@ -232,9 +268,9 @@ export function SpielFenster({ stand, paketName, bereiche, zurQuest, person, eig
         </div>
         {/* tabIndex: Ein scrollbarer Bereich ohne Knöpfe (Charakter, Skilltree) muss mit der Tastatur erreichbar sein (axe). */}
         <div role="tabpanel" tabIndex={0} aria-label={REITER[index].titel} className="flex-1 overflow-y-auto p-5 outline-none focus-visible:ring-2 focus-visible:ring-amber-600">
-          {reiter === "log" && <QuestLogReiter stand={stand} eigeneErfolge={eigeneErfolge} zurQuest={zurQuest} schliessen={() => onOffen(false)} />}
+          {reiter === "log" && <QuestLogReiter stand={stand} eigeneErfolge={eigeneErfolge} eigeneItems={eigeneItems} zurQuest={zurQuest} schliessen={() => onOffen(false)} />}
           {reiter === "baum" && <BaumReiter stand={stand} bereiche={bereiche} paketName={paketName} />}
-          {reiter === "charakter" && <CharakterReiter stand={stand} paketName={paketName} person={person} eigeneErfolge={eigeneErfolge} />}
+          {reiter === "charakter" && <CharakterReiter stand={stand} paketName={paketName} person={person} eigeneErfolge={eigeneErfolge} eigeneItems={eigeneItems} />}
         </div>
       </DialogContent>
     </Dialog>

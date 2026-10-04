@@ -101,6 +101,8 @@ export type TeilStand = "abgeschlossen" | "dabei" | "offen"
 
 export interface ReiheAnzeige {
   name: string
+  /** Der Lohn der Reihe als `id@version`, von ihrer ersten Quest (14.11). */
+  item: string | null
   teil: number
   von: number
   teile: { id: string; titel: string; teil: number; stand: TeilStand; diese: boolean }[]
@@ -112,6 +114,7 @@ export function reiheFuer(questId: string, stand: Spielstand): ReiheAnzeige | nu
   if (!p) return null
   return {
     name: p.reihe.name,
+    item: p.reihe.quests[0].reiheItem,
     teil: p.teil,
     von: p.von,
     teile: p.reihe.quests.map((q) => {

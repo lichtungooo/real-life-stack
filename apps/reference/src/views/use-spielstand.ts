@@ -11,6 +11,7 @@ import {
   TEILNAHME_PRAEDIKAT,
   beispielBestaetigungAus,
   erfolgeAusSpace,
+  itemsAusSpace,
   questAus,
   spielstand,
   taetigkeitenAusSpace,
@@ -35,6 +36,7 @@ export function useMeinSpielstand() {
   const spaceDaten = space?.data as Record<string, unknown> | undefined
   const eigeneTaetigkeiten = useMemo(() => taetigkeitenAusSpace(spaceDaten?.taetigkeiten).eigene, [spaceDaten?.taetigkeiten])
   const eigeneErfolge = useMemo(() => erfolgeAusSpace(spaceDaten?.erfolge).eigene, [spaceDaten?.erfolge])
+  const eigeneItems = useMemo(() => itemsAusSpace(spaceDaten?.items).eigene, [spaceDaten?.items])
 
   const stand = useMemo(() => {
     const quests = (questItems ?? []).map((i) => questAus(i.id, i.data as Record<string, unknown>, i.createdBy ?? null)).filter(vorhanden)
@@ -49,5 +51,5 @@ export function useMeinSpielstand() {
     })
   }, [questItems, records, bestaetigungen, ich, ohneBestaetiger, eigeneTaetigkeiten])
 
-  return { stand, ich: ich ?? null, eigeneErfolge }
+  return { stand, ich: ich ?? null, eigeneErfolge, eigeneItems }
 }

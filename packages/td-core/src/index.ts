@@ -321,3 +321,19 @@ export {
   type ReiheAnzeige,
   type TeilStand,
 } from "./reihen.js"
+export {
+  ITEMS,
+  ITEM_PLAETZE,
+  ITEM_STUFEN,
+  ITEM_AUSWAHL,
+  itemSchluessel,
+  itemAus,
+  itemStufe,
+  itemPlatzName,
+  itemsAusSpace,
+  itemVon,
+  items,
+  itemsKatalogPruefen,
+  type Item,
+  type ItemStufe,
+} from "./items.js"

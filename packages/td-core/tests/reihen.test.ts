@@ -104,7 +104,7 @@ describe("Die Reihe in der Quest und im Erfolg (14.10, Regeln 4 und 6)", () => {
   it("jeder Teil mit seinem Stand für mich", () => {
     const s = mira(alle, { rahmen: "bestaetigt", fuellen: "angenommen" })
     expect(reiheFuer("fuellen", s)).toEqual({
-      name: "rahmen", teil: 2, von: 3,
+      name: "rahmen", item: null, teil: 2, von: 3,
       teile: [
         { id: "rahmen", titel: "rahmen", teil: 1, stand: "abgeschlossen", diese: false },
         { id: "fuellen", titel: "fuellen", teil: 2, stand: "dabei", diese: true },

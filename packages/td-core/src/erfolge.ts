@@ -33,6 +33,8 @@ export interface Erfolg {
   /** Name aus Antons Symbol-Register oder ein Emoji; unbekannt zeigt die Medaille. */
   symbol: string
   bedingung: Bedingung
+  /** Das Item, das der Erfolg trägt, als `id@version` (14.11). */
+  item?: string
 }
 
 /** Das Symbol, wenn keines trägt. */
@@ -47,7 +49,7 @@ export const ERFOLGE: readonly Erfolg[] = /* @__PURE__ */ Object.freeze<Erfolg[]
   { id: "gastgeber", version: 1, name: "Gastgeber", beschreibung: "Eine Quest getragen.", symbol: "hands", bedingung: { art: "rolle", rolle: "traegt", anzahl: 1 } },
   { id: "stufe-5", version: 1, name: "Stufe 5", beschreibung: "Stufe 5 im Leben.", symbol: "mountain", bedingung: { art: "lebens-stufe", stufe: 5 } },
   { id: "stufe-10", version: 1, name: "Stufe 10", beschreibung: "Stufe 10 im Leben.", symbol: "flag", bedingung: { art: "lebens-stufe", stufe: 10 } },
-  { id: "bogenschuetze", version: 1, name: "Bogenschütze", beschreibung: "Zehn Quests Bogenschießen.", symbol: "🏹", bedingung: { art: "taetigkeit", taetigkeit: "bogenschiessen", anzahl: 10 } },
+  { id: "bogenschuetze", version: 1, name: "Bogenschütze", beschreibung: "Zehn Quests Bogenschießen.", symbol: "🏹", bedingung: { art: "taetigkeit", taetigkeit: "bogenschiessen", anzahl: 10 }, item: "goldener-bogen@1" },
 ])
 
 export const erfolgSchluessel = (e: Pick<Erfolg, "id" | "version">): string => `${e.id}@${e.version}`
@@ -94,7 +96,8 @@ export function erfolgeAusSpace(roh: unknown): { eigene: Erfolg[]; abgewiesen: s
       const t = text(b[f])
       if (t) bedingung[f] = t
     }
-    eigene.push({ id, version, name, beschreibung: text(o.beschreibung) ?? "", symbol: text(o.symbol) ?? ERFOLG_SYMBOL, bedingung })
+    const item = text(o.item)
+    eigene.push({ id, version, name, beschreibung: text(o.beschreibung) ?? "", symbol: text(o.symbol) ?? ERFOLG_SYMBOL, bedingung, ...(item ? { item } : {}) })
   }
   return { eigene, abgewiesen }
 }
@@ -158,6 +161,8 @@ export function reihenErfolge(s: Spielstand): Erfolg[] {
     .map((r) => ({
       id: `reihe-${r.id}`, version: 1, name: `Reihe: ${r.name}`, beschreibung: `Alle ${r.quests.length} Teile abgeschlossen.`,
       symbol: REIHE_SYMBOL, bedingung: { art: "reihe", reihe: r.id },
+      // Das Item der Reihe steht an ihrer ersten Quest (14.11).
+      ...(r.quests[0].reiheItem ? { item: r.quests[0].reiheItem } : {}),
     }))
 }
 

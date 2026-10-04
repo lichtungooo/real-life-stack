@@ -22,7 +22,7 @@ import {
   useUpdateItem,
   type ItemSlotProps,
 } from "@real-life-stack/toolkit"
-import { TAETIGKEIT_AUSWAHL } from "@trustdonation/core"
+import { ITEM_AUSWAHL, TAETIGKEIT_AUSWAHL } from "@trustdonation/core"
 import {
   traegtProfil,
   bauplanFuer,
@@ -317,6 +317,8 @@ registerTypePresentation("trustdonation-spiel", {
         // Folgequest und Voraussetzung (14.10): Antons Feld mit Item-Verweis und ein Zahlenfeld.
         { key: "nach", widget: "item-ref", pos: "meta", label: "Kommt nach", ref: { type: "quest", missing: "Quest davor nicht gefunden" } },
         { key: "abStufe", widget: "number", pos: "meta", label: "Ab Stufe", min: 2, max: 100 },
+        // Lohn einer Reihe (14.11): gilt an ihrer ersten Quest.
+        { key: "reiheItem", widget: "select", pos: "meta", label: "Item für die Reihe", options: ITEM_AUSWAHL },
         { key: "material", widget: "chips", pos: "meta", label: "Material" },
         { key: "lohn", widget: "chips", pos: "meta", label: "Lohn in der Realität" },
         { key: "tags", widget: "tags", pos: "tags" },

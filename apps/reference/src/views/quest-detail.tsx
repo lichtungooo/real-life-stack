@@ -86,7 +86,7 @@ export default function QuestDetail({ item }: ItemSlotProps) {
     mitglieder?.find((m) => m.id === person)?.displayName ?? (person === ich?.id ? (ich.displayName ?? "du") : "ein Mensch")
 
   // Reihe und Sperre aus meinem ganzen Spielstand (14.10): die Quest davor zählt, wenn sie für mich bestätigt ist.
-  const { stand } = useMeinSpielstand()
+  const { stand, eigeneItems } = useMeinSpielstand()
   const fokus = useOptionalItemFocus()
   const anlegen = useOptionalCreate()
   const quest = useMemo(() => questAus(item.id, item.data as Record<string, unknown>, item.createdBy ?? null), [item.id, item.data, item.createdBy])
@@ -109,6 +109,7 @@ export default function QuestDetail({ item }: ItemSlotProps) {
         reihenHinweis={stand.reihen.hinweise[item.id] ?? null}
         sperre={annehmen && !annehmen.ja ? annehmen.grund : null}
         zurQuest={fokus ? (id) => fokus.focusItem(id) : undefined}
+        eigeneItems={eigeneItems}
         folgequestAnlegen={anlegen && ich && ich.id === item.createdBy ? () => anlegen.startCreate("quest", { nach: `item:${item.id}` }) : undefined}
       />
     </Suspense>

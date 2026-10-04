@@ -238,6 +238,8 @@ export interface Quest {
   nach: string | null
   /** Stufe im Leben, ab der man annimmt (14.10). */
   abStufe: number | null
+  /** Das Item für die ganze Reihe, als `id@version`; gilt an der ersten Quest (14.11). */
+  reiheItem: string | null
 }
 
 /** Die Id hinter einem Verweis: `item:<id>` aus Antons Feld `item-ref` oder die blanke Id. */
@@ -276,6 +278,7 @@ export function questAus(id: string, daten: Roh | null | undefined, gastgeber: s
     zeit: text(d.zeit) ?? text(d.start),
     nach: verweisId(d.nach),
     abStufe: ganzeStufe(d.abStufe),
+    reiheItem: text(d.reiheItem),
   }
 }
 

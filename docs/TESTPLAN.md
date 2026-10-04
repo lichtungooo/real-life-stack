@@ -161,7 +161,8 @@ Jede Zeile ist eine Handlung mit einer Erwartung. Was abweicht, kommt in die Fun
 | Eine Quest „Hochbeet bauen“, 12 Stunden, 2 Tage, allein, abschließen | Das HUD zeigt Stufe 4. |
 | Das HUD antippen | Fenster „Stufe 4 im Leben“: Quest-Log mit der Quest, Skilltree (Holz Stufe 2), Charakter (Körper Stufe 3); Wischen wechselt die Reiter. |
 | Im Quest-Log nach unten zu **Erfolge** | „Erster Schritt“ erreicht und hervorgehoben; darunter die offenen, blasser, mit Weg („1 von 10“). |
-| Reiter **Charakter** | Bild und Name aus dem Profil, darunter das Abzeichen „Erster Schritt“, dann die Lebens-Attribute. |
+| Reiter **Charakter** | Bild und Name aus dem Profil, darunter das Abzeichen „Erster Schritt“, der Abschnitt Items, dann die Lebens-Attribute. |
+| Im Quest-Log der Erfolg **Bogenschütze** | „bringt: Goldener Bogen · Episch“, lila gerahmt, auch solange er offen ist. |
 | Im Quest-Log die Quest antippen | Das Fenster schließt, die Quest öffnet sich. |
 
 ### F4. Folgequests und Reihen (DEFINITION 14.10)
@@ -173,6 +174,7 @@ Jede Zeile ist eine Handlung mit einer Erwartung. Was abweicht, kommt in die Fun
 | Eine Quest anlegen und öffnen | Abschnitt „Reihe“: „Diese Quest steht allein.“ und der Knopf **Folgequest anlegen**. |
 | **Folgequest anlegen** | Das Formular kommt mit vorbelegtem „Kommt nach“. |
 | Die Folgequest anlegen und öffnen | „Reihe · Teil 2 von 2“, beide Teile, die eigene als „diese“; ein Tipp auf Teil 1 öffnet ihn. |
+| An der ersten Quest „Item für die Reihe“: Gärtnerhut | Die Reihe zeigt „Lohn der Reihe: Gärtnerhut“; nach beiden bestätigten Teilen steht der Hut im Charakter unter **Items**, grün gerahmt. |
 | Eine Folgequest eines anderen Gastgebers, die Quest davor offen | Statt „Quest annehmen“ der Grund „Erst ‚…‘ abschließen.“; Beobachten geht. |
 
 ### G. Was einen Menschen stört

@@ -61,6 +61,8 @@ test.describe("F3. Das HUD", () => {
     const erster = fenster.getByRole("listitem").filter({ hasText: "Erster Schritt" })
     await expect(erster.getByText("erreicht")).toBeVisible()
     await expect(fenster.getByRole("listitem").filter({ hasText: "Zehn Taten" }).getByText(/von 10/)).toBeVisible()
+    // Ein offener Erfolg zeigt schon, welches Item er bringt (14.11).
+    await expect(fenster.getByRole("listitem").filter({ hasText: "Bogenschütze" }).getByText("Goldener Bogen")).toBeVisible()
 
     await fenster.getByRole("tab", { name: "Skilltree" }).click()
     // Holz trägt die Hälfte: 300 XP, Stufe 3 beginnt erst bei 304.
@@ -68,6 +70,7 @@ test.describe("F3. Das HUD", () => {
     await fenster.getByRole("tab", { name: "Charakter" }).click()
     await expect(fenster.getByRole("progressbar", { name: /^Körper: Stufe 3/ })).toBeVisible()
     await expect(fenster.getByRole("region", { name: "Abzeichen" }).getByText("Erster Schritt")).toBeVisible()
+    await expect(fenster.getByRole("region", { name: "Items" }).getByText("Items bringen Erfolge und abgeschlossene Reihen.")).toBeVisible()
 
     await fenster.getByRole("tab", { name: "Quest-Log" }).click()
     await fenster.getByRole("button", { name: new RegExp(titel) }).click()

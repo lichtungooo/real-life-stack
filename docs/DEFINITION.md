@@ -1490,3 +1490,47 @@ Beide Felder stehen in `data`. Antons Register zeichnet sie im Formular; eine Na
 **Freigegeben:** Timo, 2026-10-04
 
 **Gebaut am 04.10.2026:** in td-core `reihen.ts` (`reihen`, `darfAnnehmen`, `reiheFuer`), die Quest trägt `nach` und `abStufe`, der Spielstand `reihen`, die Erfolge die Art `reihe` und je begonnener Reihe einen Erfolg (`reihenErfolge`); in td-ui der Abschnitt Reihe und die Sperre in `QuestSeite`, „Teil 2 von 3“ im Quest-Log; in der App die Felder „Kommt nach“ (`item-ref`) und „Ab Stufe“ in der Darstellung der Quest und `views/use-spielstand.ts`, die eine Quelle des Spielstands für HUD und Quest. Antons Feed-Karte zeigt „Kommt nach“ von selbst. Tests: `tests/reihen.test.ts`, `tests/erfolge.test.ts`, `src/quest-reihe.test.tsx`, Browser `e2e-td/reihe.spec.ts` (TESTPLAN F4).
+
+### 14.11 Items (Schritt 7, erste Fassung)
+
+**Frage, die dieser Abschnitt beantwortet:** Was folgt daraus, dass ein Erfolg ein Item trägt?
+
+Wer den Erfolg erreicht, besitzt das Item. Timo am 03.10.2026: *"Abschluss der Reihe gibt einen Bonus, meist ein Item … Bogenschütze Stufe 10 gibt den goldenen Bogen."* Das Item ist die sichtbare Gestalt eines Erfolgs und verweist auf ihn; so bleibt eine Quelle der Wahrheit (Recherche 08, Items und Badges). Es wird verdient, nie gezogen, nie gekauft.
+
+#### Eintrag: ein Item (Katalog `ITEMS` in td-core)
+
+| Feld | Zweck |
+|---|---|
+| `id@version` | Schlüssel wie bei Tätigkeiten und Erfolgen |
+| `name` | „Goldener Bogen“ |
+| `platz` | einer von acht Plätzen am Avatar (`ITEM_PLAETZE`): Kopf, Haar, Gesicht, Oberteil, Beine, Schuhe, Hand, Begleiter |
+| `symbol` | Name aus Antons Symbol-Register oder ein Emoji |
+| `stufe` | eine von sechs (`ITEM_STUFEN`): gewöhnlich, ungewöhnlich, selten, episch, legendär, einmalig; jede mit ihrer Farbe aus der Farbleiter der Spiele |
+
+**Wer ein Item trägt:** ein Erfolg über `item` (Schlüssel), und eine Reihe über das Feld **„Item für die Reihe“** (`reiheItem`, Auswahl aus dem Katalog) an ihrer ersten Quest; der Erfolg der Reihe trägt es dann.
+
+#### Erste Fassung des Katalogs
+
+| Schlüssel | Name | Platz | Stufe | getragen von |
+|---|---|---|---|---|
+| `goldener-bogen@1` | Goldener Bogen | Hand | episch | Erfolg Bogenschütze |
+| `gaertnerhut@1` | Gärtnerhut | Kopf | ungewöhnlich | wählbar für Reihen |
+| `schmiedehammer@1` | Schmiedehammer | Hand | selten | wählbar für Reihen |
+| `saege@1` | Säge | Hand | ungewöhnlich | wählbar für Reihen |
+| `teeschale@1` | Teeschale | Begleiter | ungewöhnlich | wählbar für Reihen |
+
+#### Regeln
+
+1. **Eine Quelle:** `ITEMS` in td-core, dazu additiv `Group.data.items` des Space; ein Schlüssel des Kerns bleibt beim Kern.
+2. **Verdient, nie gespeichert:** `items(erfolge)` gibt die Items aller erreichten Erfolge. Ein Item hält, solange sein Erfolg hält.
+3. **Kein Zufall, kein Kauf, kein Tausch;** ein Item ist an den Menschen gebunden.
+4. **Sichtbar:** im Reiter Charakter ein Abschnitt **Items**, nach Platz geordnet, mit einem Rahmen in der Farbe der Stufe. Im Quest-Log zeigt ein Erfolg, welches Item er bringt, auch solange er offen ist. In der Quest zeigt die Reihe ihren Lohn.
+5. **Unbekanntes bleibt sichtbar:** Ein unbekannter Schlüssel am Erfolg zeigt „Item unbekannt“ und gibt kein Item. Ein unbekannter Platz steht unter „Sonstiges“, eine unbekannte Stufe gilt als gewöhnlich.
+6. **Items tragen nicht:** Werte oder Wirkung auf XP, einen Anteil im Netzwerk („3 % tragen dies“, braucht eine Zählung), das Anlegen am gezeichneten Avatar, die persönliche Gestalt aus dem Item-Generator. Das sind eigene Schritte.
+
+**Naht:** keine. td-core (`items.ts`, `erfolge.ts`, `spiel.ts`), Darstellung der Quest in `type-register.tsx` (ein Feld), `spiel-hud` und `QuestSeite` in td-ui.
+
+**Freigegeben:** Timo, 2026-10-04
+
+**Gebaut am 04.10.2026:** in td-core `items.ts` (`ITEMS`, `ITEM_PLAETZE`, `ITEM_STUFEN`, `ITEM_AUSWAHL`, `itemAus`, `itemVon`, `items`, `itemsAusSpace`, `itemsKatalogPruefen`), bewusst ohne Import aus `erfolge.ts`, damit das Formular nur den Katalog in den Hauptteil zieht; der Erfolg trägt `item`, die Quest `reiheItem`, die Reihe ihr Item in `reiheFuer`. In td-ui `spiel-symbol.tsx` (`ItemZeichen`), der Abschnitt Items im Charakter, „bringt: …“ am Erfolg, „Lohn der Reihe“ in der Quest. Antons Register zeichnet „Item für die Reihe“ mit vier Einträgen als Pillen. Das Formular bietet die Items des Kerns; eigene Items des Space trägt in dieser Fassung ein eigener Erfolg. Tests: `tests/items.test.ts`, `src/quest-reihe.test.tsx`, Browser `e2e-td/reihe.spec.ts` und `e2e-td/spiel-hud.spec.ts` (TESTPLAN F3, F4).
+

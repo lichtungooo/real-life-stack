@@ -26,7 +26,7 @@ function zeigen(el: React.ReactElement) {
 }
 
 const reihe: ReiheAnzeige = {
-  name: "Hochbeet: Rahmen", teil: 2, von: 3,
+  name: "Hochbeet: Rahmen", item: "gaertnerhut@1", teil: 2, von: 3,
   teile: [
     { id: "rahmen", titel: "Hochbeet: Rahmen", teil: 1, stand: "abgeschlossen", diese: false },
     { id: "fuellen", titel: "Hochbeet: füllen", teil: 2, stand: "offen", diese: true },
@@ -74,6 +74,13 @@ describe("Quest in der Reihe", () => {
     expect(anlegen).toHaveBeenCalled()
     const ohne = zeigen(<QuestSeite {...basis} />)
     expect(ohne.querySelector("section[aria-label='Reihe']")).toBeNull()
+  })
+
+  it("der Lohn der Reihe steht da; ein unbekanntes Item heißt so (14.11)", () => {
+    const karte = zeigen(<QuestSeite {...basis} reihe={reihe} />).querySelector("section[aria-label='Reihe']")!
+    expect(karte.textContent).toContain("Lohn der Reihe: Gärtnerhut")
+    const fremd = zeigen(<QuestSeite {...basis} reihe={{ ...reihe, item: "drache@1" }} />)
+    expect(fremd.textContent).toContain("Lohn der Reihe: Item unbekannt")
   })
 
   it("Unbekanntes bleibt sichtbar: fehlende Quest davor, Kreis", () => {

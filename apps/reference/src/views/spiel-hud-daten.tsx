@@ -9,7 +9,7 @@ import { useMeinSpielstand } from "./use-spielstand"
 
 export default function SpielHudDaten() {
   const fokus = useOptionalItemFocus()
-  const { stand, ich, eigeneErfolge } = useMeinSpielstand()
+  const { stand, ich, eigeneErfolge, eigeneItems } = useMeinSpielstand()
   return (
     <SpielHud
       stand={stand}
@@ -18,6 +18,7 @@ export default function SpielHudDaten() {
       angemeldet={Boolean(ich)}
       person={ich ? { name: ich.displayName ?? null, bild: ich.avatarUrl ?? null } : null}
       eigeneErfolge={eigeneErfolge}
+      eigeneItems={eigeneItems}
       zurQuest={fokus ? (id) => fokus.focusItem(id) : undefined}
     />
   )

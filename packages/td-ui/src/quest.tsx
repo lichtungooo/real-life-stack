@@ -14,6 +14,8 @@ import {
   LEBENS_ATTRIBUTE,
   bezeugt,
   darfBeispielBestaetigen,
+  itemAus,
+  itemStufe,
   darfBestaetigen,
   darfMelden,
   questAus,
@@ -22,11 +24,13 @@ import {
   wertungFuer,
   zaehlt,
   type Bestaetigung,
+  type Item,
   type ReiheAnzeige,
   type ReihenHinweis,
   type Rolle,
   type Teilnahme,
 } from "@trustdonation/core"
+import { ItemZeichen } from "./spiel-symbol"
 
 type Roh = Record<string, unknown>
 type Symbol = ComponentType<{ className?: string }>
@@ -68,6 +72,8 @@ export interface QuestSeiteProps {
   zurQuest?: (questId: string) => void
   /** Für den Gastgeber: das Formular einer Folgequest öffnen. */
   folgequestAnlegen?: () => void
+  /** Die eigenen Items des Space, für den Lohn der Reihe (14.11). */
+  eigeneItems?: readonly Item[]
 }
 
 const TEIL_NAME = { abgeschlossen: "abgeschlossen", dabei: "angenommen", offen: "offen" } as const
@@ -77,9 +83,10 @@ const HINWEIS_NAME: Record<ReihenHinweis, string> = {
 }
 
 /** Die Reihe: alle Teile mit ihrem Stand für mich, dazu für den Gastgeber die Folgequest. */
-function ReiheKarte({ reihe, hinweis, zurQuest, folgequestAnlegen }: {
-  reihe: ReiheAnzeige | null; hinweis: ReihenHinweis | null; zurQuest?: (id: string) => void; folgequestAnlegen?: () => void
+function ReiheKarte({ reihe, hinweis, zurQuest, folgequestAnlegen, eigeneItems }: {
+  reihe: ReiheAnzeige | null; hinweis: ReihenHinweis | null; zurQuest?: (id: string) => void; folgequestAnlegen?: () => void; eigeneItems?: readonly Item[]
 }) {
+  const lohn = reihe?.item ? itemAus(reihe.item, eigeneItems) : null
   return (
     <section className={KARTE} aria-label="Reihe">
       <Ueberschrift icon={Route}>{reihe ? `Reihe · Teil ${reihe.teil} von ${reihe.von}` : "Reihe"}</Ueberschrift>
@@ -106,6 +113,13 @@ function ReiheKarte({ reihe, hinweis, zurQuest, folgequestAnlegen }: {
               )
             })}
           </ol>
+          {reihe.item && (
+            <p className="mt-3 flex items-center gap-2 text-sm">
+              {lohn
+                ? <><ItemZeichen item={lohn} /> Lohn der Reihe: <span className="font-semibold">{lohn.name}</span> <span className="text-xs text-muted-foreground">{itemStufe(lohn).name}</span></>
+                : <span className="text-muted-foreground">Lohn der Reihe: Item unbekannt</span>}
+            </p>
+          )}
         </>
       )}
       {!reihe && !hinweis && <p className="text-sm text-muted-foreground">Diese Quest steht allein. Eine Folgequest macht sie zur Reihe.</p>}
@@ -209,7 +223,7 @@ function Mitmachen({ meine, istBestaetigt, ich, ohneBestaetiger, handlungen, spe
 }
 
 export function QuestSeite({
-  questId, daten, gastgeber, ich, teilnahmen, bestaetigungen, ohneBestaetiger, name, handlungen, reihe = null, reihenHinweis = null, sperre = null, zurQuest, folgequestAnlegen,
+  questId, daten, gastgeber, ich, teilnahmen, bestaetigungen, ohneBestaetiger, name, handlungen, reihe = null, reihenHinweis = null, sperre = null, zurQuest, folgequestAnlegen, eigeneItems,
 }: QuestSeiteProps) {
   const q = useMemo(() => questAus(questId, daten, gastgeber), [questId, daten, gastgeber])
   const nameVon = name ?? ((p: string) => p)
@@ -248,7 +262,7 @@ export function QuestSeite({
       </section>
 
       {(reihe || reihenHinweis || folgequestAnlegen) && (
-        <ReiheKarte reihe={reihe} hinweis={reihenHinweis} zurQuest={zurQuest} folgequestAnlegen={folgequestAnlegen} />
+        <ReiheKarte reihe={reihe} hinweis={reihenHinweis} zurQuest={zurQuest} folgequestAnlegen={folgequestAnlegen} eigeneItems={eigeneItems} />
       )}
 
       {zuBestaetigen.length > 0 && (
