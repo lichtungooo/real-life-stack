@@ -22,6 +22,9 @@ test.describe("F3. Das HUD", () => {
     const titel = `Hochbeet ${Date.now()}`
     await page.goto(`/${NETZ}/feed?connector=local`)
     await expect(page.getByRole("button", { expanded: false }).first()).toBeVisible({ timeout: 30_000 })
+    // Der Hinweis zur Beispielwelt steht einmal je Besuch unten mittig, über dem HUD (DEFINITION 12.1).
+    const beispiele = page.getByRole("complementary", { name: "Beispielwelt" }).getByRole("button", { name: "Beispiele ansehen" })
+    await beispiele.waitFor({ state: "visible", timeout: 5_000 }).then(() => beispiele.click(), () => undefined)
     await expect(page.getByRole("button", { name: /Spielstand öffnen/ })).toHaveCount(0)
 
     await widgetEinschalten(page)
