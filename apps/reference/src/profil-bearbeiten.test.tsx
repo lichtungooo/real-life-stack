@@ -11,6 +11,7 @@ import { projektProfil, stiftungsProfil } from "@trustdonation/core"
 import { musterItems } from "@trustdonation/core/musterdaten"
 import { ProjektProfilVoll } from "@trustdonation/ui/projekt-profil"
 import { StiftungsProfilVoll } from "@trustdonation/ui/stiftungs-profil"
+import { BlindDateVoll } from "@trustdonation/ui/blind-date"
 
 ;(globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -122,6 +123,43 @@ describe("Project Profile bearbeiten", () => {
     await act(async () => { knopf("Speichern")!.click() })
     expect(document.querySelector('[role="alert"]')?.textContent).toContain("Kein Netz")
     expect(knopf("Speichern")).toBeDefined()
+  })
+})
+
+describe("Blind Date bearbeiten (DEFINITION 9.2.1)", () => {
+  const daten: Record<string, unknown> = { rufname: "Timo", einSatz: "Alt", bilder: ["https://x.org/1.jpg", "https://x.org/2.jpg"], fremd: { bleibt: true } }
+
+  it("Kopf speichern, dann sofort ein Bild entfernen: beides bleibt (Kimi, 04.10.2026)", async () => {
+    const speichern = vi.fn(async () => ({}))
+    // Die App meldet die neuen Daten nie zurück: das Zeitfenster vor der Rückmeldung.
+    zeigen(<BlindDateVoll daten={daten} offen onOffen={() => {}} bearbeitung={{ daten, speichern }} />)
+    klicken("Profil bearbeiten")
+    klicken("Kopf bearbeiten")
+    tippen(document.querySelector<HTMLInputElement>("#feld-einSatz")!, "Neu")
+    await act(async () => { knopf("Speichern")!.click() })
+    await act(async () => { knopf("Bild 2 entfernen")!.click() })
+    expect(speichern).toHaveBeenCalledTimes(2)
+    const zweite = (speichern.mock.calls[1] as unknown as [{ data: Record<string, unknown> }])[0].data
+    expect(zweite.einSatz).toBe("Neu")
+    expect(zweite.bilder).toEqual(["https://x.org/1.jpg"])
+    expect(zweite.fremd).toEqual({ bleibt: true })
+  })
+
+  it("Bild entfernen, dann einen Abschnitt speichern: das Bild bleibt weg", async () => {
+    const speichern = vi.fn(async () => ({}))
+    zeigen(<BlindDateVoll daten={daten} offen onOffen={() => {}} bearbeitung={{ daten, speichern }} />)
+    klicken("Profil bearbeiten")
+    await act(async () => { knopf("Bild 1 entfernen")!.click() })
+    klicken("Kopf bearbeiten")
+    await act(async () => { knopf("Speichern")!.click() })
+    const zweite = (speichern.mock.calls[1] as unknown as [{ data: Record<string, unknown> }])[0].data
+    expect(zweite.bilder).toEqual(["https://x.org/2.jpg"])
+  })
+
+  it("ohne Bearbeitung kein Knopf und die Einladung statt „Dein Profil“", () => {
+    zeigen(<BlindDateVoll daten={daten} offen onOffen={() => {}} />)
+    expect(knopf("Profil bearbeiten")).toBeUndefined()
+    expect(document.body.textContent).toContain("Einladen braucht Vertrauen")
   })
 })
 

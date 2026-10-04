@@ -21,7 +21,8 @@ export function MeinBlindDateKnopf() {
   const navigate = useNavigate()
   const { data: groups } = useGroups()
   const { data: ich } = useCurrentUser()
-  const { data: personen } = useItems(ich?.id ? { type: "person", createdBy: ich.id } : { type: "__keins__" })
+  // Erst nach dem Laden entscheiden, sonst legt ein früher Klick ein zweites Profil an (Kimi, 04.10.2026).
+  const { data: personen, isLoading: laedt } = useItems(ich?.id ? { type: "person", createdBy: ich.id } : { type: "__keins__" })
   const [laeuft, setLaeuft] = useState(false)
   const [fehler, setFehler] = useState<string | null>(null)
   const group = scope ? (groups ?? []).find((g) => g.id === scope) : undefined
@@ -30,6 +31,7 @@ export function MeinBlindDateKnopf() {
 
   const eigenes = meinBlindDate(personen, ich.id)
   const los = async () => {
+    if (laedt) return
     if (eigenes) { navigate(blindDatePfad(group.id, eigenes.id)); return }
     setLaeuft(true)
     setFehler(null)
@@ -48,14 +50,18 @@ export function MeinBlindDateKnopf() {
     }
   }
   return (
-    <>
-      <Button variant="ghost" size="sm" onClick={() => void los()} disabled={laeuft}
-        title={eigenes ? "Dein Blind-Date-Profil öffnen" : "Dein Blind-Date-Profil anlegen"}
+    <span className="relative inline-flex">
+      <Button variant="ghost" size="sm" onClick={() => void los()} disabled={laeuft || laedt}
+        title={fehler ?? (eigenes ? "Dein Blind-Date-Profil öffnen" : "Dein Blind-Date-Profil anlegen")}
         className="h-9 gap-1.5 rounded-full px-3 text-rose-700 hover:text-rose-800 dark:text-rose-300">
-        {laeuft ? <Loader2 className="h-4 w-4 animate-spin" /> : <HeartHandshake className="h-4 w-4" />}
+        {laeuft || laedt ? <Loader2 className="h-4 w-4 animate-spin" /> : <HeartHandshake className="h-4 w-4" />}
         <span className="hidden sm:inline">Mein Blind Date</span>
       </Button>
-      {fehler && <span role="alert" className="sr-only">{fehler}</span>}
-    </>
+      {fehler && (
+        <span role="alert" className="absolute right-0 top-full z-50 mt-1 w-64 rounded-xl bg-rose-50 px-3 py-2 text-xs text-rose-900 shadow-lg ring-1 ring-rose-200 dark:bg-rose-950 dark:text-rose-100 dark:ring-rose-800">
+          {fehler}
+        </span>
+      )}
+    </span>
   )
 }

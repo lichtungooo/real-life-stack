@@ -107,9 +107,23 @@ export function useProfilBearbeiten(felder: readonly EingabeFeld[], b: ProfilBea
     },
   } : null
 
+  /**
+   * Außerhalb eines Abschnitts speichern (etwa Bilder), über denselben Stand
+   * wie die Abschnitte: Basis ist das zuletzt Gespeicherte, und danach gilt
+   * das Neue. Sonst überschreibt der eine Weg, was der andere eben schrieb
+   * (Kimi, 04.10.2026), weil jeder Connector `data` ganz ersetzt.
+   */
+  const datenSpeichern = async (aendern: (basis: Roh) => Roh) => {
+    if (!b) return
+    const data = aendern(zuletzt?.data ?? b.daten)
+    await b.speichern({ data })
+    setZuletzt({ data, eintrag: zuletzt?.eintrag ?? b.eintrag })
+  }
+
   return {
     kontext,
     vorschau: offen ? arbeit : gespeichert,
+    datenSpeichern,
     an,
     setAn: (x: boolean) => { setAn(x); if (!x) { setOffen(null); setFehler(null) } },
     offen,

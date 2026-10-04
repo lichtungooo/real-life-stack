@@ -67,7 +67,7 @@ function WerSieht() {
  * holen, entfernen. Höchstens vier. Gespeichert wird sofort mit den ganzen
  * Daten, über dieselbe Schreibstelle wie die Abschnitte.
  */
-function BilderBearbeiten({ bilder, b }: { bilder: string[]; b: ProfilBearbeitung }) {
+function BilderBearbeiten({ bilder, datenSpeichern }: { bilder: string[]; datenSpeichern: (aendern: (basis: Roh) => Roh) => Promise<void> }) {
   const eingabe = useRef<HTMLInputElement>(null)
   const [laeuft, setLaeuft] = useState(false)
   const [fehler, setFehler] = useState<string | null>(null)
@@ -75,7 +75,7 @@ function BilderBearbeiten({ bilder, b }: { bilder: string[]; b: ProfilBearbeitun
   const sichern = async (neu: string[]) => {
     setLaeuft(true)
     setFehler(null)
-    try { await b.speichern({ data: bilderSetzen(b.daten, neu) }) }
+    try { await datenSpeichern((basis) => bilderSetzen(basis, neu)) }
     catch (e) { setFehler(e instanceof Error ? e.message : "Das ließ sich nicht speichern.") }
     finally { setLaeuft(false) }
   }
@@ -202,7 +202,7 @@ export function BlindDateVoll({ daten, offen, onOffen, fuer = "kontakte", kennun
               {b.an && <WerSieht />}
               <OffenesFormular abschnitt="kopf" name="Kopf" />
               {b.an && bearbeitung
-                ? <BilderBearbeiten bilder={p.bilder} b={bearbeitung} />
+                ? <BilderBearbeiten bilder={p.bilder} datenSpeichern={b.datenSpeichern} />
                 : p.bilder.length > 1 && (
                   <section className={KARTE} aria-label="Bilder">
                     <Ueberschrift icon={Eye}>Bilder</Ueberschrift>
