@@ -49,3 +49,9 @@ steht in der Spalte Lehre (von Claude nachgetragen).
 | 2026-10-03-163854 | – | 3e7bd82c | – | – | – | – | ohne Kimi ausgeliefert | Timo 03.10.2026: fertig Gebautes ausliefern, Kimi prüft nach (feedback_ausliefern_vor_kimi) |
 | 2026-10-03-174428 | – | 2465c9a2 | – | – | – | – | ohne Kimi ausgeliefert | Behebt Kimis kritischen Befund (Entwurfs-Links); Timo: ausliefern, Kimi prüft nach |
 | 2026-10-04-091244 | – | 25bf0b3d | – | – | – | – | ohne Kimi ausgeliefert | Timo: ausliefern, Kimi prüft nach (Quest, Schritt 2) |
+| 2026-10-04-064142 | – | 33b5d697 | – | – | – | – | ohne Kimi ausgeliefert | Timo: ausliefern, Kimi prüft nach. Blind Date als Muster auf die Karte, damit Timo designen kann. |
+| 2026-10-04-074007 | – | 8c553475 | – | – | – | – | ohne Kimi ausgeliefert | Fehlerbehebung Karte beim Space-Wechsel, Timo: ausliefern, Kimi prüft nach |
+| 2026-10-04-093051 | – | 3fd1d13b | – | – | – | – | ohne Kimi ausgeliefert | Timo: ausliefern, Kimi prüft nach. Konto zuerst (12.1) und eigenes Blind-Date-Profil (9.2.1), beide freigegeben |
+| 2026-10-04-094322-7064 | 1 | 963d4787 | 8 | 3 | 0 | 942 s | [kimi-2026-10-04-094322-7064-runde1.md](kimi-2026-10-04-094322-7064-runde1.md) | Zwei Schreibwege auf `data` hätte ich ausgeliefert: Kopf und Bild kurz hintereinander, eine Änderung war weg. |
+| 2026-10-04-100210-0000 | 1 | proto-87 | 4 | 2 | 0 | 297 s | [kimi-2026-10-04-100210-0000-runde1.md](kimi-2026-10-04-100210-0000-runde1.md) | Meine Korrektur schloss nur das schnelle Fenster; bei langsamem Netz und offenem Abschnitt blieb der Fehler. Speichern gehört in eine Reihe. |
+| 2026-10-04-100958-9884 | 2 | proto-87 | 4 | 1 | 0 | 266 s | [kimi-2026-10-04-100958-9884-runde2.md](kimi-2026-10-04-100958-9884-runde2.md) | Entfernen nach Wert braucht eindeutige Werte: keine doppelten Bilder. |

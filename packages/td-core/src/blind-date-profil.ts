@@ -152,10 +152,12 @@ export function neuesBlindDate(name: string | null | undefined): Roh {
 
 /**
  * Die Bilder setzen; gibt die ganzen Daten zurück (jeder Connector ersetzt
- * `data`). Nur sichere Bildpfade, höchstens vier, in der gegebenen Reihenfolge.
+ * `data`). Nur sichere Bildpfade, jedes nur einmal, höchstens vier, in der
+ * gegebenen Reihenfolge. Ohne Doppelte trifft Entfernen nach Wert genau ein
+ * Bild (Kimi, 04.10.2026).
  */
 export function bilderSetzen(daten: Roh | null | undefined, bilder: readonly unknown[]): Roh {
-  const sicher = bilder.map(sichererBildPfad).filter((b): b is string => !!b).slice(0, BLIND_DATE_BILDER_HOECHSTENS)
+  const sicher = [...new Set(bilder.map(sichererBildPfad).filter((b): b is string => !!b))].slice(0, BLIND_DATE_BILDER_HOECHSTENS)
   return { ...(daten ?? {}), bilder: sicher }
 }
 

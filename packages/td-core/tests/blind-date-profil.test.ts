@@ -86,6 +86,11 @@ describe("Blind Date: das eigene Profil (DEFINITION 9.2.1)", () => {
     expect((neu.bilder as string[]).length).toBe(BLIND_DATE_BILDER_HOECHSTENS)
   })
 
+  it("Bilder: dasselbe Bild steht nur einmal da (Kimi, 04.10.2026)", () => {
+    const neu = bilderSetzen({}, ["https://x.org/1.jpg", "https://x.org/1.jpg", "data:image/webp;base64,AAA", "data:image/webp;base64,AAA"])
+    expect(neu.bilder).toEqual(["https://x.org/1.jpg", "data:image/webp;base64,AAA"])
+  })
+
   it("die Anzeige zeigt höchstens vier Bilder, auch wenn mehr gespeichert sind", () => {
     const viele = { rufname: "x", bilder: ["https://a.org/1.jpg", "https://a.org/2.jpg", "https://a.org/3.jpg", "https://a.org/4.jpg", "https://a.org/5.jpg"] }
     expect(blindDateProfil(viele, "ich").bilder.length).toBe(4)
