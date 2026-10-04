@@ -30,11 +30,11 @@ async function ladeLiveKit(): Promise<LiveKit> {
 import type { KreisRaum, KreisTeilnehmer } from "@kreis/core"
 
 export interface LiveKitRaumOptionen {
-  /** Der LiveKit-Server, z. B. `wss://kreis.wir.ooo`. */
+  /** Der LiveKit-Server, z. B. `wss://trustdonation.org`. */
   serverUrl: string
-  /** Der Token-Dienst, z. B. `https://kreis.wir.ooo/token`. */
+  /** Der Token-Dienst, z. B. `https://trustdonation.org/kreis/token`. */
   tokenUrl: string
-  /** Der Mitschrift-Dienst, z. B. `wss://kreis.wir.ooo/mitschrift`. Ohne ihn keine Mitschrift. */
+  /** Der Mitschrift-Dienst, z. B. `wss://trustdonation.org/kreis/mitschrift`. Ohne ihn keine Mitschrift. */
   mitschriftUrl?: string
   /** Aufnahme der Kamera. Standard "h540": schont die Leitung nach oben; die
    * Rechenlast aendert sie kaum (gemessen 01.10.2026, 720p gegen 540p gleich). */
@@ -47,10 +47,23 @@ export interface LiveKitRaumOptionen {
   mikroBeimBetreten?: boolean
 }
 
-export const KREIS_WIR_OOO: LiveKitRaumOptionen = {
-  serverUrl: "wss://kreis.wir.ooo",
-  tokenUrl: "https://kreis.wir.ooo/token",
-  mitschriftUrl: "wss://kreis.wir.ooo/mitschrift",
+/** Die Domains, unter denen die Kreis-Dienste neben der App laufen. Die Wege
+ * legt kreis-server/docker-compose.yml an; www leitet vorher auf die Domain um. */
+export const KREIS_DOMAINS: readonly string[] = ["trustdonation.org", "wir.ooo"]
+
+/**
+ * Die Kreis-Dienste unter der Domain der App (Timo, 04.10.2026: kreis.wir.ooo
+ * ist weg, der Kreis lebt als Modul in trustdonation). LiveKit hört auf
+ * `/rtc`, Token und Mitschrift unter `/kreis/…`. Läuft die App woanders,
+ * etwa auf dem eigenen Rechner, gelten die Dienste von trustdonation.org.
+ */
+export function kreisDienste(host: string | null | undefined): LiveKitRaumOptionen {
+  const domain = host && KREIS_DOMAINS.includes(host) ? host : "trustdonation.org"
+  return {
+    serverUrl: `wss://${domain}`,
+    tokenUrl: `https://${domain}/kreis/token`,
+    mitschriftUrl: `wss://${domain}/kreis/mitschrift`,
+  }
 }
 
 async function json<T>(adresse: string, was: string): Promise<T> {
@@ -62,7 +75,7 @@ async function json<T>(adresse: string, was: string): Promise<T> {
   return (await antwort.json()) as T
 }
 
-export function liveKitKreisRaum(optionen: LiveKitRaumOptionen = KREIS_WIR_OOO): KreisRaum {
+export function liveKitKreisRaum(optionen: LiveKitRaumOptionen = kreisDienste(null)): KreisRaum {
   let raum: Room | null = null
   // Das Token des Raums. Die Mitschrift weist sich damit aus (kreis-server/mitschrift).
   let zugangsToken: string | null = null

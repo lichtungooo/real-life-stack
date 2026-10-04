@@ -48,11 +48,11 @@ import { MeinBlindDateKnopf } from "./views/mein-blind-date"
 import { SpielHudHost } from "./views/spiel-hud-host"
 import { connectorWahl, wahlMerken } from "./connector-wahl"
 // Der Kreis bekommt seinen Raum von der App (Spec kreis, "Der Raum-Adapter").
-// LiveKit unter kreis.wir.ooo traegt Bild und Ton; `?kreis=lokal` waehlt den
+// LiveKit unter der Domain der App traegt Bild und Ton (kreisDienste); `?kreis=lokal` waehlt den
 // Probe-Raum, der nur die Fenster auf einem Geraet verbindet, ohne Server.
 import { lokalerKreisRaum } from "@kreis/core"
 import { KreisRaumProvider } from "@kreis/ui/raum"
-import { liveKitKreisRaum, KREIS_WIR_OOO } from "@kreis/livekit"
+import { liveKitKreisRaum, kreisDienste } from "@kreis/livekit"
 
 // Einmal gewaehlt, fuer die ganze Sitzung: Die Fabrik darf nicht bei jedem
 // Rendern neu entstehen, sonst baute der Provider die Verbindung neu auf.
@@ -69,7 +69,7 @@ function codecAusAdresse(): "vp8" | "h264" | "vp9" | "av1" | undefined {
 }
 const kreisFabrik = new URLSearchParams(window.location.search).get("kreis") === "lokal"
   ? () => lokalerKreisRaum()
-  : () => liveKitKreisRaum({ ...KREIS_WIR_OOO, video: videoAusAdresse(), codec: codecAusAdresse() })
+  : () => liveKitKreisRaum({ ...kreisDienste(window.location.host), video: videoAusAdresse(), codec: codecAusAdresse() })
 import { MapLibreAdapterProvider } from "@real-life-stack/toolkit/maplibre"
 import { LocalConnector } from "@real-life-stack/local-connector"
 // Der Rahmen mit Router: Fokus in der URL, Space/Modul/Item aus der URL,

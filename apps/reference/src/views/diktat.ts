@@ -51,11 +51,12 @@ export function useDiktat(): Diktat {
     setZustand("verbindet")
     void (async () => {
       try {
-        const [{ MitschriftAufnahme }, { KREIS_WIR_OOO }] = await Promise.all([import("@kreis/ui"), import("@kreis/livekit")])
-        const token = await mitschriftToken(KREIS_WIR_OOO.tokenUrl)
+        const [{ MitschriftAufnahme }, { kreisDienste }] = await Promise.all([import("@kreis/ui"), import("@kreis/livekit")])
+        const dienste = kreisDienste(window.location.host)
+        const token = await mitschriftToken(dienste.tokenUrl)
         if (mein !== lauf.current) return
         const a = new MitschriftAufnahme({
-          url: KREIS_WIR_OOO.mitschriftUrl ?? "wss://kreis.wir.ooo/mitschrift",
+          url: dienste.mitschriftUrl!,
           token,
           sprache: "de-DE",
           darfHoeren: () => mein === lauf.current,

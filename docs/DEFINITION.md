@@ -1175,7 +1175,7 @@ Timo am 03.10.2026: *"Das Sprachmodell ist gar nicht so wichtig. Wichtig ist, da
 
 **Was dafür gebaut wird:** ein Zugang zur Mitschrift für einzelne Nachrichten (heute nur mit Konferenz-Token), der Chat im Begleiter, die Verbindung der KI zu `trustdonation.org/mcp`.
 
-**Wie in Circeling, ohne neuen Dienst** (Timo: *"Vielleicht nutzen wir genau das Modell, genau mit der Konfiguration"*): dasselbe Sprachmodell (NVIDIA Nemotron, transcribe.cpp, CPU), dieselbe Mitschrift `wss://kreis.wir.ooo/mitschrift`, derselbe Token-Dienst. Der Begleiter holt ein Raum-Token für einen eigenen, privaten Raum (`begleiter-<zufall>`), betritt keinen Raum und schickt seine Sprache mit dem Aufnahme-Code aus `kreis-ui` (`mitschrift-aufnahme.ts`). Am Server ändert sich nichts.
+**Wie in Circeling, ohne neuen Dienst** (Timo: *"Vielleicht nutzen wir genau das Modell, genau mit der Konfiguration"*): dasselbe Sprachmodell (NVIDIA Nemotron, transcribe.cpp, CPU), dieselbe Mitschrift (seit 04.10.2026 unter der Domain der App, `wss://trustdonation.org/kreis/mitschrift`), derselbe Token-Dienst. Der Begleiter holt ein Raum-Token für einen eigenen, privaten Raum (`begleiter-<zufall>`), betritt keinen Raum und schickt seine Sprache mit dem Aufnahme-Code aus `kreis-ui` (`mitschrift-aufnahme.ts`). Am Server ändert sich nichts.
 
 **Zum Testen:** Der Text erscheint im Chat und lässt sich korrigieren; ein Knopf gibt ihn an den eigenen Agenten weiter (kopieren, am Handy teilen), der über `trustdonation.org/mcp` das Profil baut.
 
