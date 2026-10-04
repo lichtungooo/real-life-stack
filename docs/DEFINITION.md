@@ -845,6 +845,26 @@ Timo legt in trustdonation einen neuen Space als Netzwerk an, mit `isNetwork: tr
 
 **Freigegeben:** Timo, 2026-10-04
 
+#### 9.2.1 Das eigene Blind-Date-Profil anlegen und bearbeiten (freigegeben von Timo am 04.10.2026)
+
+Timo am 04.10.2026: Formular bauen, damit er im echten Netzwerk Blind Date sein eigenes Profil anlegt.
+
+**Wo es liegt (berichtigt):** Ein `person`-Eintrag **im Space des Netzwerks Blind Date**, angelegt von dem Menschen selbst. Der persönliche Space reicht heute nicht: Antons Teilen eines Profils mit Kontakten und Spaces fehlt noch (9.1), dort sähe es niemand. Im Space sieht es jedes Mitglied, Ende zu Ende verschlüsselt wie alles im Space.
+
+**Sichtbarkeit (berichtigt):** Im Space gibt es eine ehrliche Stufe: **alle im Netzwerk**. „Nur ich“ passt in einen geteilten Eintrag nicht; was niemand sehen soll, trägt man nicht ein. „Öffentlich“ wird möglich, sobald der Leseweg aus Teil 12 steht. `data.sichtbar` bleibt in den Daten für später, die Oberfläche sagt bei jeder Angabe: „Sehen alle im Netzwerk Blind Date“.
+
+**Anlegen:** In einem Space, der die Komponente `blind-date` führt, steht oben der Knopf **„Mein Blind Date“**. Hat der Mensch dort noch kein Profil, legt der Knopf eines an (Rufname aus seinem Namen) und öffnet es zum Bearbeiten. Hat er eines, öffnet er es. Eins je Mensch und Space: gesucht wird nach `createdBy` und `data.rufname`.
+
+**Bearbeiten:** Wie beim Real Life Profil, je Abschnitt ein Stift, Formular an Ort und Stelle, aus `BLIND_DATE_FELDER`. Den Knopf zeigt die App nur dem, der das Profil angelegt hat. Das ist Oberfläche, keine Grenze: Nach Antons Regel dürfen Mitglieder Inhalte anderer ändern; im Web of Trust macht eine fremde Änderung die Signatur ungültig. **Wunsch an Anton:** ein Profil als Aussage von jemandem schützen wie Kommentare (Spec 08, `isAuthoredItemType`).
+
+**Ort:** „Wo ich gerade bin“ als Region, dazu ein Punkt auf der Karte über „Auf der Karte suchen“ (neues Feld `position`, Form `ort`). Der Punkt liegt auf der Mitte der Region, nie auf einer Anschrift.
+
+**Bilder:** Hochladen vom Handy oder Rechner, verkleinert auf 800 px als WebP, höchstens vier, im Eintrag gespeichert. Adressen (https) gehen weiter.
+
+**Was es nicht trägt:** keine Pflichtangaben außer dem Rufnamen, keine Anschrift, keine Telefonnummer, kein Geburtsdatum, keine Fotos anderer Menschen ohne deren Zustimmung (Hinweis am Feld).
+
+**Freigegeben:** Timo, 2026-10-04
+
 ---
 
 ## Teil 10: Matching

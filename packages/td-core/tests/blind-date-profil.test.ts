@@ -1,9 +1,14 @@
 /** Blind Date (DEFINITION 9.2): Felder, Sichtbarkeit, Vertrauens-Haken. */
 import { describe, expect, it } from "vitest"
 import {
+  BLIND_DATE_BILDER_HOECHSTENS,
   BLIND_DATE_FELDER,
   BLIND_DATE_VORGABE,
   MUSTER_BLIND_DATE,
+  bilderSetzen,
+  istEigenesBlindDate,
+  meinBlindDate,
+  neuesBlindDate,
   blindDateProfil,
   blindDateSichtbarkeit,
   blindDateSichtbarkeitSetzen,
@@ -25,13 +30,65 @@ describe("Blind Date: Felder", () => {
     expect(BLIND_DATE_VORGABE.jahrzehnt).toBe("kontakte")
   })
 
-  it("hat Felder für Rufname, einen Satz, Jahrzehnt, Bilder, was mich bewegt, was ich gerne teile, Klang, Region, was ich suche", () => {
+  it("hat Felder für Rufname, einen Satz, Jahrzehnt, Bilder, was mich bewegt, was ich gerne teile, Klang, Region, Punkt, was ich suche", () => {
     const ids = BLIND_DATE_FELDER.map((f) => f.id)
     expect(ids).toEqual([
       "rufname", "einSatz", "jahrzehnt", "bilder",
       "wasMichBewegt", "wasIchGerneTeile", "klingt",
-      "woIchGeradeBin", "wasIchSuche",
+      "woIchGeradeBin", "position", "wasIchSuche",
     ])
+  })
+
+  it("jedes Feld sitzt in einem Abschnitt der Seite, der Punkt sucht aus der Region", () => {
+    const abschnitte = new Set(["kopf", "bilder", "bewegt", "teile", "klingt", "ort", "sucht"])
+    for (const f of BLIND_DATE_FELDER) expect(abschnitte.has(f.abschnitt ?? ""), f.id).toBe(true)
+    const punkt = BLIND_DATE_FELDER.find((f) => f.id === "position")!
+    expect(punkt.form).toBe("ort")
+    expect(punkt.anschrift).toBe("woIchGeradeBin")
+  })
+
+  it("trägt keine Anschrift, kein Telefon, kein Geburtsdatum (DEFINITION 9.2.1)", () => {
+    const ids = BLIND_DATE_FELDER.map((f) => f.id)
+    for (const verboten of ["address", "telefon", "geburtsdatum", "mail"]) expect(ids).not.toContain(verboten)
+  })
+})
+
+describe("Blind Date: das eigene Profil (DEFINITION 9.2.1)", () => {
+  const eintraege = [
+    { id: "a", type: "person", createdBy: "did:ich", data: { displayName: "Timo" } },
+    { id: "b", type: "place", createdBy: "did:ich", data: { rufname: "Timo" } },
+    { id: "c", type: "person", createdBy: "did:du", data: { rufname: "Nora" } },
+    { id: "m", type: "person", createdBy: "did:ich", data: { rufname: "Nora", muster: true } },
+    { id: "d", type: "person", createdBy: "did:ich", data: { rufname: "Timo" } },
+  ]
+
+  it("findet nur den eigenen person-Eintrag mit Rufnamen, nie ein Muster", () => {
+    expect(meinBlindDate(eintraege, "did:ich")?.id).toBe("d")
+    expect(istEigenesBlindDate(eintraege[3]!, "did:ich")).toBe(false)
+    expect(istEigenesBlindDate(eintraege[4]!, "did:ich")).toBe(true)
+    expect(istEigenesBlindDate(eintraege[4]!, null)).toBe(false)
+    expect(meinBlindDate(eintraege, "did:niemand")).toBeNull()
+    expect(meinBlindDate(eintraege, null)).toBeNull()
+    expect(meinBlindDate(null, "did:ich")).toBeNull()
+  })
+
+  it("ein neues Profil trägt nur den Vornamen als Rufnamen", () => {
+    expect(neuesBlindDate("Timo Martin")).toEqual({ rufname: "Timo", displayName: "Timo" })
+    expect(neuesBlindDate("")).toEqual({ rufname: "Ich", displayName: "Ich" })
+    expect(traegtBlindDateProfil(neuesBlindDate("Amal"))).toBe(true)
+  })
+
+  it("Bilder: nur sichere Pfade, höchstens vier, der Rest bleibt", () => {
+    const vorher = { rufname: "Nora", einSatz: "Hallo" }
+    const neu = bilderSetzen(vorher, ["data:image/webp;base64,AAA", "javascript:alert(1)", "https://x.org/1.jpg", "https://x.org/2.jpg", "https://x.org/3.jpg", "https://x.org/4.jpg"])
+    expect(neu.bilder).toEqual(["data:image/webp;base64,AAA", "https://x.org/1.jpg", "https://x.org/2.jpg", "https://x.org/3.jpg"])
+    expect(neu.einSatz).toBe("Hallo")
+    expect((neu.bilder as string[]).length).toBe(BLIND_DATE_BILDER_HOECHSTENS)
+  })
+
+  it("die Anzeige zeigt höchstens vier Bilder, auch wenn mehr gespeichert sind", () => {
+    const viele = { rufname: "x", bilder: ["https://a.org/1.jpg", "https://a.org/2.jpg", "https://a.org/3.jpg", "https://a.org/4.jpg", "https://a.org/5.jpg"] }
+    expect(blindDateProfil(viele, "ich").bilder.length).toBe(4)
   })
 })
 

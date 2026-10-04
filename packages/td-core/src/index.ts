@@ -210,7 +210,12 @@ export {
 } from "./person-profil.js"
 export {
   BLIND_DATE_FELDER,
+  BLIND_DATE_BILDER_HOECHSTENS,
   BLIND_DATE_VORGABE,
+  meinBlindDate,
+  istEigenesBlindDate,
+  neuesBlindDate,
+  bilderSetzen,
   JAHRZEHNTE,
   NIE_VORGABE_OEFFENTLICH,
   MUSTER_BLIND_DATE,

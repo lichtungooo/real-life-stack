@@ -22,19 +22,23 @@ export const BLIND_DATE_FELDER: readonly EingabeFeld[] = /* @__PURE__ */ Object.
   { id: "rufname", name: "Rufname", abschnitt: "kopf", frage: "Wie wirst du gerufen?", form: "text", kern: true, hinweis: "ein Name, mit dem man dich anspricht; nicht dein voller Name" },
   { id: "einSatz", name: "Ein Satz", abschnitt: "kopf", frage: "Welcher Satz trägt dich?", form: "text", kern: true, hinweis: "höchstens 140 Zeichen, etwas, das zu dir gehört" },
   { id: "jahrzehnt", name: "Jahrzehnt", abschnitt: "kopf", frage: "In welchem Jahrzehnt bist du?", form: "text", hinweis: "einer von: 20er, 30er, 40er, 50er, 60er, 70er+" },
-  { id: "bilder", name: "Bilder", abschnitt: "bilder", frage: "Welche Bilder zeigen dich?", form: "list", pruefung: "bild", hoechstens: 6, hinweis: "Adressen (https://…), ein Gesicht und ein, zwei aus dem Alltag" },
+  { id: "bilder", name: "Bilder", abschnitt: "bilder", frage: "Welche Bilder zeigen dich?", form: "list", pruefung: "bild", hoechstens: 4, hinweis: "höchstens vier, hochgeladen oder als Adresse (https://…), ein Gesicht und ein, zwei aus dem Alltag; nur Bilder, auf denen andere Menschen zugestimmt haben" },
   { id: "wasMichBewegt", name: "Was mich bewegt", abschnitt: "bewegt", frage: "Was bewegt dich gerade?", form: "longtext", hinweis: "zwei, drei Sätze" },
-  { id: "wasIchGerneTeile", name: "Was ich gerne teile", abschnitt: "teile", frage: "Was teilst du gerne mit anderen Menschen?", form: "tags", hinweis: "Spaziergang, Essen, Konzert, Werkstatt, Stille, Tanz — Freitext erlaubt" },
+  { id: "wasIchGerneTeile", name: "Was ich gerne teile", abschnitt: "teile", frage: "Was teilst du gerne mit anderen Menschen?", form: "tags", hinweis: "Spaziergang, Essen, Konzert, Werkstatt, Stille, Tanz; eigene Worte gehen auch" },
   { id: "klingt", name: "Klingt nach mir", abschnitt: "klingt", frage: "Ein Lied, ein Buch oder ein Bild, das zu dir passt?", form: "text", hinweis: "ein Link oder ein Titel" },
-  { id: "woIchGeradeBin", name: "Wo ich gerade bin", abschnitt: "ort", frage: "In welcher Region bist du?", form: "text", hinweis: "Kassel, Nordhessen, Berlin-Mitte — keine Anschrift" },
+  { id: "woIchGeradeBin", name: "Wo ich gerade bin", abschnitt: "ort", frage: "In welcher Region bist du?", form: "text", hinweis: "Kassel, Nordhessen, Berlin-Mitte; eine Region, keine Anschrift" },
+  { id: "position", name: "Punkt auf der Karte", abschnitt: "ort", frage: "Wo auf der Karte?", form: "ort", anschrift: "woIchGeradeBin", hinweis: "{ lat, lng } der Region", hilfe: "aus der Region gesucht, nie eine Anschrift" },
   { id: "wasIchSuche", name: "Was ich suche", abschnitt: "sucht", frage: "Wonach ist dir?", form: "longtext", hinweis: "freier Text, keine Haken, keine Kategorien" },
 ] satisfies EingabeFeld[])
 
+/** Höchstens so viele Bilder trägt ein Profil (DEFINITION 9.2.1). */
+export const BLIND_DATE_BILDER_HOECHSTENS = 4
+
 /**
- * Vorgabe der Sichtbarkeit je Feld (DEFINITION 9.2).
- * Rufname, Jahrzehnt und Bilder landen auf „Kontakte“, der eine Satz und
- * das, was man gerne teilt, dürfen öffentlich stehen — alles andere beginnt
- * bei „Kontakte“, bis der Mensch es anders will.
+ * Vorgabe der Sichtbarkeit je Feld (DEFINITION 9.2). Rufname, Jahrzehnt
+ * und Bilder beginnen bei „Kontakte“, der eine Satz und das, was man gerne
+ * teilt, dürfen öffentlich stehen. Im Netzwerk sehen heute alle Mitglieder
+ * alles (9.2.1); die Stufen bleiben für den Leseweg aus Teil 12.
  */
 export const BLIND_DATE_VORGABE: Readonly<Record<string, Sichtbarkeit>> = /* @__PURE__ */ Object.freeze({
   rufname: "kontakte",
@@ -45,6 +49,7 @@ export const BLIND_DATE_VORGABE: Readonly<Record<string, Sichtbarkeit>> = /* @__
   wasIchGerneTeile: "oeffentlich",
   klingt: "kontakte",
   woIchGeradeBin: "kontakte",
+  position: "kontakte",
   wasIchSuche: "kontakte",
 })
 
@@ -101,7 +106,7 @@ export function blindDateProfil(daten: Roh | null | undefined, fuer: BlindDateAn
   const nur = <T>(feld: string, wert: T, leer: T): T => (zeigt(feld) ? wert : leer)
   const rohesJahrzehnt = text(d.jahrzehnt)
   const jahrzehnt = rohesJahrzehnt && JAHRZEHNTE.includes(rohesJahrzehnt) ? rohesJahrzehnt : null
-  const bilder = liste(d.bilder).map(sichererBildPfad).filter((x): x is string => !!x)
+  const bilder = liste(d.bilder).map(sichererBildPfad).filter((x): x is string => !!x).slice(0, BLIND_DATE_BILDER_HOECHSTENS)
   return {
     rufname: text(d.rufname) ?? text(d.displayName) ?? "Ohne Rufnamen",
     einSatz: nur("einSatz", text(d.einSatz), null),
@@ -119,6 +124,39 @@ export function blindDateProfil(daten: Roh | null | undefined, fuer: BlindDateAn
 /** Trägt dieser Eintrag ein Blind-Date-Profil? Ein Rufname genügt. */
 export function traegtBlindDateProfil(daten: Roh | null | undefined): boolean {
   return Boolean(text(daten?.rufname))
+}
+
+/** Was ein Eintrag mindestens trägt, damit hier ein Profil gefunden wird. */
+interface EintragKurz { id: string; type: string; createdBy?: string; data?: Roh | null }
+
+/**
+ * Das eigene Blind-Date-Profil in einem Space (DEFINITION 9.2.1): ein
+ * `person`-Eintrag mit Rufnamen, angelegt von mir. Eins je Mensch und Space;
+ * liegen aus einem Wettlauf zwei da, gilt das zuerst gefundene.
+ */
+export function meinBlindDate<T extends EintragKurz>(eintraege: readonly T[] | null | undefined, ich: string | null | undefined): T | null {
+  if (!ich || !eintraege) return null
+  return eintraege.find((e) => istEigenesBlindDate(e, ich)) ?? null
+}
+
+/** Gehört dieses Profil mir? Ein Muster der Beispielwelt gehört niemandem. */
+export function istEigenesBlindDate(e: EintragKurz, ich: string | null | undefined): boolean {
+  return Boolean(ich) && e.type === "person" && e.createdBy === ich && e.data?.muster !== true && traegtBlindDateProfil(e.data ?? null)
+}
+
+/** Die Daten eines neuen Profils: nur der Rufname, alles andere ergänzt der Mensch. */
+export function neuesBlindDate(name: string | null | undefined): Roh {
+  const rufname = (text(name) ?? "").split(/\s+/)[0] || "Ich"
+  return { rufname, displayName: rufname }
+}
+
+/**
+ * Die Bilder setzen; gibt die ganzen Daten zurück (jeder Connector ersetzt
+ * `data`). Nur sichere Bildpfade, höchstens vier, in der gegebenen Reihenfolge.
+ */
+export function bilderSetzen(daten: Roh | null | undefined, bilder: readonly unknown[]): Roh {
+  const sicher = bilder.map(sichererBildPfad).filter((b): b is string => !!b).slice(0, BLIND_DATE_BILDER_HOECHSTENS)
+  return { ...(daten ?? {}), bilder: sicher }
 }
 
 /**

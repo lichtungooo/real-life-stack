@@ -8,6 +8,7 @@
 // Import this module once, before first render (main.tsx).
 
 import { lazy, Suspense, useEffect, useMemo, useState, type ComponentType } from "react"
+import { useSearchParams } from "react-router-dom"
 import { Flag } from "lucide-react"
 import {
   composeTypeManifest,
@@ -55,6 +56,7 @@ import {
   BLIND_DATE,
   traegtPersonProfil,
   traegtBlindDateProfil,
+  istEigenesBlindDate,
   darfStiftungBearbeiten,
   uebernahmeAblehnen,
   uebernahmeAnfragen,
@@ -251,16 +253,33 @@ const PERSON_META: ComponentType<ItemSlotProps> = resolveTypePresentation("perso
 const PersonProfilSeite = lazy(() => import("@trustdonation/ui/person-profil"))
 const BlindDateSeite = lazy(() => import("@trustdonation/ui/blind-date"))
 
+/**
+ * Blind Date im Space (DEFINITION 9.2.1): Bearbeiten nur für den, der das
+ * Profil angelegt hat. Das ist Oberfläche, keine Grenze (Antons Regel lässt
+ * Mitglieder Inhalte ändern; Wunsch an Anton in NAEHTE.md). `?bd=bearbeiten`
+ * öffnet das eigene Profil gleich zum Bearbeiten, etwa nach dem Anlegen.
+ */
+function BlindDateBindung({ item }: ItemSlotProps) {
+  const bearbeitung = useBearbeitung(item)
+  const ich = useOptionalCurrentUser().data?.id ?? null
+  const [suche] = useSearchParams()
+  const eigen = istEigenesBlindDate(item as { id: string; type: string; createdBy?: string; data?: Record<string, unknown> }, ich)
+  return (
+    <Suspense fallback={<div className="h-40 w-full animate-pulse rounded-2xl bg-muted" />}>
+      <BlindDateSeite key={item.id} daten={(item.data ?? {}) as Record<string, unknown>}
+        kennung={item.createdBy} betrachterDid={ich}
+        bearbeitung={eigen ? bearbeitung : undefined}
+        bearbeitenBeimOeffnen={eigen && suche.get("bd") === "bearbeiten"} />
+    </Suspense>
+  )
+}
+
 function PersonKomponenteOderMeta({ item }: ItemSlotProps) {
   const space = useCurrentGroup()
   const spaceDaten = space?.data as Record<string, unknown> | undefined
   const daten = (item.data ?? {}) as Record<string, unknown>
   if (komponenteAktiv(spaceDaten, BLIND_DATE) && traegtBlindDateProfil(daten)) {
-    return (
-      <Suspense fallback={<div className="h-40 w-full animate-pulse rounded-2xl bg-muted" />}>
-        <BlindDateSeite key={item.id} daten={daten} />
-      </Suspense>
-    )
+    return <BlindDateBindung item={item} />
   }
   if (komponenteAktiv(spaceDaten, PERSON_PROFIL) && traegtPersonProfil(daten)) {
     return (

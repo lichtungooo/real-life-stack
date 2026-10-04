@@ -25,8 +25,8 @@ Jeder Baustein mit eigenem Einstieg wird nachgeladen und belastet den Hauptteil 
 | `begleiter` | Reinsprechen im Begleiter: Mikrofon, Mitschrift wie in Circeling, Weitergabe an den eigenen Agenten | DEFINITION 13.9 |
 | `ki` | Das KI-Modul: Chat in der Mitte, Arbeitsschritte sichtbar, am Ende die Karte mit dem fertigen Profil | DEFINITION 13.10 |
 | `person-profil` | **Real Life Profil**, die Komponente für Menschen (`real-life-profil`, Typ `person`): Karte in der Leiste, ganze Ansicht, Sichtbarkeit je Angabe, „So sehen mich andere“ | DEFINITION 9.1 |
-| `blind-date` | **Blind Date**, die Komponente für Menschen (`blind-date`, Typ `person`): Rufname, ein Satz, Bilder, was ich teile, wonach mir ist; der Knopf „Einladen“ wird aktiv, sobald der Vertrauenspfad im Web of Trust trägt | DEFINITION 9.2 |
 | `quest` | **Die Quest** des Real Life Game (Typ `quest`, `detail`): gegliedert in Mitmachen, Was sie bringt (XP mit Rechenweg, Lebens-Anteile), Ablauf, Material, Lohn, Wann und Wo; Annehmen, Beobachten, Melden mit Rolle, Bestätigen durch den Gastgeber, in der Beispielwelt die Beispiel-Bestätigung. Rechnet nichts selbst, fragt td-core | DEFINITION 14.7 |
+| `blind-date` | **Blind Date**, die Komponente für Menschen (`blind-date`, Typ `person`): Rufname, ein Satz, Bilder, was ich teile, wonach mir ist; der Knopf „Einladen“ wird aktiv, sobald der Vertrauenspfad im Web of Trust trägt. Das eigene Profil ist ein `person`-Eintrag im Space, angelegt über „Mein Blind Date“ (`apps/reference/src/views/mein-blind-date.tsx`), bearbeitet je Abschnitt; Bilder hochladen über `bild-verkleinern.ts` (eigenes kleines Modul, damit Blind Date die Collage nicht mitlädt) | DEFINITION 9.2, 9.2.1 |
 
 ## 1. Was eine Komponente ist
 

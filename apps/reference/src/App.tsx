@@ -44,6 +44,7 @@ import { SPENDEN_ABSCHNITT, SpendenKnopf } from "./views/spenden-abschnitt"
 import { KI_ABSCHNITT } from "./views/ki-abschnitt"
 import { MeinProfil, persoenlicherSpace } from "./views/mein-profil"
 import { ProjektEntwurfHost } from "./views/projekt-entwurf-host"
+import { MeinBlindDateKnopf } from "./views/mein-blind-date"
 import { connectorWahl, wahlMerken } from "./connector-wahl"
 // Der Kreis bekommt seinen Raum von der App (Spec kreis, "Der Raum-Adapter").
 // LiveKit unter kreis.wir.ooo traegt Bild und Ton; `?kreis=lokal` waehlt den
@@ -413,6 +414,7 @@ function Home({ activeConnectorId, onConnectorChange }: { activeConnectorId: str
             <NetzwerkeKnopf aktiv={activeConnectorId !== "local"} />
             {hasMessaging(connector) ? <RelayStatusBadgeWrapper /> : null}
             <SpendenKnopf />
+            <MeinBlindDateKnopf />
             <SpaceProfilKnopf />
           </>
         }
