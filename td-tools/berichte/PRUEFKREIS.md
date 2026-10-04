@@ -57,3 +57,4 @@ steht in der Spalte Lehre (von Claude nachgetragen).
 | 2026-10-04-100958-9884 | 2 | proto-87 | 4 | 1 | 0 | 266 s | [kimi-2026-10-04-100958-9884-runde2.md](kimi-2026-10-04-100958-9884-runde2.md) | Entfernen nach Wert braucht eindeutige Werte: keine doppelten Bilder. |
 | 2026-10-04-103941 | – | d003dea0 | – | – | – | – | ohne Kimi ausgeliefert | Timo: ausliefern, Kimi prüft nach (HUD, Schritt 3 und 4) |
 | 2026-10-04-105153 | – | 57a1f4da | – | – | – | – | ohne Kimi ausgeliefert | Kimi Runde 1 und 2 über die Blind-Date-Korrekturen ohne kritischen Befund; der kleine Befund aus Runde 2 (doppelte Bilder) ist behoben und getestet |
+| 2026-10-04-121145 | – | fb23930d | – | – | – | – | ohne Kimi ausgeliefert | Timo: ausliefern, Kimi prüft nach (Erfolge, Schritt 5) |
