@@ -44,7 +44,7 @@ import { SPENDEN_ABSCHNITT, SpendenKnopf } from "./views/spenden-abschnitt"
 import { KI_ABSCHNITT } from "./views/ki-abschnitt"
 import { MeinProfil, persoenlicherSpace } from "./views/mein-profil"
 import { ProjektEntwurfHost } from "./views/projekt-entwurf-host"
-import { connectorWahl } from "./connector-wahl"
+import { connectorWahl, wahlMerken } from "./connector-wahl"
 // Der Kreis bekommt seinen Raum von der App (Spec kreis, "Der Raum-Adapter").
 // LiveKit unter kreis.wir.ooo traegt Bild und Ton; `?kreis=lokal` waehlt den
 // Probe-Raum, der nur die Fenster auf einem Geraet verbindet, ohne Server.
@@ -418,6 +418,7 @@ function Home({ activeConnectorId, onConnectorChange }: { activeConnectorId: str
         }
       >
         <SpaceProfilHost />
+        <BeispielweltKarte aktiv={activeConnectorId === "local"} />
         {/* Prototyp trustdonation: die recherchierten Stiftungen in einen echten
             Space übernehmen. Über die Adresse ausgelöst, damit es keinen Knopf
             gibt, den eine Stiftung versehentlich drückt:
@@ -522,16 +523,42 @@ async function createConnector(type: string): Promise<DataInterface> {
  */
 function BeispieldatenHinweis({ aktiv }: { aktiv: boolean }) {
   if (!aktiv) return null
+  // Auch am Handy sichtbar (Timo, 04.10.2026): Ohne ihn hielt er die
+  // Beispielwelt für sein Konto und löschte dort, was beim Update wiederkam.
   return (
     <a
       href={`${import.meta.env.BASE_URL}?connector=wot`}
-      className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-dashed px-2.5 py-1 text-xs text-muted-foreground hover:border-primary hover:text-foreground"
+      className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-dashed border-amber-500/70 bg-amber-50 px-2.5 py-1 text-xs text-amber-900 hover:border-amber-600 dark:bg-amber-950/40 dark:text-amber-100"
       title="Diese Ansicht zeigt Beispieldaten. Hier geht es zum eigenen Konto im Web of Trust."
     >
       Beispieldaten
-      <span aria-hidden="true">·</span>
-      <span className="font-medium">Mein Konto</span>
+      <span aria-hidden="true" className="hidden sm:inline">·</span>
+      <span className="hidden font-medium sm:inline">Mein Konto</span>
     </a>
+  )
+}
+
+const BEISPIELWELT_GESEHEN = "td-beispielwelt-gesehen"
+
+/** Einmal je Besuch: was die Beispielwelt ist und was sie nicht tut. */
+function BeispielweltKarte({ aktiv }: { aktiv: boolean }) {
+  const [zu, setZu] = useState(() => {
+    try { return sessionStorage.getItem(BEISPIELWELT_GESEHEN) === "1" } catch { return false }
+  })
+  if (!aktiv || zu) return null
+  const schliessen = () => {
+    try { sessionStorage.setItem(BEISPIELWELT_GESEHEN, "1") } catch { /* ohne Speicher */ }
+    setZu(true)
+  }
+  return (
+    <aside aria-label="Beispielwelt" className="fixed inset-x-3 bottom-24 z-40 mx-auto max-w-md rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 shadow-xl dark:border-amber-800 dark:bg-amber-950 dark:text-amber-50 sm:bottom-6">
+      <p className="font-semibold">Du bist in der Beispielwelt.</p>
+      <p className="mt-1 leading-relaxed">Sie zeigt erfundene Beispiele, liegt nur in diesem Browser und setzt sich bei jedem Update zurück. Deine echten Einträge stehen in deinem Konto im Web of Trust.</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <a href={`${import.meta.env.BASE_URL}?connector=wot`} className="rounded-full bg-amber-900 px-3 py-1.5 font-medium text-amber-50 hover:bg-amber-800 dark:bg-amber-200 dark:text-amber-950">Zu meinem Konto</a>
+        <button type="button" onClick={schliessen} className="rounded-full px-3 py-1.5 font-medium hover:bg-amber-100 dark:hover:bg-amber-900">Beispiele ansehen</button>
+      </div>
+    </aside>
   )
 }
 
@@ -831,7 +858,10 @@ export default function App() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY_CONNECTOR, connectorId)
+    // Konto zuerst (Timo, 04.10.2026): eine Beispielwelt wird nie gemerkt.
+    if (wahlMerken(connectorId)) {
+      try { localStorage.setItem(STORAGE_KEY_CONNECTOR, connectorId) } catch { /* ohne Speicher */ }
+    }
     setLoading(true)
     setConnector(null)
     let cancelled = false

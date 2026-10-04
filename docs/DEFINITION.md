@@ -958,6 +958,18 @@ Was unabhängig von allen drei Wegen gilt und heute schon gebaut werden kann:
 
 **Anmelden gehört ans Ende, nicht an den Anfang.** Wer die Karte öffnet, sieht die Karte. Der Knopf zum Anmelden steht dort, wo er gebraucht wird: an der Stelle, an der jemand etwas beitragen will.
 
+### 12.1 Konto zuerst (freigegeben von Timo am 04.10.2026)
+
+**Frage:** In welcher Welt landet jemand, der `/app/` öffnet?
+
+Timo am 04.10.2026: *"Immer wieder diese Marker Map und die Löwenherz-Stiftung. Das habe ich schon ein paar Mal gelöscht. Es kommt immer wieder rein. Der soll sich doch mit dem Web of Trust abgleichen."* Ein Link in die Beispielwelt hatte die gemerkte Wahl auf die Demo gesetzt; jedes Neuladen landete wieder dort, und am Handy war der Hinweis „Beispieldaten“ ausgeblendet.
+
+1. **Die eine Quelle:** `connectorWahl` und `wahlMerken` in `apps/reference/src/connector-wahl.ts`. Reihenfolge: die Adresse (`?connector=`, Spec 11), dann das gemerkte Konto, dann die Vorgabe der Instanz.
+2. **Gemerkt wird nur ein Konto.** Die Beispielwelten (`BEISPIELWELTEN`: `local`, `mock`) sind ein Besuch und überschreiben nie, was der Browser sich gemerkt hat. Ein alter gemerkter Stand `local` zählt nicht.
+3. **Wer zum ersten Mal kommt, sieht die Beispielwelt** (Teil 12, Weg 1). Wer sich einmal angemeldet hat, landet in seinem Konto.
+4. **Die Beispielwelt sagt, was sie ist,** auf jeder Größe: oben der Hinweis „Beispieldaten“ (am Handy ohne „Mein Konto“), dazu einmal je Besuch eine Karte: erfundene Beispiele, nur in diesem Browser, setzt sich bei jedem Update zurück, mit „Zu meinem Konto“.
+5. **Was die Regel nicht trägt:** keinen Abgleich der Beispielwelt mit dem Web of Trust, keine Sperre für Löschen in der Beispielwelt, keine dritte Welt.
+
 ---
 
 ## Teil 13: Der Companion
