@@ -35,6 +35,7 @@ const REIFEN: { id: Reife; titel: string; hinweis: string }[] = [
 const ARTEN = [
   { id: "modul", titel: "Module" },
   { id: "komponente", titel: "Komponenten" },
+  { id: "widget", titel: "Widgets" },
   { id: "theme", titel: "Themes" },
 ] as const
 
@@ -45,7 +46,7 @@ export function ErweiterungenAbschnitt(p: ErweiterungenProps) {
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">
-        Was dieser Space dazunehmen kann: Module, fertige Komponenten wie ganze Profile, später Themes.
+        Was dieser Space dazunehmen kann: Module, fertige Komponenten wie ganze Profile, Widgets, später Themes.
         Jede mit Beschreibung und dem, der sie gebaut hat.
       </p>
       <div className="flex gap-3 text-sm">
@@ -122,6 +123,9 @@ export function ErweiterungenUebersicht(p: ErweiterungenProps & { offen: boolean
               <p className="text-xs text-muted-foreground">{hinweis}</p>
               {art === "komponente" && (
                 <p className="w-full text-xs text-muted-foreground">Fertige Darstellungen, die man ganz nimmt: Im Space gewählt, zeigt sich jeder passende Eintrag so, sobald man ihn öffnet.</p>
+              )}
+              {art === "widget" && (
+                <p className="w-full text-xs text-muted-foreground">Kleine Anzeigen über den Flächen des Space, ein- und ausschaltbar. Sie zeigen, was ein Modul rechnet.</p>
               )}
             </div>
             {fehler && (

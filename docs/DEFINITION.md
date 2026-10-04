@@ -332,9 +332,12 @@ Eine Erweiterung ist Werkzeug. Ein Angebot ist ein Anliegen. Wer beides denselbe
 |---|---|---|
 | **Module** | Flächen im Space: Feed, Kalender, Karte, Circeling | gebaut |
 | **Komponenten** | fertige Teile, die man ganz nimmt, nicht zusammensetzt: ein Profil, eine Landingpage | erste gebaut: **Project Profile** |
+| **Widgets** | kleine, frei zuschaltbare Anzeigen über den Flächen, die sich wenige Daten holen | erstes gebaut: **HUD** des Real Life Game (14.8) |
 | **Themes** | das Aussehen eines Space | kommt |
 
 Timo: *"Nicht einzelnes Baukastensystem, sondern wir bauen komplette Profile."*
+
+**Widgets** (Timo, 04.10.2026): *"Der HUD ist praktisch ein Widget. Den kann ich ausblenden und einblenden über das Erweiterungsmenü, als spezieller Reiter Widgets. Das ist das erste Widget, was wir gebaut haben."* Ein Widget steht im Verzeichnis mit `art: "widget"`, die Wahl eines Space liegt in `Group.data.widgets` (Liste von Ids, geschrieben über `patchData`, unbekannte Ids bleiben stehen), gelesen über `widgetAktiv`. Ein Widget trägt keine eigene Funktion: Es zeigt Teile dessen, was ein Modul oder ein Kern rechnet (Teil 8, Modul trägt Funktion, Widgets zeigen sie). Vorgemerkt von Timo: ein Dashboard als Modul, auf dem Bausteine wie Stufe, Erfahrung, Skilltree und Quest-Log stehen.
 
 ### Reife: geprüft oder Beta
 
@@ -1339,3 +1342,37 @@ Eine Quest entsteht über den Plus-Knopf unten, wie eine Veranstaltung: mit Tite
 **Gebaut am 04.10.2026, ohne Naht:** Manifest-Schicht `trustdonation` und Darstellung `trustdonation-spiel` in `apps/reference/src/type-register.tsx` (`QuestDetail` liest die Records über `observeRelationRecords`, Bestätigungen über `observeConfirmations`, schreibt über `createRelationRecord`, `updateRelationRecord`, `issueConfirmation`); in td-core `teilnahmeAusRecord`, `beispielBestaetigungAus`, `darfMelden`, `darfBestaetigen`, `darfBeispielBestaetigen`, `rechenweg`, `TAETIGKEIT_AUSWAHL`, `Quest.gastgeber`, `Quest.material`, `Quest.bilder`; in td-ui die Komponente `@trustdonation/ui/quest`. Tests: `tests/spiel.test.ts`, `tests/taetigkeiten.test.ts`, Browser-Durchgang `e2e-td/quest.spec.ts` (TESTPLAN F2). axe-core in der Quest-Ansicht hell und dunkel: null Funde. Auf dem Handy als Blatt von unten angesehen.
 
 **Hinweise an Anton** (keine Naht, Anwendungsfall Quest): (1) Spec 04 nennt `quest-run` als eigenen Typ; wir nehmen den Record `attends`, weil ein eigener Typ entweder im Plus-Knopf steht oder als nackte Karte im Feed. Ein Merkmal je Typ wie „nicht zum Anlegen“ oder „nicht in Sammelansichten“ würde beides lösen. (2) Eine Schicht je Space im Darstellungs-Register (rls#212), damit eine Quest nur dort im Plus-Knopf steht, wo das Spiel läuft. (3) Eine Kante mit `widget: "people"` erzeugt im Formular ein Feld „Personen“, auch wenn nur die Person selbst sich eintragen soll; ein Merkmal „nur Selbstaktion“ an der Kante.
+
+### 14.8 Das HUD und das große Fenster (Schritt 3 und 4, erste Fassung)
+
+**Frage, die dieser Abschnitt beantwortet:** Was folgt daraus, dass ein Mensch im Real Life Game mitspielt?
+
+Er sieht unten mittig, schwebend wie im Onlinespiel, seine Stufe und einen Balken bis zur nächsten. Timo: *"Du bist hier in deinem Spiel, wie levelst du dein Leben."* Ein Tipp öffnet das große Fenster mit drei Reitern, zwischen denen man wischt wie im Menü eines Rollenspiels: **Quest-Log**, **Skilltree**, **Charakter**.
+
+#### Eintrag
+
+| Was | Schicht | Wo |
+|---|---|---|
+| Spielstand des Menschen | td-core | `spielstand` (14.6) aus allen Quests, den eigenen Teilnahmen (`attends`) und den zählenden Bestätigungen |
+| Teile des Quest-Logs | td-core | `questLog(stand)`: offen (beobachtet, angenommen, gemeldet), abgeschlossen (bestätigt), Erfolge (vorerst leer, Badges folgen) |
+| HUD und Fenster | td-ui | das Widget `spiel-hud` mit eigenem Einstieg `@trustdonation/ui/spiel-hud`, bekommt den Spielstand und reine Handlungen |
+| Ein und aus je Space | td-core | Verzeichnis-Eintrag `SPIEL_HUD` mit `art: "widget"`, Wahl in `Group.data.widgets`, `widgetAktiv` (Teil 8); in der Erweiterungs-Übersicht der Reiter „Widgets“ |
+| Daten holen | App | `apps/reference/src/views/spiel-hud-host.tsx` (unsere Datei): Quests über `useItems({ type: "quest" })`, eigene Records über `observeRelationRecords`, Bestätigungen über `observeConfirmations` |
+| Platz im Rahmen | **Naht** | eine Zeile `<SpielHudHost />` unter den Hosts in `apps/reference/src/App.tsx`, dieselbe eingetragene Stelle wie Stiftungs-Import und Profil-Panel |
+
+#### Regeln
+
+1. **Eine Quelle:** Stufe, Balken und Listen kommen aus `spielstand` und `questLog`; die Oberfläche rechnet nichts.
+2. **Die Stufe im HUD ist die des Lebens** (alle Quests, `spielstand.leben.gesamt`). Das Fenster zeigt dazu die Bereiche des Spielpakets (Skilltree) und die sechs Lebens-Attribute (Charakter), je mit Stufe und Balken.
+3. **Wischen** links und rechts wechselt die Reiter (Grundmodell VI, Ausnahme von der RLN-Regel für Pfeile), dazu Reiterknöpfe für Tastatur und Vorlesehilfe.
+4. **Ein Eintrag im Quest-Log führt zur Quest** (Antons `goTo` über die Adresse des Eintrags).
+5. **Kein Druck:** keine Rangliste, keine Streaks, keine roten Zahlen; „wartet auf Bestätigung“ steht sachlich da.
+6. **Das HUD trägt nicht:** XP-Zahlen anderer Menschen, Vergleiche, Werbung, Hinweise zum Zurückkommen.
+7. **Avatar, Items, Badges** folgen als eigener Schritt; der Reiter Charakter zeigt bis dahin die Lebens-Attribute.
+8. **Sichtbar, wo der Space das Widget gewählt hat** (Timo, 04.10.2026): unter Erweiterungen, Reiter Widgets, ein- und ausschaltbar. Ohne Anmeldung und ohne eigene Teilnahme zeigt das HUD Stufe 1 und lädt ein, eine Quest zu finden.
+
+**Freigegeben:** Timo, 2026-10-04 (das HUD als Widget im Erweiterungs-Baukasten)
+
+**Gebaut am 04.10.2026:** in td-core `ErweiterungsArt` mit `widget`, `SPIEL_HUD`, `widgetsAus`, `widgetsImSpace`, `widgetAktiv`, `questLog`; in td-ui das Widget `@trustdonation/ui/spiel-hud` (`SpielHud`, `SpielFenster`) und der Reiter „Widgets“ in der Erweiterungs-Übersicht; in der App `views/spiel-hud-host.tsx`, `views/use-aktuell.ts` und die eine Zeile in `App.tsx` (NAEHTE.md). Abstände wie Antons Plus-Knopf, also auf dem Handy über der unteren Leiste; die Mitte rechnet ein offenes Panel heraus. Tests: `tests/erweiterungen.test.ts`, `tests/spiel.test.ts`, `src/erweiterungen.test.tsx`, Browser `e2e-td/spiel-hud.spec.ts` (TESTPLAN F3). axe am HUD und in allen drei Reitern hell und dunkel ohne Fund.
+
+**Naht:** `apps/reference/src/App.tsx`, eine Zeile in der bestehenden Stelle der Hosts (NAEHTE.md, Komposition). Wunsch an Anton: ein Slot im Rahmen für eine schwebende Anzeige unten mittig, etwa `AppFrameProps.floating`, mit Rücksicht auf die untere Leiste auf dem Handy.

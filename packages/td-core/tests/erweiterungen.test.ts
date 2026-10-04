@@ -1,7 +1,22 @@
 // Die Erweiterungen (DEFINITION Teil 8). Getestet werden die Listen, denn
 // genau dort laufen Dinge auseinander.
 import { describe, expect, it } from "vitest"
-import { ERWEITERUNGEN, erweiterungenAus, modulSchalten } from "../src/erweiterungen"
+import { ERWEITERUNGEN, SPIEL_HUD, erweiterungenAus, modulSchalten, widgetAktiv, widgetsAus, widgetsImSpace } from "../src/erweiterungen"
+
+describe("Widgets (Teil 8, 04.10.2026)", () => {
+  it("das HUD ist das erste Widget im Verzeichnis", () => {
+    const widgets = widgetsAus()
+    expect(widgets.map((w) => w.id)).toEqual([SPIEL_HUD])
+    expect(widgets[0]).toMatchObject({ art: "widget", name: "HUD", reife: "beta", bekannt: true })
+  })
+
+  it("die Wahl liegt in Group.data.widgets; Unbekanntes bleibt stehen", () => {
+    expect(widgetAktiv({ widgets: ["fremd", SPIEL_HUD] }, SPIEL_HUD)).toBe(true)
+    expect(widgetAktiv({ komponenten: [SPIEL_HUD] }, SPIEL_HUD)).toBe(false)
+    expect(widgetAktiv(undefined, SPIEL_HUD)).toBe(false)
+    expect(widgetsImSpace({ widgets: ["fremd", 3, SPIEL_HUD] })).toEqual(["fremd", SPIEL_HUD])
+  })
+})
 
 describe("Erweiterungen aus Antons Register und unserem Verzeichnis", () => {
   it("Regel 1: das Register sagt, welche es gibt, in seiner Reihenfolge", () => {

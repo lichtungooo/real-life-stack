@@ -45,6 +45,7 @@ import { KI_ABSCHNITT } from "./views/ki-abschnitt"
 import { MeinProfil, persoenlicherSpace } from "./views/mein-profil"
 import { ProjektEntwurfHost } from "./views/projekt-entwurf-host"
 import { MeinBlindDateKnopf } from "./views/mein-blind-date"
+import { SpielHudHost } from "./views/spiel-hud-host"
 import { connectorWahl, wahlMerken } from "./connector-wahl"
 // Der Kreis bekommt seinen Raum von der App (Spec kreis, "Der Raum-Adapter").
 // LiveKit unter kreis.wir.ooo traegt Bild und Ton; `?kreis=lokal` waehlt den
@@ -436,6 +437,8 @@ function Home({ activeConnectorId, onConnectorChange }: { activeConnectorId: str
             Mitglieder springen in die Konferenz ihrer Gruppe, Neue landen in
             der Beitritts-Konferenz, bis die Runde sie aufnimmt. */}
         <KonferenzBeitrittHost />
+        {/* Das HUD des Real Life Game, ein Widget je Space (DEFINITION 14.8). */}
+        <SpielHudHost />
         <ProfilePanelHost
           userId={profileUserId}
           currentUser={currentUser}

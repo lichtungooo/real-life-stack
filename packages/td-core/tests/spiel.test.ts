@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest"
 import {
   LEBENS_ATTRIBUTE, SPIELPAKET_MACHER, beispielBestaetigungAus, bereichsKette, bereichsXp, bezeugt, darfBeispielBestaetigen,
-  darfBestaetigen, darfMelden, groesseAus, koerperKlasse, paketPruefen, questAus, rechenweg, spielstand, stufeAus, stufeVon,
+  darfBestaetigen, darfMelden, groesseAus, koerperKlasse, paketPruefen, questAus, questLog, rechenweg, spielstand, stufeAus, stufeVon,
   teilnahmeAus, teilnahmeAusRecord, wertung, wertungFuer, xpFuerStufe, type Bestaetigung, type Spielpaket,
 } from "../src/spiel"
 import { taetigkeitAus } from "../src/taetigkeiten"
@@ -170,6 +170,22 @@ describe("Teilnahme als Record attends (14.7)", () => {
     expect(s.wartend).toBe(0)
     expect(s.quests[0].stand).toBe("beobachtet")
     expect(s.leben.gesamt.xp).toBe(0)
+  })
+})
+
+describe("Quest-Log (14.8)", () => {
+  it("offen und abgeschlossen aus dem Spielstand, Erfolge vorerst leer", () => {
+    const quests = ["q1", "q2", "q3"].map((id) => questAus(id, { title: id, taetigkeit: "qigong@1", stunden: 1 })!)
+    const teilnahmen = [
+      teilnahmeAus("t1", { quest: "q1", person: "mira", stand: "beobachtet" })!,
+      teilnahmeAus("t2", { quest: "q2", person: "mira", stand: "gemeldet", rolle: "mit-anderen" })!,
+      teilnahmeAus("t3", { quest: "q3", person: "mira", stand: "gemeldet", rolle: "allein" })!,
+    ]
+    const s = spielstand({ person: "mira", quests, teilnahmen, bestaetigungen: [{ subjectId: "t3", issuerId: "jan", trustLevel: "signed-attested" }] })
+    const log = questLog(s)
+    expect(log.offen.map((e) => e.quest.id)).toEqual(["q1", "q2"])
+    expect(log.abgeschlossen.map((e) => e.quest.id)).toEqual(["q3"])
+    expect(log.erfolge).toEqual([])
   })
 })
 

@@ -390,6 +390,29 @@ export function bezeugt(b: Bestaetigung, t: Teilnahme): boolean {
 
 export type Hinweis = "taetigkeit-fehlt" | "rolle-fehlt"
 
+/** Ein Erfolg im Quest-Log; Badges und Items füllen ihn später (14.8, Regel 7). */
+export interface Erfolg {
+  id: string
+  titel: string
+}
+
+export interface QuestLog {
+  /** Beobachtet, angenommen oder gemeldet. */
+  offen: QuestEintrag[]
+  /** Bestätigt. */
+  abgeschlossen: QuestEintrag[]
+  erfolge: Erfolg[]
+}
+
+/** Das Quest-Log eines Menschen aus seinem Spielstand (14.8). */
+export function questLog(s: Spielstand): QuestLog {
+  return {
+    offen: s.quests.filter((e) => e.stand !== "bestaetigt"),
+    abgeschlossen: s.quests.filter((e) => e.stand === "bestaetigt"),
+    erfolge: [],
+  }
+}
+
 export interface QuestEintrag {
   quest: Quest
   teilnahme: Teilnahme

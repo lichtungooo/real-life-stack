@@ -96,6 +96,17 @@ describe("Der Abschnitt Erweiterungen", () => {
     expect(patchData).toHaveBeenCalledWith({ komponenten: ["fremd", "projekt-profil"] })
   })
 
+  it("Widgets: das HUD steht unter Beta und landet in Group.data.widgets", async () => {
+    const { patchData } = await zeigen({ id: "g1", name: "Garten", data: { modules: ["feed"], widgets: ["fremd"] } } as unknown as Group)
+    await klick("Alle Erweiterungen ansehen")
+    await klick("Widgets")
+    const beta = [...document.body.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((b) => b.textContent?.startsWith("Beta"))!
+    await act(async () => { beta.click() })
+    expect(document.body.textContent).toContain("HUD")
+    await klick("HUD in den Space nehmen")
+    expect(patchData).toHaveBeenCalledWith({ widgets: ["fremd", "spiel-hud"] })
+  })
+
   it("Themes sind angekuendigt, nicht vorgetaeuscht", async () => {
     await zeigen({ id: "g1", name: "Garten", data: {} } as unknown as Group)
     await klick("Alle Erweiterungen ansehen")

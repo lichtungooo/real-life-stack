@@ -7,7 +7,7 @@
 //
 // Import this module once, before first render (main.tsx).
 
-import { lazy, Suspense, useEffect, useMemo, useState, type ComponentType } from "react"
+import { lazy, Suspense, useMemo, type ComponentType } from "react"
 import { useSearchParams } from "react-router-dom"
 import { Flag } from "lucide-react"
 import {
@@ -18,10 +18,10 @@ import {
   hasRelationRecordWriter,
   TOOLKIT_TYPE_LAYER,
   type ConfirmationView,
-  type Observable,
   type RelationRecord,
   type TypeManifestLayer,
 } from "@real-life-stack/data-interface"
+import { useAktuell, vorhanden } from "./views/use-aktuell"
 import {
   registerTypePresentation,
   resolveTypePresentation,
@@ -298,23 +298,6 @@ registerTypePresentation("trustdonation-person-komponenten", {
 // ── Die Quest (DEFINITION 14.7) ────────────────────────────────────────────
 
 const QuestSeite = lazy(() => import("@trustdonation/ui/quest"))
-const KEINE: never[] = []
-
-/** Der jeweils aktuelle Wert eines Observable; leer, solange es keines gibt. */
-function useAktuell<T>(quelle: Observable<T[]> | null): T[] {
-  const [wert, setWert] = useState<T[]>(() => quelle?.current ?? KEINE)
-  useEffect(() => {
-    if (!quelle) {
-      setWert(KEINE)
-      return
-    }
-    setWert(quelle.current)
-    return quelle.subscribe(setWert)
-  }, [quelle])
-  return wert
-}
-
-const vorhanden = <T,>(x: T | null): x is T => x !== null
 
 function QuestDetail({ item }: ItemSlotProps) {
   const connector = useConnector()

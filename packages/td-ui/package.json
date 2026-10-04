@@ -78,6 +78,11 @@
       "types": "./dist/src/quest.d.ts",
       "development": "./src/quest.tsx",
       "import": "./dist/src/quest.js"
+    },
+    "./spiel-hud": {
+      "types": "./dist/src/spiel-hud.d.ts",
+      "development": "./src/spiel-hud.tsx",
+      "import": "./dist/src/spiel-hud.js"
     }
   },
   "files": [

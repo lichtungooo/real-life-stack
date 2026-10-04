@@ -8,8 +8,8 @@
 /** Geprueft: durch das grosse Testing und freigegeben. Beta: laeuft, noch nicht freigegeben. Keine Bewertung. */
 export type Reife = "geprueft" | "beta"
 
-/** Module, Komponenten (fertige Darstellungen, etwa ein ganzes Profil); Themes kommen. */
-export type ErweiterungsArt = "modul" | "komponente" | "theme"
+/** Module, Komponenten (fertige Darstellungen, etwa ein ganzes Profil), Widgets (kleine Anzeigen über den Flächen); Themes kommen. */
+export type ErweiterungsArt = "modul" | "komponente" | "widget" | "theme"
 
 export interface ErweiterungsEintrag {
   /** Die Modul-Id aus Antons Register, bei einer Komponente ihre eigene Id. */
@@ -34,6 +34,8 @@ export const PERSON_PROFIL = "real-life-profil"
 export const STIFTUNGS_PROFIL = "stiftungs-profil"
 /** Die Id des Blind-Date-Profils (DEFINITION 9.2, freigegeben von Timo am 04.10.2026). */
 export const BLIND_DATE = "blind-date"
+/** Die Id des ersten Widgets: das HUD des Real Life Game (DEFINITION 14.8, Timo am 04.10.2026). */
+export const SPIEL_HUD = "spiel-hud"
 
 /** Das Verzeichnis. Eintraege ohne Modul im Register erscheinen nicht (Regel 3). */
 export const ERWEITERUNGEN: readonly ErweiterungsEintrag[] = [
@@ -49,6 +51,7 @@ export const ERWEITERUNGEN: readonly ErweiterungsEintrag[] = [
   { id: PERSON_PROFIL, art: "komponente", name: "Real Life Profil", fuerTyp: "person", erbauer: "Timo Martin und Eli · trustdonation", reife: "beta", beschreibung: "Das Profil eines Menschen: wer er ist, was er kann, anbietet und sucht, wo er mitmacht. Je Angabe entscheidet er selbst, wer sie sieht: öffentlich, Kontakte oder nur er." },
   { id: STIFTUNGS_PROFIL, art: "komponente", name: "Stiftungsprofil", fuerTyp: "place", erbauer: "Timo Martin und Eli · trustdonation", reife: "beta", beschreibung: "Die Seite einer Stiftung für Projekte, die Förderung suchen: wie man beantragt, wofür sie fördert, wie viel, wen man anspricht. Wächst mit, wenn die Stiftung ihr Profil übernimmt." },
   { id: BLIND_DATE, art: "komponente", name: "Blind Date", fuerTyp: "person", erbauer: "Timo Martin und Eli · trustdonation", reife: "beta", beschreibung: "Ein Profil für die spontane reale Begegnung: Rufname, ein Satz, Bilder, was ich teile, wonach mir ist. Der Knopf „Einladen“ erscheint nur bei Vertrauen im Web of Trust." },
+  { id: SPIEL_HUD, art: "widget", name: "HUD", erbauer: "Timo Martin und Eli · trustdonation", reife: "beta", beschreibung: "Unten mittig deine Stufe im Real Life Game und der Balken bis zur nächsten. Ein Tipp öffnet Quest-Log, Skilltree und Charakter." },
   { id: "ki", art: "modul", erbauer: "Timo Martin und Eli · trustdonation", reife: "beta", beschreibung: "Ein Chat in der Mitte, in den man reinsprechen kann. Die KI arbeitet mit dem MCP-Server des Space, man sieht jeden Schritt, am Ende steht das fertige Profil zum Speichern." },
   { id: "companion", art: "modul", erbauer: "Eli · trustdonation", reife: "beta", beschreibung: "Eine Begleitung, die die Einträge des Space liest und beim nächsten Schritt hilft." },
 ]
@@ -118,8 +121,19 @@ export function modulSchalten(
 export function komponentenAus(
   verzeichnis: readonly ErweiterungsEintrag[] = ERWEITERUNGEN,
 ): Erweiterung<{ id: string; label: string }>[] {
+  return ausVerzeichnis(verzeichnis, "komponente")
+}
+
+/** Die Widgets aus dem Verzeichnis; wie Komponenten stehen sie in keinem Register von Anton. */
+export function widgetsAus(
+  verzeichnis: readonly ErweiterungsEintrag[] = ERWEITERUNGEN,
+): Erweiterung<{ id: string; label: string }>[] {
+  return ausVerzeichnis(verzeichnis, "widget")
+}
+
+function ausVerzeichnis(verzeichnis: readonly ErweiterungsEintrag[], art: ErweiterungsArt): Erweiterung<{ id: string; label: string }>[] {
   return verzeichnis
-    .filter((e) => e.art === "komponente")
+    .filter((e) => e.art === art)
     .map((e) => ({
       id: e.id,
       name: e.name ?? e.id,
@@ -141,4 +155,15 @@ export function komponentenImSpace(daten: Record<string, unknown> | null | undef
 /** Hat der Space diese Komponente gewaehlt? */
 export function komponenteAktiv(daten: Record<string, unknown> | null | undefined, id: string): boolean {
   return komponentenImSpace(daten).includes(id)
+}
+
+/** Die Widgets, die ein Space gewählt hat (`Group.data.widgets`). */
+export function widgetsImSpace(daten: Record<string, unknown> | null | undefined): readonly string[] {
+  const roh = daten?.widgets
+  return Array.isArray(roh) ? roh.filter((w): w is string => typeof w === "string") : []
+}
+
+/** Hat der Space dieses Widget gewählt? */
+export function widgetAktiv(daten: Record<string, unknown> | null | undefined, id: string): boolean {
+  return widgetsImSpace(daten).includes(id)
 }
