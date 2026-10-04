@@ -350,12 +350,21 @@ function MapViewInner({
   const revealOffset = useRef<[number, number] | null>(null)
   const panelEdges = usePanelEdges()
 
+  // NAHT trustdonation (A-Kartenwechsel): right after a space switch the items
+  // prop still holds the old space's array; it must not seed the new inventory.
+  const lastItems = useRef(items)
+  const staleItems = useRef<readonly Item[] | null>(null)
+
   useEffect(() => {
     const keyChanged = accumulatedKey.current !== inventoryKey
     if (keyChanged) {
       bounds.current = null
+      staleItems.current = lastItems.current
     }
-    const next = reconcileMapInventoryForKey(accumulatedKey.current, inventoryKey, accumulated.current, items, itemsLoading, bounds.current, viewportMode)
+    lastItems.current = items
+    if (items !== staleItems.current) staleItems.current = null
+    const current = staleItems.current ? [] : items
+    const next = reconcileMapInventoryForKey(accumulatedKey.current, inventoryKey, accumulated.current, current, itemsLoading, bounds.current, viewportMode)
     accumulatedKey.current = inventoryKey
     const changed = keyChanged || next.size !== accumulated.current.size || [...next].some(([id, item]) => accumulated.current.get(id) !== item)
     accumulated.current = next

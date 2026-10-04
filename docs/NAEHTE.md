@@ -142,6 +142,17 @@ Stellen, an denen ein Haken fehlt und wir ihn uns wünschen.
 | **Wunsch an Anton** | Eine Vorgabe je Art, ob sie gebündelt wird, und Auffächern gleicher Punkte als Fähigkeit des Adapters. Anwendungsfall: Auf einer Karte mit vielen Stiftungen und wenigen Projekten sollen die Projekte immer sichtbar sein; Stiftungen am selben Sitz sollen nebeneinander liegen statt übereinander |
 | **Zwischenschritt** | Die Berechnung des Fächers in eine eigene, reine Funktion ziehen (`map/markers/fan.ts`), dann bleiben im Adapter rund 40 Zeilen |
 
+### A-Kartenwechsel. Beim Wechsel des Space räumt die Karte die alten Marker ab (04.10.2026)
+
+| | |
+|---|---|
+| **Dateien** | `packages/toolkit/src/components/map/map-view.tsx` (+10/-1, markiert `NAHT trustdonation (A-Kartenwechsel)`), Test in `packages/toolkit/tests/map-view.effects.test.ts` (+17/-0, ein neuer Fall, Antons Fälle unverändert) |
+| **Was wir tun** | Beim Wechsel des `inventoryKey` merkt sich die Karte das Feld `items`, das sie unter dem alten Space bekam. Solange genau dieses Feld noch ankommt, beginnt der neue Bestand leer; sobald die Einträge des neuen Space da sind, gilt nur noch ihr Bestand |
+| **Warum kein Haken** | Ein Fehler in `MapView`: `useItems` liefert beim Wechsel einen Durchlauf lang noch die Einträge des alten Space, der neue Schlüssel nimmt sie als Startbestand, und weil `bounds` beim Wechsel leer ist, entfernt der Kartenausschnitt sie nie. Gemessen am 04.10.2026: trustdonation (156) → Blind Date ergab 159 Marker statt 3; dasselbe bei jedem Wechsel, etwa zu Lichtung. Timo: *"Wenn ich im Blind-Date-Netzwerk drin bin, zeigt er mir die ganzen Stiftungen an."* |
+| **Risiko bei Update** | gering: ein Effekt, zwei Refs. Bei Kollision Antons Fassung nehmen und den Test laufen lassen; scheitert er, die zwei Refs wieder setzen |
+| **Wunsch an Anton** | Als Fehlerbehebung beitragen (Skill `td-beitragen`). Anwendungsfall: Wer im Space-Umschalter von einem Space mit vielen Orten in einen mit wenigen wechselt, sieht weiter alle Orte des alten. Sauberer wäre, wenn `useItems` beim Wechsel der Gruppe sofort leer oder ladend meldet |
+| **Zwischenschritt** | keiner nötig |
+
 ### A-PanelKopf. Die Knöpfe des Panels stehen in einer festen Kopfzeile (01.10.2026)
 
 | | |

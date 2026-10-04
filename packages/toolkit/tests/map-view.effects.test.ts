@@ -261,4 +261,21 @@ describe("MapView effect parity — mounted module with fake-adapter probes", ()
     expect(adapter.resize).toHaveBeenCalledTimes(resizesBeforeShow + 1)
     await act(async () => { mounted.root.unmount() })
   })
+
+  // NAHT trustdonation (A-Kartenwechsel): im echten Wechsel kommt der neue
+  // Space-Schlüssel einen Durchlauf vor den neuen Einträgen.
+  it("a space switch drops the old space's items, even while they are still the items prop", async () => {
+    const live = new Set<ProbeAdapter>(); const createAdapter = () => new ProbeAdapter(live)
+    const altA = point("alt-a"); const altB = point("alt-b", [13.5, 52.5]); const neu = point("neu", [13.6, 52.5])
+    const altItems = [altA, altB]
+    const mounted = await mountMap(createAdapter, { items: altItems, onViewportBoundsChange: vi.fn() })
+    const adapter = [...live][0]!
+    expect(adapter.markerSets.at(-1)?.map(({ id }) => id)).toEqual([altA.id, altB.id])
+
+    await mounted.render({ inventoryKey: "space-b", items: altItems, itemsLoading: true })
+    expect(adapter.markerSets.at(-1)).toEqual([])
+    await mounted.render({ inventoryKey: "space-b", items: [neu], itemsLoading: false })
+    expect(adapter.markerSets.at(-1)?.map(({ id }) => id)).toEqual([neu.id])
+    await act(async () => { mounted.root.unmount() })
+  })
 })
