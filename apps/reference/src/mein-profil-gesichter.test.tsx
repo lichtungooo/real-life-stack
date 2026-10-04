@@ -13,6 +13,7 @@ import { MeinProfil } from "./views/mein-profil"
 // Vorab geladen: Das Panel lädt sie nach, im Test dauert das erste Laden lange.
 import "@trustdonation/ui/person-profil"
 import "@trustdonation/ui/blind-date"
+import "./views/mein-profil-ansicht"
 
 ;(globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
