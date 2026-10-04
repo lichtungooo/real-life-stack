@@ -55,3 +55,4 @@ steht in der Spalte Lehre (von Claude nachgetragen).
 | 2026-10-04-094322-7064 | 1 | 963d4787 | 8 | 3 | 0 | 942 s | [kimi-2026-10-04-094322-7064-runde1.md](kimi-2026-10-04-094322-7064-runde1.md) | Zwei Schreibwege auf `data` hätte ich ausgeliefert: Kopf und Bild kurz hintereinander, eine Änderung war weg. |
 | 2026-10-04-100210-0000 | 1 | proto-87 | 4 | 2 | 0 | 297 s | [kimi-2026-10-04-100210-0000-runde1.md](kimi-2026-10-04-100210-0000-runde1.md) | Meine Korrektur schloss nur das schnelle Fenster; bei langsamem Netz und offenem Abschnitt blieb der Fehler. Speichern gehört in eine Reihe. |
 | 2026-10-04-100958-9884 | 2 | proto-87 | 4 | 1 | 0 | 266 s | [kimi-2026-10-04-100958-9884-runde2.md](kimi-2026-10-04-100958-9884-runde2.md) | Entfernen nach Wert braucht eindeutige Werte: keine doppelten Bilder. |
+| 2026-10-04-103941 | – | d003dea0 | – | – | – | – | ohne Kimi ausgeliefert | Timo: ausliefern, Kimi prüft nach (HUD, Schritt 3 und 4) |
