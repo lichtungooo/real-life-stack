@@ -207,49 +207,36 @@ registerTypePresentation("trustdonation-projekt-profil", {
   extensions: [{ id: "project", detail: ProjektOderMeta }],
 })
 
-// Das Real Life Profil (DEFINITION 9.1): ein Mensch im Space, wie er für
-// Kontakte freigegeben ist. Eigene Schicht wie beim Project Profile; ohne
-// gewählte Komponente bleibt Antons Darstellung. Keine Naht.
+// Profil-Komponenten für Typ `person`: Real Life Profil (DEFINITION 9.1)
+// und Blind Date (DEFINITION 9.2). Beide erscheinen in einer gemeinsamen
+// Erweiterungsschicht (Spec 06 lässt zwei Fragmente denselben Skalar nicht
+// setzen). Reihenfolge: Blind Date vor Real Life Profil vor Antons
+// Darstellung — die zuerst passende Komponente gewinnt.
 const PERSON_META: ComponentType<ItemSlotProps> = resolveTypePresentation("person").detail
 const PersonProfilSeite = lazy(() => import("@trustdonation/ui/person-profil"))
-
-function PersonOderMeta({ item }: ItemSlotProps) {
-  const space = useCurrentGroup()
-  const daten = (item.data ?? {}) as Record<string, unknown>
-  if (!komponenteAktiv(space?.data as Record<string, unknown> | undefined, PERSON_PROFIL) || !traegtPersonProfil(daten)) {
-    return PERSON_META ? <PERSON_META item={item} /> : null
-  }
-  return (
-    <Suspense fallback={<div className="h-40 w-full animate-pulse rounded-2xl bg-muted" />}>
-      <PersonProfilSeite key={item.id} daten={daten} />
-    </Suspense>
-  )
-}
-
-registerTypePresentation("trustdonation-real-life-profil", {
-  extensions: [{ id: "person", detail: PersonOderMeta }],
-})
-
-// Blind Date (DEFINITION 9.2, freigegeben von Timo am 04.10.2026): zeigt
-// einen Menschen für die spontane reale Begegnung, getragen vom Web of
-// Trust. Eigene Schicht wie bei den anderen Profil-Komponenten; ohne
-// gewählte Komponente oder ohne Rufnamen bleibt das Real Life Profil oder
-// Antons Darstellung.
 const BlindDateSeite = lazy(() => import("@trustdonation/ui/blind-date"))
 
-function BlindDateOderPerson({ item }: ItemSlotProps) {
+function PersonKomponenteOderMeta({ item }: ItemSlotProps) {
   const space = useCurrentGroup()
+  const spaceDaten = space?.data as Record<string, unknown> | undefined
   const daten = (item.data ?? {}) as Record<string, unknown>
-  if (!komponenteAktiv(space?.data as Record<string, unknown> | undefined, BLIND_DATE) || !traegtBlindDateProfil(daten)) {
-    return <PersonOderMeta item={item} />
+  if (komponenteAktiv(spaceDaten, BLIND_DATE) && traegtBlindDateProfil(daten)) {
+    return (
+      <Suspense fallback={<div className="h-40 w-full animate-pulse rounded-2xl bg-muted" />}>
+        <BlindDateSeite key={item.id} daten={daten} />
+      </Suspense>
+    )
   }
-  return (
-    <Suspense fallback={<div className="h-40 w-full animate-pulse rounded-2xl bg-muted" />}>
-      <BlindDateSeite key={item.id} daten={daten} />
-    </Suspense>
-  )
+  if (komponenteAktiv(spaceDaten, PERSON_PROFIL) && traegtPersonProfil(daten)) {
+    return (
+      <Suspense fallback={<div className="h-40 w-full animate-pulse rounded-2xl bg-muted" />}>
+        <PersonProfilSeite key={item.id} daten={daten} />
+      </Suspense>
+    )
+  }
+  return PERSON_META ? <PERSON_META item={item} /> : null
 }
 
-registerTypePresentation("trustdonation-blind-date", {
-  extensions: [{ id: "person", detail: BlindDateOderPerson }],
+registerTypePresentation("trustdonation-person-komponenten", {
+  extensions: [{ id: "person", detail: PersonKomponenteOderMeta }],
 })
