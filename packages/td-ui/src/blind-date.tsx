@@ -148,10 +148,12 @@ export interface BlindDateProps {
   bearbeitung?: ProfilBearbeitung
   /** Beim Öffnen gleich bearbeiten, etwa nach dem Anlegen. */
   bearbeitenBeimOeffnen?: boolean
+  /** Die Reiter der Gesichter, oben links (DEFINITION 9.3). */
+  reiter?: ReactNode
 }
 
 /** Die ganze Ansicht als Dialog über den Bildschirm. */
-export function BlindDateVoll({ daten, offen, onOffen, fuer = "kontakte", kennung, betrachterDid, vertraute, tiefe, onEinladen, bearbeitung, bearbeitenBeimOeffnen }: BlindDateProps & { offen: boolean; onOffen: (an: boolean) => void }) {
+export function BlindDateVoll({ daten, offen, onOffen, fuer = "kontakte", kennung, betrachterDid, vertraute, tiefe, onEinladen, bearbeitung, bearbeitenBeimOeffnen, reiter }: BlindDateProps & { offen: boolean; onOffen: (an: boolean) => void }) {
   const b = useProfilBearbeiten(BLIND_DATE_FELDER, bearbeitung)
   const roh = (b.vorschau ?? daten) as Roh
   const eigen = Boolean(bearbeitung)
@@ -175,6 +177,7 @@ export function BlindDateVoll({ daten, offen, onOffen, fuer = "kontakte", kennun
         <BearbeitenRahmen wert={b.kontext}>
           <header className="relative overflow-hidden bg-gradient-to-br from-rose-900 via-rose-700 to-amber-500 pb-16 pt-14 text-white">
             <div className="pointer-events-none absolute -right-16 -top-16 h-72 w-72 rounded-full bg-white/10" />
+            {reiter && <div className="absolute left-4 top-4 z-10">{reiter}</div>}
             <div className="absolute right-4 top-4 z-10 flex items-center gap-2">
               <BearbeitenKnopf an={b.an} onAn={b.setAn} />
               <button type="button" onClick={() => onOffen(false)} aria-label="Schließen"

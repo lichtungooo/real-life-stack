@@ -233,6 +233,12 @@ export {
   type BlindDateProfil,
 } from "./blind-date-profil.js"
 export {
+  profilGesichter,
+  gesichterFuer,
+  feldUeberschneidungen,
+  type ProfilGesicht,
+} from "./profil-gesichter.js"
+export {
   SPIELPAKET_MACHER,
   LEBENS_ATTRIBUTE,
   REGEL_V1,

@@ -122,6 +122,24 @@ function Kopierbar({ name, wert, icon: Icon }: { name: string; wert: string; ico
   )
 }
 
+/**
+ * Die Reiter der Gesichter eines Profils (DEFINITION 9.3): Real Life Profil,
+ * Blind Date, später jedes Spiel. Steht oben links in der ganzen Ansicht.
+ */
+export function ProfilReiter({ gesichter, aktiv, onWahl }: { gesichter: ReadonlyArray<{ id: string; name: string }>; aktiv: string; onWahl: (id: string) => void }) {
+  if (gesichter.length < 2) return null
+  return (
+    <div role="tablist" aria-label="Deine Profile" className="flex max-w-[60vw] gap-1 overflow-x-auto rounded-full bg-black/25 p-1 text-sm backdrop-blur">
+      {gesichter.map((g) => (
+        <button key={g.id} type="button" role="tab" aria-selected={g.id === aktiv} onClick={() => onWahl(g.id)}
+          className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 font-medium ${g.id === aktiv ? "bg-white text-foreground" : "text-white/90 hover:text-white"}`}>
+          {g.name}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 export interface PersonProfilVollProps {
   daten: Roh
   offen: boolean
@@ -137,9 +155,11 @@ export interface PersonProfilVollProps {
   hinweis?: ReactNode
   /** Ein fremdes Profil: für wen es rechnet (im Space: Kontakte). */
   fuer?: PersonAnsicht
+  /** Die Reiter der Gesichter, oben links (DEFINITION 9.3). */
+  reiter?: ReactNode
 }
 
-export function PersonProfilVoll({ daten, offen, onOffen, bearbeitung, onSichtbarkeit, did, profilLink, hinweis, fuer = "kontakte" }: PersonProfilVollProps) {
+export function PersonProfilVoll({ daten, offen, onOffen, bearbeitung, onSichtbarkeit, did, profilLink, hinweis, fuer = "kontakte", reiter }: PersonProfilVollProps) {
   const b = useProfilBearbeiten(PERSON_PROFIL_FELDER, bearbeitung)
   const [ansicht, setAnsicht] = useState<"ich" | "andere">("ich")
   const roh = (b.vorschau ?? daten) as Roh
@@ -158,6 +178,7 @@ export function PersonProfilVoll({ daten, offen, onOffen, bearbeitung, onSichtba
         <BearbeitenRahmen wert={fuerAndere ? null : b.kontext}>
           <header className="relative overflow-hidden bg-gradient-to-br from-emerald-800 via-emerald-700 to-teal-600 pb-16 pt-14 text-white">
             <div className="pointer-events-none absolute -right-16 -top-16 h-72 w-72 rounded-full bg-white/10" />
+            {reiter && <div className="absolute left-4 top-4 z-10">{reiter}</div>}
             <div className="absolute right-4 top-4 z-10 flex flex-wrap items-center justify-end gap-2">
               {eigen && (
                 <div role="radiogroup" aria-label="Ansicht" className="flex rounded-full bg-black/25 p-1 text-sm backdrop-blur">
