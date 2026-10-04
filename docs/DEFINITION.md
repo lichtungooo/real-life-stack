@@ -870,6 +870,33 @@ Timo am 04.10.2026: Formular bauen, damit er im echten Netzwerk Blind Date sein 
 
 ---
 
+### 9.3 Ein Mensch, ein Profil, viele Gesichter (freigegeben von Timo am 04.10.2026)
+
+**Frage, die dieser Abschnitt beantwortet:** Was folgt daraus, dass ein Mensch in vielen Netzwerken und Spielen ist und jedes eine eigene Profil-Komponente zeigt?
+
+Timo am 04.10.2026: *"Je nachdem, was für ein Netzwerk man drin ist, werden die Profile angezeigt und können da auch bearbeitet werden. Vielleicht kann man sie mit so einem Reiter weiter switchen. Wenn man in ganz vielen Games drin ist, hat man ganz viele unterschiedliche Profile. Und das muss dann schon zu der Person gespeichert werden. Und dann entscheidet man, was man nach außen hin weitergibt, je nach Netzwerk."*
+
+**Was Antons Spec dazu sagt** ([Spec 12](spec/12-profile.md)): Eine Person hat **ein** Profil, das `person`-Item mit der DID als `id`, im persönlichen Space (Regel 1, 12). In jeden Space, für den sie es freigibt, geht ein signierter Spiegel; Spiegel sind nur lesbar, Bearbeiten öffnet immer das Home (Regel 10). Freigabe gilt je Space für das ganze Profil (Regel 4, 6, 14). Verschiedene Profile je Space („Personas“) sind ausdrücklich ein Nicht-Ziel, verschoben auf die RLTP-Umstellung. Und: Bis 09 gebaut ist, darf kein Code Profil-Spiegel erzeugen. Anton baut den Spiegel gerade (reine Hälfte in `wot-connector/src/mirror`, `MirrorCapable` in data-interface, Verdrahtung folgt).
+
+**Unsere Antwort, im Rahmen der Spec:** Die vielen Profile sind **Gesichter des einen Profils**.
+
+1. **Eine Quelle.** Alle Angaben eines Menschen stehen in seinem einen `person`-Item im persönlichen Space. Jede Profil-Komponente (Real Life Profil, Blind Date, später Macher und jedes Spiel) liest nur ihre eigene Feldliste aus diesem Item (Muster 4, Feld-Präsenz). Ihre Feld-Ids überschneiden sich nie; ein Test hält das fest.
+2. **Reiter.** Oben rechts öffnet „Profil“ alle Gesichter als Reiter: das Real Life Profil immer, dazu jedes Gesicht, dessen Komponente in einem meiner Spaces gewählt ist. Bearbeiten geht in jedem Reiter und schreibt das eine Item.
+3. **Im Netzwerk** zeigt die Komponente das Gesicht aus dem Spiegel; „Bearbeiten“ führt zum Reiter im eigenen Profil (Spec 12, Regel 10).
+4. **Was nach außen geht.** Je Netzwerk entscheidet der Mensch, ob sein Profil dort erscheint (Antons Freigabe: annehmen, teilen, zurücknehmen). Je Angabe entscheidet er über die Stufen aus 9.1. **Je Netzwerk andere Angaben** sind Personas und damit Antons RLTP-Umstellung: **Wunsch an Anton** mit dem Anwendungsfall Blind Date (im Blind-Date-Netzwerk Bilder und „wonach mir ist“, im Macher-Netzwerk nur Werkstatt und Fähigkeiten).
+
+**Übergang, bis Antons Spiegel verdrahtet ist:**
+
+- Wir bauen **keinen eigenen Spiegel** (Spec 12, Status).
+- **Jetzt baubar:** die Reiter in „Profil“ (Punkt 2) und das Real Life Profil im Home wie heute. Blind Date bleibt bis dahin, wie 9.2.1 es festlegt, ein eigener Eintrag im Netzwerk (ein gewöhnliches Item ohne `data.did`, Regel 3); der Reiter „Blind Date“ in „Profil“ zeigt und bearbeitet diesen Eintrag.
+- **Sobald der Spiegel steht:** Die Blind-Date-Angaben wandern in das Home-Item (einmalig, mit Rückfrage), der Eintrag im Netzwerk wird entfernt, das Netzwerk zeigt den Spiegel. 9.2.1 („wo es liegt“) wird dann berichtigt.
+
+**Was es nicht trägt:** keine zweite Quelle für dieselbe Angabe, keinen eigenen Spiegel, keine Personas vor Antons RLTP, keine Angaben, die ein Netzwerk über einen Menschen schreibt (das sind Bestätigungen, Spec 05).
+
+**Freigegeben:** Timo, 2026-10-04
+
+---
+
 ## Teil 10: Matching
 
 **Frage:** Wie entsteht ein Vorschlag, und woran erkennt ein Mensch, ob er taugt?
