@@ -151,7 +151,7 @@ Jede Zeile ist eine Handlung mit einer Erwartung. Was abweicht, kommt in die Fun
 | **Quest annehmen**, Rolle wählen, **Als getan melden** | „Gemeldet. Der Gastgeber bestätigt.“ |
 | In der Beispielwelt **Beispiel-Bestätigung** | „Bestätigt. Die Erfahrung zählt.“; keine Teilnahme als eigene Karte im Feed. |
 
-### F3. Das HUD (DEFINITION 14.8)
+### F3. Das HUD (DEFINITION 14.8 und 14.9)
 
 *Prüft sich selbst (`e2e-td/spiel-hud.spec.ts`). Was bleibt: auf dem Handy ansehen, ob es gut liegt.*
 
@@ -160,6 +160,8 @@ Jede Zeile ist eine Handlung mit einer Erwartung. Was abweicht, kommt in die Fun
 | Space bearbeiten, **Erweiterungen**, „Alle Erweiterungen ansehen“, Reiter **Widgets**, Beta, **HUD** dazunehmen | Unten mittig schwebt „Stufe 1“ mit Balken; auf dem Handy über der unteren Leiste. |
 | Eine Quest „Hochbeet bauen“, 12 Stunden, 2 Tage, allein, abschließen | Das HUD zeigt Stufe 4. |
 | Das HUD antippen | Fenster „Stufe 4 im Leben“: Quest-Log mit der Quest, Skilltree (Holz Stufe 2), Charakter (Körper Stufe 3); Wischen wechselt die Reiter. |
+| Im Quest-Log nach unten zu **Erfolge** | „Erster Schritt“ erreicht und hervorgehoben; darunter die offenen, blasser, mit Weg („1 von 10“). |
+| Reiter **Charakter** | Bild und Name aus dem Profil, darunter das Abzeichen „Erster Schritt“, dann die Lebens-Attribute. |
 | Im Quest-Log die Quest antippen | Das Fenster schließt, die Quest öffnet sich. |
 
 ### G. Was einen Menschen stört

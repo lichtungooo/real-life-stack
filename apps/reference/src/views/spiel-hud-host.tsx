@@ -2,7 +2,8 @@
 //
 // Erscheint nur in einem Space, der das Widget unter Erweiterungen gewählt
 // hat (`Group.data.widgets`). Holt Quests, die eigenen Teilnahmen (Record
-// `attends`) und die Bestätigungen; der Spielstand kommt aus td-core.
+// `attends`) und die Bestätigungen; Spielstand und Erfolge (14.9) kommen aus
+// td-core, die eigenen Tätigkeiten und Erfolge des Space aus `Group.data`.
 
 import { lazy, Suspense, useMemo } from "react"
 import { hasConfirmations, hasConfirmationWriter, hasRelationRecords, type ConfirmationView, type RelationRecord } from "@real-life-stack/data-interface"
@@ -12,8 +13,10 @@ import {
   SPIEL_HUD,
   TEILNAHME_PRAEDIKAT,
   beispielBestaetigungAus,
+  erfolgeAusSpace,
   questAus,
   spielstand,
+  taetigkeitenAusSpace,
   teilnahmeAusRecord,
   widgetAktiv,
   type Bestaetigung,
@@ -30,6 +33,7 @@ export function SpielHudHost() {
 }
 
 function SpielHudDaten() {
+  const space = useCurrentGroup()
   const connector = useConnector()
   const fokus = useOptionalItemFocus()
   const { data: ich } = useOptionalCurrentUser()
@@ -42,6 +46,9 @@ function SpielHudDaten() {
   const records = useAktuell<RelationRecord>(recordQuelle)
   const bestaetigungen = useAktuell<ConfirmationView>(bestaetigungsQuelle)
   const ohneBestaetiger = !hasConfirmationWriter(connector)
+  const spaceDaten = space?.data as Record<string, unknown> | undefined
+  const eigeneTaetigkeiten = useMemo(() => taetigkeitenAusSpace(spaceDaten?.taetigkeiten).eigene, [spaceDaten?.taetigkeiten])
+  const eigeneErfolge = useMemo(() => erfolgeAusSpace(spaceDaten?.erfolge).eigene, [spaceDaten?.erfolge])
 
   const stand = useMemo(() => {
     const quests = (questItems ?? []).map((i) => questAus(i.id, i.data as Record<string, unknown>, i.createdBy ?? null)).filter(vorhanden)
@@ -51,9 +58,10 @@ function SpielHudDaten() {
       quests,
       teilnahmen: records.map(teilnahmeAusRecord).filter(vorhanden),
       bestaetigungen: alle,
+      eigene: eigeneTaetigkeiten,
       beispielwelt: ohneBestaetiger,
     })
-  }, [questItems, records, bestaetigungen, ich, ohneBestaetiger])
+  }, [questItems, records, bestaetigungen, ich, ohneBestaetiger, eigeneTaetigkeiten])
 
   return (
     <Suspense fallback={null}>
@@ -62,6 +70,8 @@ function SpielHudDaten() {
         paketName={SPIELPAKET_MACHER.name}
         bereiche={SPIELPAKET_MACHER.bereiche}
         angemeldet={Boolean(ich)}
+        person={ich ? { name: ich.displayName ?? null, bild: ich.avatarUrl ?? null } : null}
+        eigeneErfolge={eigeneErfolge}
         zurQuest={fokus ? (id) => fokus.focusItem(id) : undefined}
       />
     </Suspense>

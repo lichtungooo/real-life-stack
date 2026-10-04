@@ -1376,3 +1376,58 @@ Er sieht unten mittig, schwebend wie im Onlinespiel, seine Stufe und einen Balke
 **Gebaut am 04.10.2026:** in td-core `ErweiterungsArt` mit `widget`, `SPIEL_HUD`, `widgetsAus`, `widgetsImSpace`, `widgetAktiv`, `questLog`; in td-ui das Widget `@trustdonation/ui/spiel-hud` (`SpielHud`, `SpielFenster`) und der Reiter „Widgets“ in der Erweiterungs-Übersicht; in der App `views/spiel-hud-host.tsx`, `views/use-aktuell.ts` und die eine Zeile in `App.tsx` (NAEHTE.md). Abstände wie Antons Plus-Knopf, also auf dem Handy über der unteren Leiste; die Mitte rechnet ein offenes Panel heraus. Tests: `tests/erweiterungen.test.ts`, `tests/spiel.test.ts`, `src/erweiterungen.test.tsx`, Browser `e2e-td/spiel-hud.spec.ts` (TESTPLAN F3). axe am HUD und in allen drei Reitern hell und dunkel ohne Fund.
 
 **Naht:** `apps/reference/src/App.tsx`, eine Zeile in der bestehenden Stelle der Hosts (NAEHTE.md, Komposition). Wunsch an Anton: ein Slot im Rahmen für eine schwebende Anzeige unten mittig, etwa `AppFrameProps.floating`, mit Rücksicht auf die untere Leiste auf dem Handy.
+
+### 14.9 Erfolge und der Charakter (Schritt 5, Abschluss von Schritt 4)
+
+**Frage, die dieser Abschnitt beantwortet:** Was folgt daraus, dass ein Mensch im Spiel eine Schwelle erreicht?
+
+Er bekommt einen **Erfolg**: ein Abzeichen mit Namen, Symbol und einem Satz, was es braucht. Timo am 03.10.2026: *"Badges für Erfolge … im Avatar-Menü, jeder Erfolg zusätzlich im Quest-Log."* Wie die XP wird ein Erfolg nie gespeichert, sondern aus den bestätigten Quests gerechnet; er hält, solange die Bestätigungen halten. Der Reiter **Charakter** zeigt dazu oben Bild und Name aus dem Profil des Menschen, darunter seine Abzeichen.
+
+#### Eintrag: ein Erfolg
+
+| Feld | Schicht | Zweck |
+|---|---|---|
+| `id@version` | td-core | Schlüssel wie bei den Tätigkeiten (14.6), etwa `erste-quest@1` |
+| `name` | td-core | „Erster Schritt“ |
+| `beschreibung` | td-core | ein Satz, was es braucht |
+| `symbol` | td-core | Name eines Symbols aus Antons Symbol-Register; unbekannt fällt auf die Medaille zurück |
+| `bedingung` | td-core | eine Bedingung aus der Liste unten, als Daten, nie als Code |
+
+#### Die Bedingungen (eine Liste, `ERFOLGS_ARTEN`)
+
+| `art` | Felder | erreicht, wenn |
+|---|---|---|
+| `quests` | `anzahl` | so viele bestätigte Quests |
+| `taetigkeit` | `taetigkeit`, `anzahl` | so viele bestätigte Quests dieser Tätigkeit |
+| `rolle` | `rolle`, `anzahl` | so oft in dieser Rolle bestätigt (mit anderen, trägt) |
+| `lebens-stufe` | `stufe` | diese Stufe des Lebens |
+| `lebens-attribut` | `attribut`, `stufe` | diese Stufe eines Lebens-Attributs |
+| `bereich` | `bereich`, `stufe` | diese Stufe eines Bereichs im Spielpaket |
+
+#### Erste Fassung des Katalogs `ERFOLGE`
+
+| Schlüssel | Name | Bedingung |
+|---|---|---|
+| `erste-quest@1` | Erster Schritt | eine bestätigte Quest |
+| `zehn-quests@1` | Zehn Taten | zehn bestätigte Quests |
+| `gemeinsam@1` | Gemeinsam | fünf Quests mit anderen |
+| `gastgeber@1` | Gastgeber | eine Quest getragen |
+| `stufe-5@1` | Stufe 5 | Stufe 5 im Leben |
+| `stufe-10@1` | Stufe 10 | Stufe 10 im Leben |
+| `bogenschuetze@1` | Bogenschütze | zehn Quests Bogenschießen |
+
+#### Regeln
+
+1. **Eine Quelle:** `ERFOLGE` in td-core, dazu additiv die eigenen Erfolge eines Space in `Group.data.erfolge`, gelesen wie die eigenen Tätigkeiten. Ein vergebener Schlüssel bleibt beim Katalog; der Space ergänzt, er überschattet nie.
+2. **Gerechnet, nie gespeichert:** `erfolge(stand, katalog)` liest den Spielstand (14.6) und gibt je Erfolg zurück, ob er erreicht ist, und den Weg dahin („3 von 10“). `questLog` füllt damit den dritten Teil.
+3. **Unbekanntes bleibt sichtbar:** Eine unbekannte `art` oder ein unbekannter Bereich lässt den Erfolg im Katalog stehen, mit dem Satz „Bedingung unbekannt“, nie erreicht. Ein unbekanntes Symbol zeigt die Medaille.
+4. **Quest-Log, Reiter Erfolge:** oben die erreichten, darunter die offenen, blasser, mit ihrem Weg.
+5. **Charakter:** Bild und Name aus dem Profil (`User.avatarUrl`, `displayName`), ohne Bild die Anfangsbuchstaben; darunter die erreichten Abzeichen als Reihe, dann die Lebens-Attribute wie bisher.
+6. **Erfolge tragen nicht:** XP oder Bonus (die XP kommen allein aus der Wertung, 14.5), Seltenheit, Ranglisten, Vergleiche mit anderen, Fristen, Streaks. Sie zeigen sich nur dem Menschen selbst; im Real Life Profil erst, wenn er sie freigibt (eigener Schritt).
+7. **Später, eigene Schritte:** Items (Abschluss einer Quest-Reihe, Item-Generator), das Avatar-Menü in Antons Kopfzeile (Wunsch an Anton, keine Naht jetzt), ein Datum je Erfolg, sobald Bestätigungen ihr Datum mitbringen.
+
+**Naht:** keine. Alles liegt in td-core, im Widget `@trustdonation/ui/spiel-hud` und in unserer Datei `views/spiel-hud-host.tsx`.
+
+**Freigegeben:** Timo, 2026-10-04
+
+**Gebaut am 04.10.2026:** in td-core `erfolge.ts` (`ERFOLGE`, `ERFOLGS_ARTEN`, `erfolgeAusSpace`, `erfolge`, `erfolgeKatalogPruefen`), `questLog(stand, eigene)` füllt die Erfolge; im Widget `spiel-hud` die Liste der Erfolge im Quest-Log und Bild, Name und Abzeichen im Charakter; `views/spiel-hud-host.tsx` liest `Group.data.erfolge` und reicht dazu die eigenen Tätigkeiten des Space an den Spielstand (14.6, Regel 1). Tests: `tests/erfolge.test.ts`, `tests/spiel.test.ts`, Browser `e2e-td/spiel-hud.spec.ts` (TESTPLAN F3).

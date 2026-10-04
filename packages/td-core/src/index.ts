@@ -244,7 +244,6 @@ export {
   rechenweg,
   questLog,
   type QuestLog,
-  type Erfolg,
   bereichsXp,
   TEILNAHME_PRAEDIKAT,
   teilnahmeAusRecord,
@@ -290,3 +289,16 @@ export {
   type Niveau,
   type Rolle,
 } from "./taetigkeiten.js"
+export {
+  ERFOLGE,
+  ERFOLGS_ARTEN,
+  ERFOLG_SYMBOL,
+  erfolgSchluessel,
+  erfolgeAusSpace,
+  erfolge,
+  erfolgeKatalogPruefen,
+  type Erfolg,
+  type ErfolgsArt,
+  type ErfolgsStand,
+  type Bedingung,
+} from "./erfolge.js"

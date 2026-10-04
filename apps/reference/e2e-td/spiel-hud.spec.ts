@@ -1,4 +1,4 @@
-// Das HUD als Widget (DEFINITION 14.8, docs/TESTPLAN.md F3): einschalten unter
+// Das HUD als Widget (DEFINITION 14.8 und 14.9, docs/TESTPLAN.md F3): einschalten unter
 // Erweiterungen, eine Quest abschließen, Stufe und Quest-Log folgen.
 import { test, expect, type Page } from "@playwright/test"
 
@@ -57,12 +57,17 @@ test.describe("F3. Das HUD", () => {
     const fenster = page.getByRole("dialog")
     await expect(fenster.getByText("Stufe 4 im Leben")).toBeVisible()
     await expect(fenster.getByRole("button", { name: new RegExp(titel) })).toBeVisible()
+    // Erfolge (14.9): erreicht oben, offen darunter mit Weg.
+    const erster = fenster.getByRole("listitem").filter({ hasText: "Erster Schritt" })
+    await expect(erster.getByText("erreicht")).toBeVisible()
+    await expect(fenster.getByRole("listitem").filter({ hasText: "Zehn Taten" }).getByText(/von 10/)).toBeVisible()
 
     await fenster.getByRole("tab", { name: "Skilltree" }).click()
     // Holz trägt die Hälfte: 300 XP, Stufe 3 beginnt erst bei 304.
     await expect(fenster.getByRole("progressbar", { name: /^Holz: Stufe 2/ })).toBeVisible()
     await fenster.getByRole("tab", { name: "Charakter" }).click()
     await expect(fenster.getByRole("progressbar", { name: /^Körper: Stufe 3/ })).toBeVisible()
+    await expect(fenster.getByRole("region", { name: "Abzeichen" }).getByText("Erster Schritt")).toBeVisible()
 
     await fenster.getByRole("tab", { name: "Quest-Log" }).click()
     await fenster.getByRole("button", { name: new RegExp(titel) }).click()

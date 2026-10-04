@@ -11,6 +11,7 @@
 
 import { liste, objekt, sichererBildPfad, text, texte, zahl, type Roh } from "./schleuse.js"
 import { taetigkeitAus, type Niveau, type Rolle, type Taetigkeit } from "./taetigkeiten.js"
+import { erfolge, type Erfolg, type ErfolgsStand } from "./erfolge.js"
 
 // ── Das Spielpaket eines Netzwerks ─────────────────────────────────────────
 
@@ -390,26 +391,21 @@ export function bezeugt(b: Bestaetigung, t: Teilnahme): boolean {
 
 export type Hinweis = "taetigkeit-fehlt" | "rolle-fehlt"
 
-/** Ein Erfolg im Quest-Log; Badges und Items füllen ihn später (14.8, Regel 7). */
-export interface Erfolg {
-  id: string
-  titel: string
-}
-
 export interface QuestLog {
   /** Beobachtet, angenommen oder gemeldet. */
   offen: QuestEintrag[]
   /** Bestätigt. */
   abgeschlossen: QuestEintrag[]
-  erfolge: Erfolg[]
+  /** Erst die erreichten, dann die offenen mit ihrem Weg (14.9). */
+  erfolge: ErfolgsStand[]
 }
 
-/** Das Quest-Log eines Menschen aus seinem Spielstand (14.8). */
-export function questLog(s: Spielstand): QuestLog {
+/** Das Quest-Log eines Menschen aus seinem Spielstand (14.8); `eigene` sind die Erfolge des Space. */
+export function questLog(s: Spielstand, eigene: readonly Erfolg[] = []): QuestLog {
   return {
     offen: s.quests.filter((e) => e.stand !== "bestaetigt"),
     abgeschlossen: s.quests.filter((e) => e.stand === "bestaetigt"),
-    erfolge: [],
+    erfolge: erfolge(s, eigene),
   }
 }
 

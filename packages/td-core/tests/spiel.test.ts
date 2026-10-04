@@ -174,7 +174,7 @@ describe("Teilnahme als Record attends (14.7)", () => {
 })
 
 describe("Quest-Log (14.8)", () => {
-  it("offen und abgeschlossen aus dem Spielstand, Erfolge vorerst leer", () => {
+  it("offen und abgeschlossen aus dem Spielstand, Erfolge aus dem Katalog (14.9)", () => {
     const quests = ["q1", "q2", "q3"].map((id) => questAus(id, { title: id, taetigkeit: "qigong@1", stunden: 1 })!)
     const teilnahmen = [
       teilnahmeAus("t1", { quest: "q1", person: "mira", stand: "beobachtet" })!,
@@ -185,7 +185,7 @@ describe("Quest-Log (14.8)", () => {
     const log = questLog(s)
     expect(log.offen.map((e) => e.quest.id)).toEqual(["q1", "q2"])
     expect(log.abgeschlossen.map((e) => e.quest.id)).toEqual(["q3"])
-    expect(log.erfolge).toEqual([])
+    expect(log.erfolge.filter((e) => e.erreicht).map((e) => e.erfolg.id)).toEqual(["erste-quest"])
   })
 })
 
