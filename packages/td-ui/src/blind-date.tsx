@@ -72,10 +72,12 @@ function BilderBearbeiten({ bilder, datenSpeichern }: { bilder: string[]; datenS
   const [laeuft, setLaeuft] = useState(false)
   const [fehler, setFehler] = useState<string | null>(null)
   const voll = bilder.length >= BLIND_DATE_BILDER_HOECHSTENS
-  const sichern = async (neu: string[]) => {
+  // Jede Änderung rechnet auf dem zuletzt Gespeicherten, nie auf der gezeigten
+  // Liste: Ein gelöschtes Bild darf nicht zurückkommen (Kimi, 04.10.2026).
+  const sichern = async (aendern: (liste: string[]) => string[]) => {
     setLaeuft(true)
     setFehler(null)
-    try { await datenSpeichern((basis) => bilderSetzen(basis, neu)) }
+    try { await datenSpeichern((basis) => bilderSetzen(basis, aendern(blindDateProfil(basis, "ich").bilder))) }
     catch (e) { setFehler(e instanceof Error ? e.message : "Das ließ sich nicht speichern.") }
     finally { setLaeuft(false) }
   }
@@ -86,7 +88,7 @@ function BilderBearbeiten({ bilder, datenSpeichern }: { bilder: string[]; datenS
     setLaeuft(true)
     try {
       const neu = await Promise.all(dateien.map((d) => bildVerkleinern(d, 800, 0.8)))
-      await sichern([...bilder, ...neu])
+      await sichern((liste) => [...liste, ...neu])
     } catch (err) {
       setFehler(err instanceof Error ? err.message : "Das Bild ließ sich nicht lesen.")
       setLaeuft(false)
@@ -102,11 +104,11 @@ function BilderBearbeiten({ bilder, datenSpeichern }: { bilder: string[]; datenS
             {i === 0 && <figcaption className="absolute left-2 top-2 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-medium text-white">Titelbild</figcaption>}
             <div className="absolute bottom-2 right-2 flex gap-1">
               {i > 0 && (
-                <button type="button" disabled={laeuft} onClick={() => void sichern([bild, ...bilder.filter((_, j) => j !== i)])}
+                <button type="button" disabled={laeuft} onClick={() => void sichern((liste) => [bild, ...liste.filter((x) => x !== bild)])}
                   aria-label={`Bild ${i + 1} als Titelbild`} title="Als Titelbild"
                   className="flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-foreground shadow hover:bg-white disabled:opacity-40"><ArrowLeft className="h-4 w-4" /></button>
               )}
-              <button type="button" disabled={laeuft} onClick={() => void sichern(bilder.filter((_, j) => j !== i))}
+              <button type="button" disabled={laeuft} onClick={() => void sichern((liste) => liste.filter((x) => x !== bild))}
                 aria-label={`Bild ${i + 1} entfernen`} title="Entfernen"
                 className="flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-rose-700 shadow hover:bg-white disabled:opacity-40"><Trash2 className="h-4 w-4" /></button>
             </div>
@@ -202,7 +204,7 @@ export function BlindDateVoll({ daten, offen, onOffen, fuer = "kontakte", kennun
               {b.an && <WerSieht />}
               <OffenesFormular abschnitt="kopf" name="Kopf" />
               {b.an && bearbeitung
-                ? <BilderBearbeiten bilder={p.bilder} datenSpeichern={b.datenSpeichern} />
+                ? <BilderBearbeiten bilder={blindDateProfil(b.gespeichertDaten ?? daten, "ich").bilder} datenSpeichern={b.datenSpeichern} />
                 : p.bilder.length > 1 && (
                   <section className={KARTE} aria-label="Bilder">
                     <Ueberschrift icon={Eye}>Bilder</Ueberschrift>

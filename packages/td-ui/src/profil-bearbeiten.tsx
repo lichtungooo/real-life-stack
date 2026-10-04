@@ -10,7 +10,7 @@
 // während der Arbeit die Arbeitskopie statt der gespeicherten Daten.
 // Gespeichert wird über `abschnittSpeichern`, immer mit den ganzen Daten.
 
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { ArrowDown, ArrowUp, Check, Loader2, MapPin, Pencil, Plus, Search, Trash2, X } from "lucide-react"
 import { nominatimGeocode, type GeocodeResult } from "@real-life-stack/toolkit"
 import {
@@ -68,9 +68,27 @@ export function useProfilBearbeiten(felder: readonly EingabeFeld[], b: ProfilBea
   const [zuletzt, setZuletzt] = useState<{ data: Roh; eintrag: Roh | undefined } | null>(null)
   const [laeuft, setLaeuft] = useState(false)
   const [fehler, setFehler] = useState<string | null>(null)
+  // Speichern läuft nacheinander, und jedes Speichern geht vom zuletzt
+  // Gespeicherten aus, auch wenn ein anderes noch unterwegs ist (Kimi,
+  // 04.10.2026: sonst gewann bei langsamem Netz der letzte Aufruf und die
+  // andere Änderung war weg; jeder Connector ersetzt `data` ganz). Darum
+  // stehen der jüngste Stand und die App-Daten in Refs, nicht im Abschluss.
+  const zuletztRef = useRef<{ data: Roh; eintrag: Roh | undefined } | null>(null)
+  const bRef = useRef(b)
+  bRef.current = b
+  const kette = useRef<Promise<unknown>>(Promise.resolve())
+  const einreihen = (schritt: () => Promise<void>) => {
+    const lauf = kette.current.catch(() => undefined).then(schritt)
+    kette.current = lauf
+    return lauf
+  }
+  const gespeichertSetzen = (wert: { data: Roh; eintrag: Roh | undefined }) => {
+    zuletztRef.current = wert
+    setZuletzt(wert)
+  }
 
   // Kommen neue Daten aus der App, gilt wieder das Gespeicherte von dort.
-  useEffect(() => setZuletzt(null), [b?.daten])
+  useEffect(() => { zuletztRef.current = null; setZuletzt(null) }, [b?.daten])
 
   const gespeichert = useMemo(() => (zuletzt ? arbeitskopie(felder, zuletzt.data, zuletzt.eintrag) : null), [zuletzt, felder])
   const stand = gespeichert ?? (b ? arbeitskopie(felder, b.daten, b.eintrag) : null)
@@ -91,38 +109,48 @@ export function useProfilBearbeiten(felder: readonly EingabeFeld[], b: ProfilBea
     abbrechen: () => { setOffen(null); setFehler(null) },
     sichern: () => {
       if (!offen || laeuft) return
-      // Die aktuellen Daten aus der App, nicht die vom Öffnen: Was andere
-      // inzwischen in anderen Abschnitten geschrieben haben, bleibt.
-      const basis = zuletzt?.data ?? b.daten
-      const { data, eintrag } = abschnittSpeichern(felder, offen, basis, arbeit)
+      const abschnitt = offen
+      const eingabe = arbeit
       setLaeuft(true)
       setFehler(null)
-      b.speichern({ data, ...eintrag })
-        .then(() => {
-          setZuletzt({ data, eintrag: Object.keys(eintrag).length ? eintrag : (zuletzt?.eintrag ?? b.eintrag) })
-          setOffen(null)
-        })
+      void einreihen(async () => {
+        const app = bRef.current
+        if (!app) return
+        // Das zuletzt Gespeicherte oder die aktuellen Daten der App, nicht die
+        // vom Öffnen: Was inzwischen anderswo geschrieben wurde, bleibt.
+        const basis = zuletztRef.current?.data ?? app.daten
+        const { data, eintrag } = abschnittSpeichern(felder, abschnitt, basis, eingabe)
+        await app.speichern({ data, ...eintrag })
+        gespeichertSetzen({ data, eintrag: Object.keys(eintrag).length ? eintrag : (zuletztRef.current?.eintrag ?? app.eintrag) })
+        setOffen(null)
+      })
         .catch((e: unknown) => setFehler(e instanceof Error ? e.message : String(e)))
         .finally(() => setLaeuft(false))
     },
   } : null
 
   /**
-   * Außerhalb eines Abschnitts speichern (etwa Bilder), über denselben Stand
-   * wie die Abschnitte: Basis ist das zuletzt Gespeicherte, und danach gilt
-   * das Neue. Sonst überschreibt der eine Weg, was der andere eben schrieb
-   * (Kimi, 04.10.2026), weil jeder Connector `data` ganz ersetzt.
+   * Außerhalb eines Abschnitts speichern (etwa Bilder), in derselben Reihe
+   * wie die Abschnitte: `aendern` bekommt das zuletzt Gespeicherte und gibt
+   * die ganzen Daten zurück. Ist gerade ein Abschnitt offen, übernimmt seine
+   * Arbeitskopie die geänderten Felder, damit sie nichts Altes zurückschreibt.
    */
-  const datenSpeichern = async (aendern: (basis: Roh) => Roh) => {
-    if (!b) return
-    const data = aendern(zuletzt?.data ?? b.daten)
-    await b.speichern({ data })
-    setZuletzt({ data, eintrag: zuletzt?.eintrag ?? b.eintrag })
-  }
+  const datenSpeichern = (aendern: (basis: Roh) => Roh) => einreihen(async () => {
+    const app = bRef.current
+    if (!app) return
+    const basis = zuletztRef.current?.data ?? app.daten
+    const data = aendern(basis)
+    await app.speichern({ data })
+    gespeichertSetzen({ data, eintrag: zuletztRef.current?.eintrag ?? app.eintrag })
+    const geaendert = Object.fromEntries(Object.entries(data).filter(([k, v]) => basis[k] !== v))
+    setArbeit((a) => ({ ...a, ...geaendert }))
+  })
 
   return {
     kontext,
     vorschau: offen ? arbeit : gespeichert,
+    /** Was zuletzt gespeichert ist, roh, auch während ein Abschnitt offen steht. */
+    gespeichertDaten: zuletzt?.data ?? b?.daten ?? null,
     datenSpeichern,
     an,
     setAn: (x: boolean) => { setAn(x); if (!x) { setOffen(null); setFehler(null) } },

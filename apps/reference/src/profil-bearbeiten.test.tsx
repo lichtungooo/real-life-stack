@@ -156,6 +156,42 @@ describe("Blind Date bearbeiten (DEFINITION 9.2.1)", () => {
     expect(zweite.bilder).toEqual(["https://x.org/2.jpg"])
   })
 
+  it("bei offenem Abschnitt kommt ein gelöschtes Bild nicht zurück (Kimi, 04.10.2026, Runde 2)", async () => {
+    const speichern = vi.fn(async () => ({}))
+    zeigen(<BlindDateVoll daten={daten} offen onOffen={() => {}} bearbeitung={{ daten, speichern }} />)
+    klicken("Profil bearbeiten")
+    klicken("Kopf bearbeiten")
+    await act(async () => { knopf("Bild 2 entfernen")!.click() })
+    expect(knopf("Bild 2 entfernen")).toBeUndefined()
+    await act(async () => { knopf("Bild 1 entfernen")!.click() })
+    const letzte = (speichern.mock.calls.at(-1) as unknown as [{ data: Record<string, unknown> }])[0].data
+    expect(letzte.bilder).toEqual([])
+    // Und der offene Kopf schreibt die Bilder nicht zurück.
+    await act(async () => { knopf("Speichern")!.click() })
+    const kopf = (speichern.mock.calls.at(-1) as unknown as [{ data: Record<string, unknown> }])[0].data
+    expect(kopf.bilder).toEqual([])
+  })
+
+  it("langsames Netz: Bild entfernen, während der Kopf noch speichert, verliert nichts (Kimi, 04.10.2026, Runde 2)", async () => {
+    let freigeben: () => void = () => {}
+    const speichern = vi.fn()
+      .mockImplementationOnce(() => new Promise<void>((ok) => { freigeben = ok }))
+      .mockImplementation(async () => ({}))
+    zeigen(<BlindDateVoll daten={daten} offen onOffen={() => {}} bearbeitung={{ daten, speichern }} />)
+    klicken("Profil bearbeiten")
+    klicken("Kopf bearbeiten")
+    tippen(document.querySelector<HTMLInputElement>("#feld-einSatz")!, "Neu")
+    await act(async () => { knopf("Speichern")!.click() })
+    await act(async () => { knopf("Bild 2 entfernen")!.click() })
+    expect(speichern).toHaveBeenCalledTimes(1)
+    await act(async () => { freigeben(); await Promise.resolve(); await Promise.resolve() })
+    await act(async () => { await Promise.resolve() })
+    expect(speichern).toHaveBeenCalledTimes(2)
+    const zweite = (speichern.mock.calls[1] as unknown as [{ data: Record<string, unknown> }])[0].data
+    expect(zweite.einSatz).toBe("Neu")
+    expect(zweite.bilder).toEqual(["https://x.org/1.jpg"])
+  })
+
   it("ohne Bearbeitung kein Knopf und die Einladung statt „Dein Profil“", () => {
     zeigen(<BlindDateVoll daten={daten} offen onOffen={() => {}} />)
     expect(knopf("Profil bearbeiten")).toBeUndefined()
