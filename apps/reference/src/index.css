@@ -13,6 +13,7 @@
    Baukasten-Flaeche standen unbemerkt ohne ihr CSS da. */
 @source "../../../packages/td-ui/src/**/*.tsx";
 @source "../../../packages/kreis-ui/src/**/*.tsx";
+@source "../../../packages/musik-ui/src/**/*.tsx";
 
 @custom-variant dark (&:is(.dark *));
 

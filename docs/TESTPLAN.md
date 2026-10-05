@@ -191,6 +191,19 @@ Jede Zeile ist eine Handlung mit einer Erwartung. Was abweicht, kommt in die Fun
 | **Anpassen**, **Zurücksetzen** | Alle Karten stehen wieder in der Reihenfolge der Liste. |
 | Die Quest in der Rangliste antippen | Die Quest öffnet sich. |
 
+### F6. Die Musik-Werkstatt (DEFINITION Teil 15)
+
+*Prüft sich selbst (`e2e-td/musik-werkstatt.spec.ts`, der Dienst nachgebildet). Was bleibt: mit laufendem `python forge.py --werkstatt` einen eigenen Ordner aufräumen.*
+
+| Handlung | Erwartung |
+|---|---|
+| Space bearbeiten, **Erweiterungen**, Reiter **Module**, Beta, **Musik-Werkstatt** dazunehmen | Oben steht der Reiter „Musik-Werkstatt“. |
+| Den Reiter öffnen, ohne laufenden Dienst | „Die Musik-Werkstatt läuft auf deinem Rechner“, die zwei Schritte zum Start und der Knopf **Erneut verbinden**. |
+| Mit laufendem Dienst: links ein Laufwerk, dann einen Ordner wählen | Rechts Bestand: Tracks, in 432 Hz, Lücken bei Jahr, Stil und Cover. |
+| **Vorschau** | Jeder Track alt und neu; Album, Doppel, Logo-Cover markiert. |
+| **Aufräumen starten** | Der Balken läuft, Zeilen laufen ein; am Ende „Fertig.“ und daneben ein Ordner mit „(432 Hz)“. |
+| **Prüfung ansehen** | Jede Datei mit Jahr, Stil und Cover; Lücken rot. |
+
 ### G. Was einen Menschen stört
 
 Ohne Erwartung, mit offenen Augen:

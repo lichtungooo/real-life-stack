@@ -1,0 +1,43 @@
+{
+  "name": "@musik/ui",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Musik-Werkstatt: die Flaeche im Space (Ordnerbaum, Bestand, Vorschau, Lauf, Pruefung). Definition: docs/DEFINITION.md Teil 15",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/src/index.js",
+  "module": "./dist/src/index.js",
+  "types": "./dist/src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/src/index.d.ts",
+      "development": "./src/index.ts",
+      "import": "./dist/src/index.js"
+    }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@musik/core": "workspace:*"
+  },
+  "peerDependencies": {
+    "lucide-react": "*",
+    "react": "^18.0.0 || ^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.2",
+    "@types/react-dom": "^19.0.2",
+    "jsdom": "^26.1.0",
+    "lucide-react": "^0.468.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "typescript": "~5.7.2",
+    "vitest": "^4.1.0"
+  }
+}

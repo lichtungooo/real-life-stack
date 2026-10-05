@@ -1,0 +1,29 @@
+{
+  "name": "@musik/core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Musik-Werkstatt: Formen der Antworten und der Weg zum Werkstatt-Dienst auf dem eigenen Rechner. UI-frei, ohne Abhaengigkeiten. Definition: docs/DEFINITION.md Teil 15",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/src/index.js",
+  "module": "./dist/src/index.js",
+  "types": "./dist/src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/src/index.d.ts",
+      "development": "./src/index.ts",
+      "import": "./dist/src/index.js"
+    }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "~5.7.2",
+    "vitest": "^4.1.0"
+  }
+}

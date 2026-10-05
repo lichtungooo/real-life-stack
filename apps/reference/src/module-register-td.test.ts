@@ -57,6 +57,21 @@ describe("Die Schicht trustdonation", () => {
   })
 
   /**
+   * Die Musik-Werkstatt (DEFINITION 15.1): randlos, nicht von selbst an,
+   * ohne `presents` (sie ist keine Sicht auf Items), mit Fläche.
+   */
+  it("bringt die Musik-Werkstatt mit: randlos, nicht von selbst an, ohne presents, mit Fläche", () => {
+    const werkstatt = getModules().find((m) => m.id === "musik-werkstatt")
+    expect(werkstatt, "das Modul musik-werkstatt fehlt im Register").toBeTruthy()
+    expect(werkstatt?.label).toBe("Musik-Werkstatt")
+    expect(werkstatt?.enabledByDefault ?? false).toBe(false)
+    expect(werkstatt?.fill).toBe("bleed")
+    expect(werkstatt?.presents ?? []).toEqual([])
+    expect(werkstatt?.view).toBeTruthy()
+    expect(defaultModuleIds()).not.toContain("musik-werkstatt")
+  })
+
+  /**
    * ⚠ Das Profil ist eine Komponente, kein Modul.
    *
    * Timo am 20.09.2026: *"Es sollte nicht oben in diesem Header-Bereich

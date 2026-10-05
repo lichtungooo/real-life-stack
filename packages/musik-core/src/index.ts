@@ -1,0 +1,184 @@
+/**
+ * Musik-Werkstatt, Kern: die Formen der Antworten und der Weg zum Werkstatt-Dienst.
+ *
+ * Definition: docs/DEFINITION.md Teil 15 (freigegeben von Timo am 05.10.2026).
+ * Der Dienst ist Track-Forge auf dem eigenen Rechner (http://127.0.0.1:8765). Er hält alle Regeln
+ * (track-forge/REGELN.md); dieser Kern wiederholt keine. Er kennt nur die Formen und den Weg.
+ * Unbekannte Angaben in einer Antwort bleiben erhalten (Regel 15.5.4).
+ */
+
+export const WERKSTATT_VORGABE = "http://127.0.0.1:8765"
+
+/** Eine Antwort darf mehr tragen, als wir kennen; nichts davon wird verworfen. */
+type Offen = { [weitere: string]: unknown }
+
+export type WerkzeugBeschreibung = Offen & {
+  name: string
+  beschreibung: string
+  schreibt: boolean
+  parameter: { name: string; pflicht: boolean; vorgabe: unknown; typ: string }[]
+}
+
+export type Gesundheit = Offen & { name: string; version: string; werkzeuge: string[] }
+
+export type Unterordner = Offen & { name: string; pfad: string; hat_unterordner: boolean; tracks: number }
+export type Ordner = Offen & { pfad: string; unterordner: Unterordner[]; tracks: number; fehler?: string }
+
+export type Bestand = Offen & {
+  pfad: string
+  tracks: number
+  formate: Record<string, number>
+  in_432: number
+  ohne_jahr: number
+  ohne_stil: number
+  ohne_cover: number
+  stil_uneinheitlich: number
+  ergebnis_ordner: string
+}
+
+export type VorschauTrack = Offen & {
+  alt: string
+  neu: string
+  ordner: string
+  interpret: string
+  titel: string
+  album: boolean
+  laenge: number
+  doppel_von: string
+  cover_schrott: boolean
+}
+export type Vorschau = Offen & { pfad: string; ziel: string; tracks: VorschauTrack[] }
+
+export type PruefTrack = Offen & {
+  datei: string
+  interpret: string
+  titel: string
+  jahr: number
+  stil: string
+  cover_px: number
+  in_432: boolean
+}
+export type Pruefung = Offen & {
+  pfad: string
+  tracks: PruefTrack[]
+  luecken: Record<string, string[]>
+}
+
+export type LaufErgebnis = Offen & { pfad: string; ziel: string; tracks: number; doppel: number; pruefung: Pruefung }
+
+/** Eine Zeile aus dem Datenstrom des Laufs: Fortschritt, am Ende Ergebnis oder Fehler. */
+export type LaufMeldung =
+  | { art: "fortschritt"; schritt: string; nr: number; gesamt: number; datei: string; mehr: Offen }
+  | { art: "ergebnis"; ergebnis: LaufErgebnis }
+  | { art: "fehler"; text: string }
+
+export class WerkstattFehler extends Error {
+  constructor(public readonly status: number, text: string) {
+    super(text)
+  }
+}
+
+/** Liest einen NDJSON-Datenstrom Zeile für Zeile; unlesbare Zeilen fallen sichtbar als Fehler-Meldung an. */
+export async function* zeilenLesen(strom: ReadableStream<Uint8Array>): AsyncGenerator<LaufMeldung> {
+  const leser = strom.pipeThrough(new TextDecoderStream()).getReader()
+  let rest = ""
+  for (;;) {
+    const { value, done } = await leser.read()
+    if (value) rest += value
+    const zeilen = rest.split("\n")
+    rest = done ? "" : zeilen.pop() ?? ""
+    for (const zeile of zeilen) {
+      if (zeile.trim()) yield meldungAus(zeile)
+    }
+    if (done) return
+  }
+}
+
+export function meldungAus(zeile: string): LaufMeldung {
+  let daten: Offen
+  try {
+    daten = JSON.parse(zeile) as Offen
+  } catch {
+    return { art: "fehler", text: `Unlesbare Zeile vom Dienst: ${zeile.slice(0, 80)}` }
+  }
+  if (daten.fortschritt && typeof daten.fortschritt === "object") {
+    const f = daten.fortschritt as Offen
+    return {
+      art: "fortschritt",
+      schritt: String(f.schritt ?? ""),
+      nr: Number(f.nr ?? 0),
+      gesamt: Number(f.gesamt ?? 0),
+      datei: String(f.datei ?? ""),
+      mehr: f,
+    }
+  }
+  if (daten.ergebnis) return { art: "ergebnis", ergebnis: daten.ergebnis as LaufErgebnis }
+  if (daten.fehler) return { art: "fehler", text: String(daten.fehler) }
+  return { art: "fehler", text: `Unbekannte Zeile vom Dienst: ${zeile.slice(0, 80)}` }
+}
+
+/** Der Weg zur Werkstatt. `holen` ist austauschbar, damit Tests keinen Dienst brauchen. */
+export function werkstatt(basis: string = WERKSTATT_VORGABE, holen: typeof fetch = (...a) => fetch(...a)) {
+  const adresse = basis.replace(/\/+$/, "")
+
+  async function rufen<T>(name: string, angaben: Record<string, unknown> = {}): Promise<T> {
+    const r = await holen(`${adresse}/werkzeug/${encodeURIComponent(name)}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(angaben),
+    })
+    if (!r.ok) throw new WerkstattFehler(r.status, await r.text())
+    return (await r.json()) as T
+  }
+
+  return {
+    adresse,
+    async gesundheit(): Promise<Gesundheit> {
+      const r = await holen(`${adresse}/gesundheit`)
+      if (!r.ok) throw new WerkstattFehler(r.status, await r.text())
+      return (await r.json()) as Gesundheit
+    },
+    werkzeuge: async (): Promise<WerkzeugBeschreibung[]> => {
+      const r = await holen(`${adresse}/werkzeuge`)
+      if (!r.ok) throw new WerkstattFehler(r.status, await r.text())
+      return (await r.json()) as WerkzeugBeschreibung[]
+    },
+    ordner: (pfad = "") => rufen<Ordner>("ordner", { pfad }),
+    bestand: (pfad: string, rekursiv = true) => rufen<Bestand>("bestand", { pfad, rekursiv }),
+    vorschau: (pfad: string, rekursiv = true) => rufen<Vorschau>("vorschau", { pfad, rekursiv }),
+    pruefung: (pfad: string) => rufen<Pruefung>("pruefung", { pfad }),
+    korrektur: (datei: string, interpret: string, titel: string) =>
+      rufen<Offen>("korrektur", { datei, interpret, titel }),
+    aufraeumen: (pfad: string, bestaetigt = false) => rufen<Offen>("aufraeumen", { pfad, bestaetigt }),
+    async *lauf(pfad: string, rekursiv = true, signal?: AbortSignal): AsyncGenerator<LaufMeldung> {
+      const r = await holen(`${adresse}/werkzeug/lauf/strom`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pfad, rekursiv }),
+        signal,
+      })
+      if (!r.ok || !r.body) {
+        yield { art: "fehler", text: r.ok ? "Der Dienst gab keinen Datenstrom." : await r.text() }
+        return
+      }
+      yield* zeilenLesen(r.body)
+    },
+  }
+}
+
+export type Werkstatt = ReturnType<typeof werkstatt>
+
+/** Der Elternordner eines Pfads, für den Weg zurück im Ordnerbaum; "" heißt: die Laufwerke. */
+export function elternPfad(pfad: string): string {
+  const ohne = pfad.replace(/[\\/]+$/, "")
+  if (/^[A-Za-z]:$/.test(ohne)) return ""
+  const i = Math.max(ohne.lastIndexOf("\\"), ohne.lastIndexOf("/"))
+  if (i < 0) return ""
+  const eltern = ohne.slice(0, i)
+  return /^[A-Za-z]:$/.test(eltern) ? `${eltern}\\` : eltern
+}
+
+/** Ein fertiger Ordner trägt „(432 Hz)“ im Namen; die Werkstatt löscht ihn nie (Regel 15.5.2). */
+export function istErgebnisOrdner(pfad: string): boolean {
+  return /\(432 Hz\)[\\/]*$/.test(pfad)
+}
