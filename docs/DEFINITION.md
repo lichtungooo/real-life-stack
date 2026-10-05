@@ -1659,19 +1659,29 @@ Eine Zeile in der vorhandenen Schicht `trustdonation` in `apps/reference/src/mod
 | `fill` / `frame` | `bleed` / `bare` | Ordnerbaum links, Arbeitsfläche rechts, volle Breite |
 | `presents` | **leer** | Die Werkstatt ist keine Sicht auf Items |
 
-### 15.2 Was man sieht
+### 15.2 Was man sieht: TrackForge, eine Maske
 
-Links der **Ordnerbaum** wie im Explorer (Laufwerke, `Music`, eigene Ordner), rechts die Arbeitsfläche mit fünf Reitern:
+Berichtigt am 05.10.2026. Die erste Fassung (gebaut in `aaaf15d5`) hatte links einen Ordnerbaum und rechts fünf Reiter. Timo nach dem ersten Blick: *"Sämtliche Einstellungen, alles in einer Maske … sehr schnell zack, zack, zack, Ordner anwählen, ein paar Häkchen setzen. Und sodass man alles, was wir bisher gebaut haben im TrackForge, umsetzen kann. Und ich würde es auch gerne TrackForge nennen … orientieren an anderen User Interfaces, die sowas richtig gut können."* Vorbilder nach einer Recherche: Lexicon DJ (sichtbare Liste benannter Korrekturen, erst prüfen, dann bestätigen), ImageOptim und Mixed In Key (ein Fenster, Zeilen füllen sich live mit Zustand), A Better Finder Rename (alt und neu als Spalten), MusicBrainz Picard und Meta (Inspektor für die gewählte Zeile), HandBrake (Vorlagen). Vermieden wird, was Mp3tag und Yate schwer macht: Symbolleisten ohne Worte, Optionen in Menüs, Einstellungen, die einen Lauf still verändern.
 
-| Reiter | Was |
+**Der Name:** Das Modul heißt **TrackForge**, Id `trackforge` (noch in keinem Space gespeichert, darum jetzt umbenannt).
+
+**Das Bild: Quelle → Rezept → Ziel**, auf einer Fläche, ohne Reiter:
+
+| Bereich | Was |
 |---|---|
-| **Bestand** | Zahl der Tracks, Formate, schon in 432 Hz, Lücken bei Jahr, Stil und Cover |
-| **Vorschau** | jeder Track alt → neu; Album, Doppel, vertauschter Name markiert; ein Name lässt sich in der Zeile berichtigen (landet in der Korrekturliste) |
-| **Lauf** | ein Knopf, Fortschritt je Schritt (432 Hz, Tags, Cover, Stil und Jahr), Zeilen laufen ein |
-| **Cover** | alle Cover als Raster; ein Klick zeigt die Kandidaten von Beatport, Discogs, iTunes, oder man zieht ein eigenes Bild hinein |
-| **Prüfung** | Tabelle aller fertigen Tracks mit Jahr, Stil, Cover-Größe; Lücken rot |
+| **Quelle** (oben) | Adresszeile wie im Explorer, jedes Stück anklickbar, daneben die Unterordner zum Hineingehen. Später an derselben Stelle: Liste, Mix-Link, Shazam (Quellen, die erst laden, über Soulseek) |
+| **Rezept** (links) | alles, was das Ergebnis prägt, als Häkchen mit je einem Satz: Klarnamen, 432 Hz, Tags säubern, Cover, Stil und Jahr, BPM, Doppel: beste Fassung behalten, flach in einen Ordner. Darüber Vorlagen als Marken („Alles“, „Nur Tags“, „Nur 432 Hz“), eine eigene Auswahl lässt sich als Vorlage merken. Darunter das **Ziel** („neben dem Original: ‚Downtempo (432 Hz)‘“ oder ein eigener Ordner) und der Zustand von Dienst, Discogs-Schlüssel und Soulseek mit je einem Punkt |
+| **Liste** (Mitte) | eine Zeile je Track: Zustand (wartet, läuft, fertig, schon gut, braucht Blick), alt → neu mit farbig markierter Änderung, Jahr, Stil, Cover klein. Lücken rot. Darüber Filter als Marken mit Zahl: Alle, Lücken, Doppel, Fehler. Die Zeilen füllen sich live während des Laufs |
+| **Inspektor** (rechts, nur mit gewählter Zeile) | Feld, alt, neu; Cover alt und neu nebeneinander; Name berichtigen (landet in der Korrekturliste); später die Cover-Kandidaten |
+| **Handeln** (unten, bleibt stehen) | ein Hauptknopf, der mit dem Zustand wechselt: „Prüfen“ → „55 Tracks schreiben“ → Balken mit Zahl → „Ergebnis öffnen“. Daneben „Original in den Papierkorb …“, gesperrt bis das Ergebnis steht |
 
-Dazu **Aufräumen** (Original in den Papierkorb, mit Nachfrage) und **Einstellungen** (Adresse des Dienstes, Discogs-Schlüssel im Dienst).
+**Auf dem Handy:** Rezept als Blatt von unten („Rezept · 6 Häkchen“), Liste als Karten, Inspektor als Vollbild, der Hauptknopf klebt unten.
+
+**Was der Dienst dafür neu braucht:** `lauf` und `vorschau` nehmen das Rezept als Angaben (bisher fest verdrahtet), ein Werkzeug `einstellungen` (Ziel, Korrekturliste, Discogs-Schlüssel nur als „hinterlegt“) und ein Werkzeug `zustand` (Dienst, Discogs, Soulseek). BPM kommt aus dem vorhandenen Kern (`improve`).
+
+**Reihenfolge innerhalb von TrackForge:** erst die Maske mit der Quelle Ordner und dem ganzen Rezept, dann der Inspektor mit Cover-Kandidaten (Phase 3), dann die Quellen Liste, Mix-Link und Shazam mit Soulseek und Wunschliste, dann der Installer.
+
+**15.2 in dieser Fassung freigegeben:** Timo, 2026-10-05
 
 ### 15.3 Der Werkstatt-Dienst
 
