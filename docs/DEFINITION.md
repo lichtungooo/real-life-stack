@@ -1601,3 +1601,92 @@ Er sieht die Bausteine, die er gewählt hat, in seiner Reihenfolge. Timo am 01.1
 
 **Gebaut am 04.10.2026:** in td-core `gamification-anordnung.ts` (`GAMIFICATION_BAUSTEINE`, `gamificationAnordnung`, `gamificationReihenfolge`, `gamificationWahlNeu`, `gamificationWahlAus`, `verschieben`, `einordnen`); in td-ui „Anpassen“ in `gamification-dashboard.tsx` mit `wahl` und `onWahl`; in der App `views/gamification-dashboard-view.tsx` mit dem Speicher des Browsers unter `td:gamification-dashboard:<space>:<mensch>`. Tests: `tests/gamification-anordnung.test.ts`, `src/gamification-dashboard.test.tsx`, Browser `e2e-td/gamification-dashboard.spec.ts` (TESTPLAN F5). **Wunsch an Anton:** ein privater Ort für Einstellungen je Mensch, der über Geräte synchronisiert, etwa eine Capability `PreferencesCapable` mit `get/observe/updatePreferences(namespace)`.
 
+---
+
+## Teil 15: Die Musik-Werkstatt (Track-Forge als Modul)
+
+**Frage, die dieser Abschnitt beantwortet:** Was folgt daraus, dass ein Space die Musik-Werkstatt führt?
+
+Timo am 05.10.2026: *"Wir bauen es in den Real Life Stack als Modul, wir bauen ein richtig, richtig cooles Modul, dann können es alle nutzen, Anton, Emil, jeder, der Bock hat."* Vorlage ist Track-Forge (`lichtungooo/track-forge`, lokal `20-repos/track-forge`), ein Python-Werkzeug, das am 05.10.2026 vier Musikordner nach festen Regeln aufgeräumt hat: Klarnamen, 432 Hz, Tags, Cover, Stil und Jahr. Die Regeln stehen dort in `REGELN.md`.
+
+Die Werkstatt hat zwei Teile, wie das KI-Modul (13.10): **die Fläche im Space** (für alle im Netzwerk, im Stil des Stacks) und **den Werkstatt-Dienst auf dem eigenen Rechner** (der Track-Forge-Kern mit allen Regeln). Der Grund ist hart: Ein Browser kann keine Musikdatei auf der Platte wandeln, kein ffmpeg starten, keinen Ordner wie `D:\Music` durchgehen, und Beatport, Discogs und iTunes nehmen Anfragen aus fremden Seiten nur teilweise an. Der Dienst kann das alles, und **die Musik verlässt dabei nie den Rechner**.
+
+### 15.1 Der Registereintrag
+
+Eine Zeile in der vorhandenen Schicht `trustdonation` in `apps/reference/src/module-register.tsx` (Naht schon eingetragen, `NAEHTE.md` Zeile 124).
+
+| Feld | Wert | Grund |
+|---|---|---|
+| `id` | `musik-werkstatt` | ASCII, zugleich URL-Segment |
+| `label` | Musik-Werkstatt | Anzeigename |
+| `icon` | `Music` | |
+| `enabledByDefault` | `false` | Ein Space wählt sie bewusst |
+| `fill` / `frame` | `bleed` / `bare` | Ordnerbaum links, Arbeitsfläche rechts, volle Breite |
+| `presents` | **leer** | Die Werkstatt ist keine Sicht auf Items |
+
+### 15.2 Was man sieht
+
+Links der **Ordnerbaum** wie im Explorer (Laufwerke, `Music`, eigene Ordner), rechts die Arbeitsfläche mit fünf Reitern:
+
+| Reiter | Was |
+|---|---|
+| **Bestand** | Zahl der Tracks, Formate, schon in 432 Hz, Lücken bei Jahr, Stil und Cover |
+| **Vorschau** | jeder Track alt → neu; Album, Doppel, vertauschter Name markiert; ein Name lässt sich in der Zeile berichtigen (landet in der Korrekturliste) |
+| **Lauf** | ein Knopf, Fortschritt je Schritt (432 Hz, Tags, Cover, Stil und Jahr), Zeilen laufen ein |
+| **Cover** | alle Cover als Raster; ein Klick zeigt die Kandidaten von Beatport, Discogs, iTunes, oder man zieht ein eigenes Bild hinein |
+| **Prüfung** | Tabelle aller fertigen Tracks mit Jahr, Stil, Cover-Größe; Lücken rot |
+
+Dazu **Aufräumen** (Original in den Papierkorb, mit Nachfrage) und **Einstellungen** (Adresse des Dienstes, Discogs-Schlüssel im Dienst).
+
+### 15.3 Der Werkstatt-Dienst
+
+Track-Forge bekommt eine Schnittstelle auf dem eigenen Rechner: `http://127.0.0.1:8765`, nur von diesem Rechner erreichbar. Dieselben Werkzeuge stehen zugleich als **MCP-Server** bereit, damit ein Agent (Eli, Claude, Kimi) die Werkstatt im Auftrag führt, wie heute im Gespräch.
+
+| Werkzeug | Was | Schreibt |
+|---|---|---|
+| `ordner` | Laufwerke und Unterordner | nein |
+| `bestand` | Zählung und Lücken eines Ordners | nein |
+| `vorschau` | Plan alt → neu mit Markierungen | nein |
+| `lauf` | Klarnamen, 432 Hz, Tags, Cover, Stil, Jahr in einen **neuen** Ordner; Fortschritt als Datenstrom | ja, nur in den Zielordner |
+| `cover_kandidaten`, `cover_setzen` | Kandidaten zeigen, eines wählen | ja, nur im Zielordner |
+| `pruefung` | jede fertige Datei auslesen | nein |
+| `korrektur` | eine Zeile in die Korrekturliste | ja, nur die Liste |
+| `aufraeumen` | Original in den Papierkorb, nach Rückfrage | ja |
+
+Der Dienst wird einmal eingerichtet (Installer wie bei app-scout, Symbol im Startmenü, ffmpeg über winget) und läuft im Hintergrund.
+
+### 15.4 Die eine Quelle
+
+| Was | Wo |
+|---|---|
+| alle Regeln (Namen, Tags, 432 Hz, Cover, Stil, Jahr, Doppel) | `track-forge/REGELN.md` und der Python-Kern; **die Fläche wiederholt keine Regel** |
+| die Werkzeug-Liste | **ein** Register im Dienst; Schnittstelle und MCP leiten sich daraus ab |
+| die Formen der Antworten (Plan, Bericht, Kandidat) | `packages/musik-core` (TypeScript, UI-frei): Typen und der Weg zum Dienst, keine eigene Regel |
+| die Fläche | `packages/musik-ui` (Slots nach Antons Muster), ohne trustdonation-Abhängigkeit, damit sie 1:1 zu Anton kann (Vorbild `@kreis/core`, `@kreis/ui`) |
+| die Adresse des Dienstes | im Browser (`localStorage`), denn er ist je Rechner; Vorgabe `127.0.0.1:8765` |
+
+### 15.5 Regeln
+
+1. **Die Musik bleibt beim Menschen.** Keine Musikdatei geht in den Space, ins Netz oder auf einen Server. Hochladen gibt es nicht.
+2. **Das Original bleibt,** bis der Mensch es selbst löscht. Jeder Lauf schreibt in einen neuen Ordner.
+3. **Eine fehlende Werkstatt degradiert sichtbar:** Ist der Dienst nicht erreichbar, steht die Fläche und erklärt in zwei Schritten, wie man ihn einrichtet und startet. Nie leer, nie ein Fehler.
+4. **Unbekanntes bleibt erhalten:** Ein Feld in einer Antwort des Dienstes, das die Fläche nicht kennt, wird nicht verworfen und erscheint als „weitere Angabe“.
+5. **Keine Bewertungen.** Kein Punkt, kein Stern, keine Rangliste für Tracks oder Sammlungen.
+6. **Was die Werkstatt nicht trägt:** keine Musikdateien im Netz, keine Schlüssel im Browser (der Discogs-Schlüssel bleibt im Dienst), keine Soulseek-Downloads in der ersten Fassung, kein Item-Typ für Tracks in der ersten Fassung.
+7. Kein `did:key`, kein JWS, kein Yjs. Die Grenze gilt hier wie überall.
+
+### 15.6 Später, je mit eigener Freigabe
+
+- **Gemeinsames Musikwissen im Space:** Eine Korrektur oder eine Cover-Wahl, die einer trifft, hilft allen (als Item mit eigener Definition).
+- Soulseek-Download, Tracklisten aus Mixen, Shazam, wie Track-Forge sie im Kern schon kann.
+
+### 15.7 Reihenfolge
+
+1. Dienst-Schnittstelle und MCP aus dem einen Werkzeug-Register (im Track-Forge-Repo), mit Tests.
+2. `musik-core` und `musik-ui`: Ordnerbaum, Bestand, Vorschau, Lauf, Prüfung.
+3. Cover-Raster mit Kandidaten.
+4. Installer für den Dienst.
+
+**Naht:** keine neue (Registerzeile in der vorhandenen Schicht).
+
+**Freigegeben:** Timo, 2026-10-05
