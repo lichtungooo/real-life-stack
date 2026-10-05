@@ -36,6 +36,8 @@ export const STIFTUNGS_PROFIL = "stiftungs-profil"
 export const BLIND_DATE = "blind-date"
 /** Die Id des ersten Widgets: das HUD des Real Life Game (DEFINITION 14.8, Timo am 04.10.2026). */
 export const SPIEL_HUD = "spiel-hud"
+/** Die Id des KI-Widgets: der Chat aus dem KI-Modul über jedem Modul (DEFINITION 13.11, Timo am 05.10.2026). */
+export const KI_WIDGET = "ki-widget"
 
 /** Das Verzeichnis. Eintraege ohne Modul im Register erscheinen nicht (Regel 3). */
 export const ERWEITERUNGEN: readonly ErweiterungsEintrag[] = [
@@ -52,6 +54,7 @@ export const ERWEITERUNGEN: readonly ErweiterungsEintrag[] = [
   { id: STIFTUNGS_PROFIL, art: "komponente", name: "Stiftungsprofil", fuerTyp: "place", erbauer: "Timo Martin und Eli · trustdonation", reife: "beta", beschreibung: "Die Seite einer Stiftung für Projekte, die Förderung suchen: wie man beantragt, wofür sie fördert, wie viel, wen man anspricht. Wächst mit, wenn die Stiftung ihr Profil übernimmt." },
   { id: BLIND_DATE, art: "komponente", name: "Blind Date", fuerTyp: "person", erbauer: "Timo Martin und Eli · trustdonation", reife: "beta", beschreibung: "Ein Profil für die spontane reale Begegnung: Rufname, ein Satz, Bilder, was ich teile, wonach mir ist. Der Knopf „Einladen“ erscheint nur bei Vertrauen im Web of Trust." },
   { id: SPIEL_HUD, art: "widget", name: "HUD", erbauer: "Timo Martin und Eli · trustdonation", reife: "beta", beschreibung: "Unten mittig deine Stufe im Real Life Game und der Balken bis zur nächsten. Ein Tipp öffnet Quest-Log, Skilltree und Charakter." },
+  { id: KI_WIDGET, art: "widget", name: "KI", erbauer: "Timo Martin und Eli · trustdonation", reife: "beta", beschreibung: "Unten rechts ein Knopf, der die KI über jedem Modul öffnet. Sie arbeitet mit dem, was das offene Modul ihr anbietet, und fragt dich, bevor sie etwas schreibt." },
   { id: "ki", art: "modul", erbauer: "Timo Martin und Eli · trustdonation", reife: "beta", beschreibung: "Ein Chat in der Mitte, in den man reinsprechen kann. Die KI arbeitet mit dem MCP-Server des Space, man sieht jeden Schritt, am Ende steht das fertige Profil zum Speichern." },
   { id: "gamification-dashboard", art: "modul", erbauer: "Timo Martin und Eli · trustdonation", reife: "beta", beschreibung: "Dein Real Life Game auf einen Blick: Stufe, Quest-Log, Erfolge, Charakter und Skilltree, dazu die Quests im Space, bei denen die meisten dabei sind." },
   { id: "musik-werkstatt", art: "modul", erbauer: "Timo Martin und Eli · trustdonation", reife: "beta", beschreibung: "Räumt deine Musiksammlung auf: Klarnamen, 432 Hz, saubere Tags, Cover, Stil und Jahr. Die Arbeit macht Track-Forge auf deinem Rechner, deine Musik bleibt bei dir." },

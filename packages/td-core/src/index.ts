@@ -71,6 +71,7 @@ export {
   komponentenImSpace,
   komponenteAktiv,
   SPIEL_HUD,
+  KI_WIDGET,
   widgetsAus,
   widgetsImSpace,
   widgetAktiv,
@@ -192,9 +193,23 @@ export {
   kiVerlauf,
   kiZeile,
   kiLeser,
+  KI_ANGEBOT_GRENZEN,
+  kiAngebot,
+  kiErgebnisText,
   type KiNachricht,
   type KiEreignis,
+  type KiWerkzeugBeschreibung,
+  type KiAngebotBeschreibung,
+  type KiErgebnis,
 } from "./ki.js"
+export {
+  kiAngebotSetzen,
+  kiAngebotFuer,
+  kiAngeboteAbonnieren,
+  kiAngebotBeschreiben,
+  type KiWerkzeug,
+  type KiModulAngebot,
+} from "./ki-angebot.js"
 export {
   PERSON_PROFIL_FELDER,
   SICHTBARKEITEN,

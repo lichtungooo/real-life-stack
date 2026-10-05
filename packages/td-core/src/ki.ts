@@ -15,13 +15,87 @@ export interface KiNachricht {
   text: string
 }
 
-/** Was der Dienst während einer Antwort schickt. */
+/**
+ * Was der Dienst während einer Antwort schickt. `gespraech` und `aufruf` gibt
+ * es nur, wenn der Browser ein Angebot mitschickt (13.11): Der Browser führt
+ * das Werkzeug aus und antwortet unter `/ki/ergebnis`.
+ */
 export type KiEreignis =
   | { typ: "text"; text: string }
   | { typ: "schritt"; werkzeug: string; titel: string }
   | { typ: "entwurf"; fragment: string }
   | { typ: "fertig" }
   | { typ: "fehler"; text: string }
+  | { typ: "gespraech"; id: string }
+  | { typ: "aufruf"; id: string; werkzeug: string; angaben: Record<string, unknown> }
+
+/** Ein Werkzeug, das ein Modul der KI anbietet, wie es zum Dienst geht (13.11). */
+export interface KiWerkzeugBeschreibung {
+  name: string
+  /** Wie der Schritt im Chat heißt, solange es arbeitet. */
+  titel: string
+  beschreibung: string
+  /** JSON-Schema der Angaben, immer `type: "object"`. */
+  parameter: Record<string, unknown>
+  /** Schreibt es? Dann fragt das Widget den Menschen vorher. */
+  schreibt: boolean
+}
+
+/** Was das offene Modul der KI anbietet, ohne die Ausführung (die bleibt im Browser). */
+export interface KiAngebotBeschreibung {
+  modul: string
+  kontext: string
+  werkzeuge: KiWerkzeugBeschreibung[]
+}
+
+/** Die Antwort des Browsers auf einen Aufruf. */
+export interface KiErgebnis {
+  text: string
+  fehler: boolean
+}
+
+/** Grenzen eines Angebots (13.11, Regeln 1 und 5). */
+export const KI_ANGEBOT_GRENZEN = Object.freeze({ werkzeuge: 20, beschreibung: 600, kontext: 2_000, schema: 4_000, ergebnis: 30_000, wartenMs: 120_000 })
+
+const WERKZEUG_NAME = /^[a-z][a-z0-9_]{0,39}$/
+
+/**
+ * Ein Angebot aus dem Browser prüfen und zuschneiden. Was nicht passt, fällt
+ * weg; bleibt kein Werkzeug, gibt es kein Angebot (`null`).
+ */
+export function kiAngebot(roh: unknown): KiAngebotBeschreibung | null {
+  if (!roh || typeof roh !== "object") return null
+  const r = roh as Record<string, unknown>
+  const modul = typeof r.modul === "string" ? r.modul.trim().slice(0, 60) : ""
+  if (!modul || !Array.isArray(r.werkzeuge)) return null
+  const namen = new Set<string>()
+  const werkzeuge: KiWerkzeugBeschreibung[] = []
+  for (const w of r.werkzeuge.slice(0, KI_ANGEBOT_GRENZEN.werkzeuge)) {
+    if (!w || typeof w !== "object") continue
+    const x = w as Record<string, unknown>
+    if (typeof x.name !== "string" || !WERKZEUG_NAME.test(x.name) || namen.has(x.name)) continue
+    let parameter: Record<string, unknown> = { type: "object", properties: {} }
+    if (x.parameter && typeof x.parameter === "object" && (x.parameter as { type?: unknown }).type === "object"
+      && JSON.stringify(x.parameter).length <= KI_ANGEBOT_GRENZEN.schema) parameter = x.parameter as Record<string, unknown>
+    namen.add(x.name)
+    werkzeuge.push({
+      name: x.name,
+      titel: typeof x.titel === "string" && x.titel.trim() ? x.titel.trim().slice(0, 80) : `Nutzt ${x.name.replace(/_/g, " ")}`,
+      beschreibung: typeof x.beschreibung === "string" ? x.beschreibung.slice(0, KI_ANGEBOT_GRENZEN.beschreibung) : "",
+      parameter,
+      schreibt: x.schreibt === true,
+    })
+  }
+  if (!werkzeuge.length) return null
+  const kontext = typeof r.kontext === "string" ? r.kontext.slice(0, KI_ANGEBOT_GRENZEN.kontext) : ""
+  return { modul, kontext, werkzeuge }
+}
+
+/** Ein Ergebnis für die KI in Text fassen und kürzen. */
+export function kiErgebnisText(wert: unknown): string {
+  const text = typeof wert === "string" ? wert : JSON.stringify(wert ?? null)
+  return text.length > KI_ANGEBOT_GRENZEN.ergebnis ? `${text.slice(0, KI_ANGEBOT_GRENZEN.ergebnis)} … (gekürzt)` : text
+}
 
 /** Der MCP-Server des Netzwerks, wenn ein Space keinen eigenen nennt. */
 export const KI_MCP_VORGABE = "https://trustdonation.org/mcp"

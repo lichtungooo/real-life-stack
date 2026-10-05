@@ -34,6 +34,9 @@ export interface KiChatProps {
   hinweis?: ReactNode
   /** Kann gerade nicht gesendet werden (etwa ohne Zugangswort)? */
   gesperrt?: boolean
+  /** Beispiele und Frage im leeren Chat; im Widget kommen sie vom offenen Modul (13.11). */
+  beispiele?: readonly string[]
+  ueberschrift?: string
 }
 
 const BEISPIELE = [
@@ -121,7 +124,7 @@ function Kopieren({ text }: { text: string }) {
   )
 }
 
-export function KiChat({ senden, diktat, onEntwurf, hinweis, gesperrt = false }: KiChatProps) {
+export function KiChat({ senden, diktat, onEntwurf, hinweis, gesperrt = false, beispiele = BEISPIELE, ueberschrift = "Woran arbeitet ihr gerade?" }: KiChatProps) {
   const [eintraege, setEintraege] = useState<Eintrag[]>([])
   const [text, setText] = useState("")
   const laufend = useRef<AbortController | null>(null)
@@ -201,10 +204,10 @@ export function KiChat({ senden, diktat, onEntwurf, hinweis, gesperrt = false }:
     return (
       <div className="flex h-full min-h-0 flex-col items-center justify-center overflow-y-auto px-4">
         <div className="flex w-full max-w-3xl flex-col items-center gap-8 pb-[8vh]">
-          <h2 className="text-center text-[28px] font-medium tracking-tight sm:text-[32px]">Woran arbeitet ihr gerade?</h2>
+          <h2 className="text-center text-[28px] font-medium tracking-tight sm:text-[32px]">{ueberschrift}</h2>
           {eingabe}
           <div className="flex flex-wrap justify-center gap-2">
-            {BEISPIELE.map((b) => (
+            {beispiele.map((b) => (
               <button key={b} type="button" disabled={gesperrt} onClick={() => { setText(b); feld.current?.focus() }}
                 className="rounded-full border border-black/10 px-3.5 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50 dark:border-white/10">{b}</button>
             ))}

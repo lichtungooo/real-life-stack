@@ -182,3 +182,5 @@ export function elternPfad(pfad: string): string {
 export function istErgebnisOrdner(pfad: string): boolean {
   return /\(432 Hz\)[\\/]*$/.test(pfad)
 }
+
+export { musikKiAngebot, type MusikKiAngebot, type MusikKiWerkzeug } from "./ki-angebot.js"

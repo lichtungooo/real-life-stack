@@ -204,6 +204,19 @@ Jede Zeile ist eine Handlung mit einer Erwartung. Was abweicht, kommt in die Fun
 | **Aufräumen starten** | Der Balken läuft, Zeilen laufen ein; am Ende „Fertig.“ und daneben ein Ordner mit „(432 Hz)“. |
 | **Prüfung ansehen** | Jede Datei mit Jahr, Stil und Cover; Lücken rot. |
 
+### F7. Die KI als Widget (DEFINITION 13.11)
+
+*Prüft sich selbst (`e2e-td/ki-widget.spec.ts`, KI-Dienst und Werkstatt nachgebildet). Was bleibt: mit echtem Zugangswort und laufender Werkstatt ein Gespräch führen.*
+
+| Handlung | Erwartung |
+|---|---|
+| Unter Erweiterungen, Reiter **Widgets**, Beta, **KI** dazunehmen | Unten rechts über dem Erstellen-Knopf steht ein runder Knopf mit Roboter. |
+| In einem Modul ohne Angebot (etwa Feed) den Knopf tippen | Das Fenster sagt „Arbeitet mit: Profile bauen“; die KI baut Profile wie im KI-Modul. |
+| In der Musik-Werkstatt den Knopf tippen | „Arbeitet mit: Musik-Werkstatt“, darunter der Satz, dass Namen und Tags an die KI gehen, Dateien nie. |
+| „Räum mir Beat auf.“ | Die Schritte laufen ein; vor dem Aufräumen fragt das Fenster mit **Erlauben** und **Nein**. |
+| **Nein** | Nichts läuft; die KI fragt nach, was du stattdessen willst. |
+| Fenster schließen, während die KI fragt | Am Knopf steht ein roter Punkt. |
+
 ### G. Was einen Menschen stört
 
 Ohne Erwartung, mit offenen Augen:

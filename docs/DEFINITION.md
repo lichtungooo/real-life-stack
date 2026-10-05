@@ -1202,6 +1202,41 @@ Regeln: Die KI entwirft, der Mensch speichert. Nur Werkzeuge des eingestellten M
 
 **Gebaut am 03.10.2026:** Kern `td-core/src/ki.ts` (Ereignisse, Datenstrom, Entwurf erkennen, erlaubte MCP-Adresse, Verlauf kürzen), Dienst `packages/td-ki` (Claude Agent SDK: keine eigenen Werkzeuge, nur `mcp__profil__*`, keine Einstellungen von der Platte, keine Sitzung; Zugangswort, höchstens zwei Gespräche, vier Minuten), Chat `@trustdonation/ui/ki`, Modul `ki` (Beta, `frame: bare`), Einstellung „KI“ im Space-Dialog (MCP-Server je Space, Zugangswort je Browser), Deploy `deploy/ki/`. Lokal mit echtem Claude Code geprüft: vier Schritte, Profil in rund 20 Sekunden.
 
+### 13.11 Die KI als Widget, das jedes Modul mitnimmt
+
+**Frage, die dieser Abschnitt beantwortet:** Was folgt daraus, dass ein Space das KI-Widget führt, und was daraus, dass ein Modul der KI Werkzeuge anbietet?
+
+Timo am 05.10.2026: *"Wenn der MCP-Server sowas hätte wie so ein Widget, dass man den mitnehmen kann in verschiedene Module … stell dir vor, das Widget wäre im Profil mit drin. Kann ich aufrufen und sage, so jetzt bauen wir mal dieses Profil … gar nicht so extern steht, sondern als Widget überall mit eingebunden werden kann. Könnte man ja hier mal ausprobieren."* Ausprobiert wird es an der Musik-Werkstatt.
+
+Heute kennt die KI nur die Werkzeuge eines öffentlichen MCP-Servers, und der Agent ruft sie vom Server aus. Die Musik-Werkstatt läuft auf dem Rechner des Menschen (127.0.0.1); der Server erreicht sie nie, und das soll so bleiben. Darum führt **der Browser** die Werkzeuge eines Moduls aus: Der Agent sagt, welches Werkzeug er braucht, der Browser ruft es auf und schickt das Ergebnis zurück.
+
+**Was man sieht:** Unten rechts ein runder Knopf (das HUD bleibt unten mittig). Ein Tipp öffnet den Chat aus 13.10 als Seitenfenster über dem offenen Modul, mit Mikrofon und den Schritt-Zeilen. Oben im Fenster steht, womit die KI gerade arbeitet: „Arbeitet mit: Musik-Werkstatt“. Die Beispiele kommen vom Modul („Räum mir Downtempo auf“, „Welche Tracks haben kein Cover?“). Das Fenster bleibt offen, wenn man das Modul wechselt; der Verlauf bleibt bis zum Neuladen.
+
+#### Eintrag
+
+| Was | Schicht | Wo |
+|---|---|---|
+| Widget `ki-widget`, Name „KI“, im Verzeichnis `art: "widget"`, Wahl in `Group.data.widgets` | td-core | `erweiterungen.ts` |
+| **Das Angebot eines Moduls**: `{ modul, kontext, beispiele, werkzeuge[] }`, je Werkzeug `name`, `titel`, `beschreibung`, `parameter` (JSON-Schema), `schreibt`, `frage`, `ausfuehren(angaben)` | td-core, ohne React | `ki.ts` (was zum Dienst geht, `kiAngebot` prüft es), `ki-angebot.ts` (die Ablage je Modul-Id, ohne Provider, nach dem Muster von Antons `useRegisterDetail`) |
+| Ein Modul bietet an, solange seine Fläche steht: `useKiAngebot(modulId, angebot)` | App | `views/ki-angebot.ts`; in der Musik-Werkstatt: `ordner`, `bestand`, `vorschau`, `pruefung`, `korrektur`, `lauf` |
+| Welches Angebot gilt: das des offenen Moduls (`useParams().seg`) | App | `views/ki-widget-host.tsx` |
+| Neue Ereignisse im Datenstrom: `aufruf { id, werkzeug, angaben }`; Antwort des Browsers `POST /ki/ergebnis { gespraech, id, ergebnis }` | td-core, td-ki | `ki.ts`, `td-ki/src/http.ts`, `agent.ts` (ein MCP-Server im Dienst selbst, dessen Werkzeuge auf den Browser warten) |
+
+#### Regeln
+
+1. **Die eine Quelle der Werkzeuge ist das Angebot des offenen Moduls.** Der Dienst kennt keine Werkzeug-Liste; er nimmt, was der Browser je Gespräch mitschickt (höchstens 20 Werkzeuge, Beschreibungen begrenzt), plus den MCP-Server des Space wie in 13.10.
+2. **Ohne Angebot** arbeitet das Widget wie das KI-Modul mit dem MCP-Server des Space (heute: Profile bauen). So steht es im Profil schon heute bereit: „Jetzt bauen wir dieses Profil.“
+3. **Schreibt ein Werkzeug, fragt das Widget den Menschen**, bevor der Browser es ausführt: „Die KI möchte ‚Downtempo‘ aufräumen. Erlauben?“ Lesen geht ohne Frage. Löschen bietet kein Modul der KI an; das Original löscht nur der Mensch in der Maske.
+4. **Was die KI zu sehen bekommt, steht da:** Ordner- und Dateinamen, Tags, Zahlen gehen an den Agenten und damit an den Anbieter des Modells. Musikdateien gehen nie hinaus. Das Fenster sagt es beim ersten Öffnen in einem Satz.
+5. **Ein Aufruf wartet höchstens zwei Minuten** auf den Browser; ein langer Lauf meldet sich sofort zurück („läuft, 55 Tracks“) und die KI fragt den Stand nach. Schließt der Mensch das Fenster, läuft das Gespräch weiter; wartet eine Frage auf ihn, trägt der Knopf einen roten Punkt. Mit dem Neuladen der Seite endet es.
+6. **Unbekanntes bleibt erhalten:** Ein Ereignis im Datenstrom, das das Widget nicht kennt, erscheint als schmale Zeile, nie als Fehler.
+7. **Was das Widget nicht trägt:** keine eigene Funktion (Teil 8: es zeigt den Chat aus 13.10, die Arbeit tun Dienst und Modul), keine Schlüssel, kein Speichern ohne den Menschen, keine Werkzeuge eines Moduls, das nicht offen ist.
+8. **Grenze des Abos wie 13.10:** Mit Timos Zugang trägt es für Timo und das Team. Wer eigenen Agenten nutzt (Claude Code, Kimi), bindet die Werkstatt schon heute direkt an: `python forge.py --werkstatt-mcp`.
+
+**Naht:** eine Zeile `<KiWidgetHost />` in `App.tsx` neben `<SpielHudHost />` (dieselbe Naht, in `NAEHTE.md` nachgetragen). Antons Toolkit bleibt unberührt.
+
+**Freigegeben:** Timo, 2026-10-05
+
 ### 13.5 Regeln
 
 1. Der Companion ist **eine** Fläche und trägt **eine** Werkzeug-Liste. Eine zweite Aufzählung von Werkzeugen ist ein Fehler (Muster 1).

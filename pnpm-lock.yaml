@@ -596,6 +596,9 @@ importers:
       '@anthropic-ai/claude-agent-sdk':
         specifier: 0.3.288
         version: 0.3.288(@anthropic-ai/sdk@0.131.0(zod@4.6.5))(@modelcontextprotocol/sdk@1.31.0(zod@4.6.5))(zod@4.6.5)
+      '@modelcontextprotocol/sdk':
+        specifier: ^1.30.0
+        version: 1.31.0(zod@4.6.5)
       '@trustdonation/core':
         specifier: workspace:*
         version: link:../td-core

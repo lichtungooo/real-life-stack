@@ -1,13 +1,17 @@
 // Die Erweiterungen (DEFINITION Teil 8). Getestet werden die Listen, denn
 // genau dort laufen Dinge auseinander.
 import { describe, expect, it } from "vitest"
-import { ERWEITERUNGEN, SPIEL_HUD, erweiterungenAus, modulSchalten, widgetAktiv, widgetsAus, widgetsImSpace } from "../src/erweiterungen"
+import { ERWEITERUNGEN, KI_WIDGET, SPIEL_HUD, erweiterungenAus, modulSchalten, widgetAktiv, widgetsAus, widgetsImSpace } from "../src/erweiterungen"
 
 describe("Widgets (Teil 8, 04.10.2026)", () => {
   it("das HUD ist das erste Widget im Verzeichnis", () => {
     const widgets = widgetsAus()
-    expect(widgets.map((w) => w.id)).toEqual([SPIEL_HUD])
+    expect(widgets.map((w) => w.id)).toEqual([SPIEL_HUD, KI_WIDGET])
     expect(widgets[0]).toMatchObject({ art: "widget", name: "HUD", reife: "beta", bekannt: true })
+  })
+
+  it("die KI ist das zweite Widget (DEFINITION 13.11, 05.10.2026)", () => {
+    expect(widgetsAus().find((w) => w.id === KI_WIDGET)).toMatchObject({ art: "widget", name: "KI", reife: "beta" })
   })
 
   it("die Wahl liegt in Group.data.widgets; Unbekanntes bleibt stehen", () => {

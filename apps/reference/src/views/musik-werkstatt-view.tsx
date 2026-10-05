@@ -5,8 +5,9 @@
 // dieses Browsers (`musik-werkstatt-dienst`), denn sie gilt je Rechner (15.4).
 
 import { useMemo, useState } from "react"
-import { WERKSTATT_VORGABE, werkstatt } from "@musik/core"
+import { WERKSTATT_VORGABE, musikKiAngebot, werkstatt } from "@musik/core"
 import { MusikWerkstatt } from "@musik/ui"
+import { useKiAngebot } from "./ki-angebot"
 
 const SCHLUESSEL = "musik-werkstatt-dienst"
 
@@ -17,6 +18,8 @@ function gemerkt(): string {
 export default function MusikWerkstattView() {
   const [adresse, setAdresse] = useState(gemerkt)
   const dienst = useMemo(() => werkstatt(adresse), [adresse])
+  // Was die Werkstatt der KI im Widget anbietet, solange sie offen ist (DEFINITION 13.11).
+  useKiAngebot("musik-werkstatt", useMemo(() => musikKiAngebot(dienst), [dienst]))
   const merken = (neu: string) => {
     try {
       if (neu === WERKSTATT_VORGABE) localStorage.removeItem(SCHLUESSEL)

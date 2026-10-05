@@ -46,6 +46,7 @@ import { MeinProfil, persoenlicherSpace } from "./views/mein-profil"
 import { ProjektEntwurfHost } from "./views/projekt-entwurf-host"
 import { MeinBlindDateKnopf } from "./views/mein-blind-date"
 import { SpielHudHost } from "./views/spiel-hud-host"
+import { KiWidgetHost } from "./views/ki-widget-host"
 import { connectorWahl, wahlMerken } from "./connector-wahl"
 // Der Kreis bekommt seinen Raum von der App (Spec kreis, "Der Raum-Adapter").
 // LiveKit unter der Domain der App traegt Bild und Ton (kreisDienste); `?kreis=lokal` waehlt den
@@ -439,6 +440,8 @@ function Home({ activeConnectorId, onConnectorChange }: { activeConnectorId: str
         <KonferenzBeitrittHost />
         {/* Das HUD des Real Life Game, ein Widget je Space (DEFINITION 14.8). */}
         <SpielHudHost />
+        {/* Die KI als Widget, mit den Werkzeugen des offenen Moduls (DEFINITION 13.11). */}
+        <KiWidgetHost />
         <ProfilePanelHost
           userId={profileUserId}
           currentUser={currentUser}
