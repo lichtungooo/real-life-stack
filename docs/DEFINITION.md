@@ -1732,6 +1732,26 @@ Der Dienst wird einmal eingerichtet (Installer wie bei app-scout, Symbol im Star
 3. Cover-Raster mit Kandidaten.
 4. Installer für den Dienst.
 
+### 15.8 Die Quellen: Liste, Mix, Shazam, Wunschliste
+
+Timo am 06.10.2026: *"Dann mach erstmal alle Funktionen, die es braucht."* Gemeint ist alles, was Track-Forge heute nur auf der Kommandozeile oder in der alten Weboberfläche kann.
+
+**Das Bild bleibt Quelle → Rezept → Ziel.** Oben wählt der Mensch die Quelle: **Ordner** (wie bisher), **Liste** (hineinkopiert oder als TXT, CSV, M3U), **Mix** (Link zu YouTube, SoundCloud oder Mixcloud; die Trackliste kommt aus Kapiteln, Beschreibung und Kommentaren, auf Wunsch aus dem Klang über Shazam), **Shazam** (die eigene Bibliothek, über die Anmeldung im Browser dieses Rechners) und **Wunschliste** (was Soulseek nicht fand). Jede dieser Quellen ergibt eine Liste „Interpret - Titel“ in derselben Liste der Maske. Der Hauptknopf heißt dann „n Tracks laden und schreiben“: Soulseek lädt in den Ordner `<Musikordner>/<Name>`, danach läuft derselbe Lauf mit demselben Rezept wie bei einem Ordner, das Ergebnis liegt in `<Name> (432 Hz)`. Was nicht gefunden wird, landet in der Wunschliste.
+
+| Werkzeug | Was | Schreibt |
+|---|---|---|
+| `liste_lesen` | Text oder Datei (TXT, CSV, M3U) → Tracks „Interpret - Titel“, Doppelte einmal | nein |
+| `mix_tracklist` | Link → Trackliste; mit `klang` über Shazam, Fortschritt als Datenstrom | nein |
+| `shazam_bibliothek` | die eigene Shazam-Bibliothek über die Anmeldung im Browser | nein |
+| `laden` | Tracks über Soulseek laden, dann der Lauf nach Rezept; Fortschritt als Datenstrom | ja, nur `<Musikordner>/<Name>` und das Ziel |
+| `wunschliste`, `wunschliste_entfernen` | was fehlt, und einen Eintrag streichen | nur die Wunschliste |
+| `soulseek_einstellungen` | Zugang (geht hinein, nie heraus), Bitrate, Format, Länge, gleichzeitige Downloads | nur die Einstellung |
+| `stil_jahr`, `cover_nachzug` | in einem fertigen Ordner nur Stil und Jahr neu, oder nur die Cover neu prüfen | ja, nur im fertigen Ordner |
+
+Regeln: Die Musik bleibt beim Menschen (15.5.1); Soulseek lädt auf seinen Rechner. Zugangsdaten bleiben im Dienst. Die KI im Widget bekommt `liste_lesen`, `mix_tracklist` und `wunschliste`; `laden` nur mit Rückfrage. Die alten Wege `--improve` und `--manual-fix` gehen in Rezept und Inspektor auf und bekommen keine eigene Fläche.
+
+**Im Auftrag vom 2026-10-06 enthalten** (Timo: *"Dann mach erstmal alle Funktionen, die es braucht."*)
+
 **Naht:** keine neue (Registerzeile in der vorhandenen Schicht).
 
 **Freigegeben:** Timo, 2026-10-05
