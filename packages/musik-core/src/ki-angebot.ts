@@ -88,7 +88,7 @@ export function musikKiAngebot(dienst: Werkstatt): MusikKiAngebot {
         parameter: { type: "object", properties: PFAD, required: ["pfad"] },
         ausfuehren: async (a) => {
           const p = await dienst.pruefung(String(a.pfad))
-          return { luecken: p.luecken, tracks: p.tracks.map((t) => ({ datei: t.datei, jahr: t.jahr || null, stil: t.stil || null, cover_px: t.cover_px || null })) }
+          return { luecken: p.luecken, tracks: p.tracks.map((t) => ({ datei: t.datei, pfad: t.pfad, jahr: t.jahr || null, stil: t.stil || null, cover_px: t.cover_px || null })) }
         },
       },
       {
@@ -120,6 +120,19 @@ export function musikKiAngebot(dienst: Werkstatt): MusikKiAngebot {
           if (l.ergebnis) return { pfad: l.pfad, fertig: true, ziel: l.ergebnis.ziel, tracks: l.ergebnis.tracks, doppel: l.ergebnis.doppel, luecken: l.ergebnis.pruefung?.luecken }
           return { pfad: l.pfad, schritt: l.schritt, nr: l.nr, gesamt: l.gesamt }
         },
+      },
+      {
+        name: "cover_kandidaten", titel: "Sucht Cover zur Wahl", schreibt: false,
+        beschreibung: "Cover zur Wahl für eine Datei (voller Pfad aus pruefung): je Quelle Beatport, iTunes, Discogs bis zu vier, in der Reihenfolge der Regel.",
+        parameter: { type: "object", properties: { datei: { type: "string", description: "voller Pfad der Datei" } }, required: ["datei"] },
+        ausfuehren: (a) => dienst.coverKandidaten(String(a.datei)),
+      },
+      {
+        name: "cover_setzen", titel: "Setzt ein Cover", schreibt: true,
+        beschreibung: "Setzt das Cover einer Datei aus der url eines Kandidaten. Nur in fertigen Ordnern „(432 Hz)“.",
+        parameter: { type: "object", properties: { datei: { type: "string" }, url: { type: "string" } }, required: ["datei", "url"] },
+        frage: (a) => `Die KI möchte für „${name(String(a.datei))}“ ein neues Cover setzen.`,
+        ausfuehren: (a) => dienst.coverSetzen(String(a.datei), { url: String(a.url) }),
       },
     ],
   }

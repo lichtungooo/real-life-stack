@@ -54,10 +54,15 @@ const REZEPT = [
   { id: "bpm", titel: "BPM", satz: "Tempo messen.", vorgabe: false },
 ]
 
+const AIR = String.raw`D:\Music\Beat (432 Hz)\Air - La Femme.mp3`
+
 function dienstNachbau() {
   const pruefungZiel = {
     pfad: "D:\\Music\\Beat (432 Hz)", luecken: {},
-    tracks: [{ datei: "Moby - Porcelain.mp3", interpret: "Moby", titel: "Porcelain", jahr: 1999, stil: "Downtempo / Ambient", cover_px: 1400, in_432: true }],
+    tracks: [
+      { datei: "Moby - Porcelain.mp3", pfad: String.raw`D:\Music\Beat (432 Hz)\Moby - Porcelain.mp3`, interpret: "Moby", titel: "Porcelain", jahr: 1999, stil: "Downtempo / Ambient", cover_px: 1400, in_432: true },
+      { datei: "Air - La Femme.mp3", pfad: AIR, interpret: "Air", titel: "La Femme", jahr: 1998, stil: "Downtempo", cover_px: 0, in_432: true },
+    ],
   }
   const holen = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
     const u = String(url)
@@ -80,6 +85,14 @@ function dienstNachbau() {
       return new Response(zeilen.map((z) => JSON.stringify(z)).join("\n") + "\n", { status: 200 })
     }
     if (u.endsWith("/werkzeug/korrektur")) return antwort({ ...a })
+    if (u.endsWith("/werkzeug/cover_bild")) return antwort({ datei: a.datei, px: 0, bild: "" })
+    if (u.endsWith("/werkzeug/cover_kandidaten")) {
+      return antwort({ datei: a.datei, kandidaten: [
+        { quelle: "Discogs", release: "Moon Safari", jahr: 1998, url: "https://i.discogs.com/gross.jpg", vorschau: "https://i.discogs.com/klein.jpg" },
+        { quelle: "iTunes", release: "Moon Safari (Deluxe)", jahr: 2008, url: "https://is1.mzstatic.com/gross.jpg", vorschau: "https://is1.mzstatic.com/klein.jpg" },
+      ] })
+    }
+    if (u.endsWith("/werkzeug/cover_setzen")) return antwort({ gesetzt: true, datei: a.datei, px: 1200 })
     return new Response("unbekannt", { status: 422 })
   })
   return { dienst: werkstatt("http://127.0.0.1:8765", holen as unknown as typeof fetch), holen }
@@ -160,6 +173,28 @@ describe("TrackForge", () => {
     await klicken(ort, "Nur die 1 Tracks hier")
     expect(koerper(holen, "/werkzeug/pruefung")).toEqual([{ pfad: "D:\\Music\\Beat", rekursiv: false }])
     expect(ort.textContent).toContain("Moby - Porcelain.mp3")
+  })
+
+  it("im fertigen Ordner wählt der Inspektor ein Cover aus den Kandidaten", async () => {
+    const { dienst, holen } = dienstNachbau()
+    const ort = await zeigen(dienst, { anfangsOrt: String.raw`D:\Music\Beat (432 Hz)` })
+    expect(ort.textContent).toContain("Lücken 1")
+    await klicken(ort, "Air - La Femme.mp3")
+    const inspektor = ort.querySelector('[aria-label="Inspektor"]') as HTMLElement
+    expect(inspektor.textContent).toContain("kein Cover")
+    expect(koerper(holen, "/werkzeug/cover_kandidaten")).toEqual([{ datei: AIR }])
+    await klicken(inspektor, "Cover von Discogs setzen: Moon Safari, 1998")
+    expect(koerper(holen, "/werkzeug/cover_setzen")).toEqual([{ datei: AIR, url: "https://i.discogs.com/gross.jpg" }])
+    expect(inspektor.textContent).toContain("Cover gesetzt, 1200 px.")
+    expect(ort.textContent).toContain("Lücken 0")
+  })
+
+  it("vor dem Schreiben verweist der Inspektor auf das Cover danach", async () => {
+    const { dienst, holen } = dienstNachbau()
+    const ort = await zeigen(dienst)
+    await klicken(ort, "Moby - Porcelain.mp3")
+    expect(ort.textContent).toContain("Nach dem Schreiben wählst du hier das Cover")
+    expect(koerper(holen, "/werkzeug/cover_kandidaten")).toEqual([])
   })
 
   it("eine Vorlage setzt die Häkchen auf einen Schlag", async () => {

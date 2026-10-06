@@ -51,6 +51,8 @@ export type Vorschau = Offen & { pfad: string; ziel: string; tracks: VorschauTra
 
 export type PruefTrack = Offen & {
   datei: string
+  /** Der volle Pfad, für Werkzeuge an einer einzelnen Datei (Cover). */
+  pfad?: string
   bpm?: number
   interpret: string
   titel: string
@@ -64,6 +66,12 @@ export type Pruefung = Offen & {
   tracks: PruefTrack[]
   luecken: Record<string, string[]>
 }
+
+/** Ein Cover zur Wahl (15.3): `url` groß, `vorschau` klein, beides öffentliche https-Adressen. */
+export type CoverKandidat = Offen & { quelle: string; release: string; jahr: number; url: string; vorschau: string }
+export type CoverKandidaten = Offen & { datei: string; kandidaten: CoverKandidat[]; grund?: string }
+export type CoverBild = Offen & { datei: string; px: number; bild: string }
+export type CoverGesetzt = Offen & { gesetzt: boolean; px?: number; grund?: string }
 
 export type LaufErgebnis = Offen & { pfad: string; ziel: string; tracks: number; doppel: number; pruefung: Pruefung; rezept?: Rezept }
 
@@ -174,6 +182,10 @@ export function werkstatt(basis: string = WERKSTATT_VORGABE, holen: typeof fetch
     pruefung: (pfad: string, rekursiv = true) => rufen<Pruefung>("pruefung", { pfad, rekursiv }),
     korrektur: (datei: string, interpret: string, titel: string) =>
       rufen<Offen>("korrektur", { datei, interpret, titel }),
+    coverKandidaten: (datei: string) => rufen<CoverKandidaten>("cover_kandidaten", { datei }),
+    coverBild: (datei: string) => rufen<CoverBild>("cover_bild", { datei }),
+    /** Aus einer Adresse (`url`) oder einem eigenen Bild (`bild` als data-URL); nur in fertigen Ordnern. */
+    coverSetzen: (datei: string, quelle: { url: string } | { bild: string }) => rufen<CoverGesetzt>("cover_setzen", { datei, ...quelle }),
     aufraeumen: (pfad: string, bestaetigt = false) => rufen<Offen>("aufraeumen", { pfad, bestaetigt }),
     async *lauf(pfad: string, rekursiv = true, signal?: AbortSignal, rezept?: Rezept): AsyncGenerator<LaufMeldung> {
       const r = await holen(`${adresse}/werkzeug/lauf/strom`, {
@@ -209,3 +221,8 @@ export function istErgebnisOrdner(pfad: string): boolean {
 }
 
 export { musikKiAngebot, type MusikKiAngebot, type MusikKiWerkzeug } from "./ki-angebot.js"
+
+/** Liegt eine Datei in einem fertigen Ordner? Nur dort setzt die Werkstatt ein Cover (15.3). */
+export function liegtImErgebnis(datei: string): boolean {
+  return /\((432 Hz|Klartext)\)[\\/]/.test(datei)
+}

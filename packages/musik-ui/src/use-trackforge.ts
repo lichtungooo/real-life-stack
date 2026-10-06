@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { elternPfad, istErgebnisOrdner, rezeptVorgabe, type Ordner, type Rezept, type Werkstatt, type Zustand } from "@musik/core"
 import {
-  mitErgebnis, mitMeldung, mitVorschau, SOFORT_BIS, zeilenAusPruefung, type Filter, type Zeile,
+  mitCover, mitErgebnis, mitMeldung, mitVorschau, SOFORT_BIS, zeilenAusPruefung, type Filter, type Zeile,
 } from "./trackforge-logik.js"
 
 export type Phase = "bereit" | "laeuft" | "fertig"
@@ -166,6 +166,15 @@ export function useTrackForge(dienst: Werkstatt, o: { anfangsOrt?: string; anfan
     if (!istErgebnisOrdner(x.ort)) await planen(x.ort, x.rekursiv, x.rezept, runde.current)
   }, [dienst, planen])
 
+  /** Ein Cover setzen, aus einem Kandidaten oder einem eigenen Bild; nur in fertigen Ordnern (15.3). */
+  const coverSetzen = useCallback(async (alt: string, quelle: { url: string } | { bild: string }) => {
+    const z = jetzt.current.zeilen.find((x) => x.alt === alt)
+    if (!z?.pfad) return { gesetzt: false, grund: "Diese Datei ist noch nicht geschrieben." }
+    const r = await dienst.coverSetzen(z.pfad, quelle)
+    if (r.gesetzt && r.px) setze((x) => ({ zeilen: mitCover(x.zeilen, alt, r.px!) }))
+    return r
+  }, [dienst, setze])
+
   const originalLoeschen = useCallback(async (bestaetigt: boolean) => {
     const ort = jetzt.current.ort
     const a = await dienst.aufraeumen(ort, bestaetigt)
@@ -179,8 +188,8 @@ export function useTrackForge(dienst: Werkstatt, o: { anfangsOrt?: string; anfan
   }, [dienst, setze])
 
   return {
-    s,
-    verbinden, oeffnen, laden, ladenMit, setRezept, setRekursiv, schreiben, anhalten, korrigieren, originalLoeschen, einstellen,
+    s, dienst,
+    verbinden, oeffnen, laden, ladenMit, setRezept, setRekursiv, schreiben, anhalten, korrigieren, coverSetzen, originalLoeschen, einstellen,
     waehlen: (auswahl: string | null) => setze({ auswahl }),
     setFilter: (filter: Filter) => setze({ filter }),
   }

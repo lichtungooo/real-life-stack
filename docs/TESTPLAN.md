@@ -205,6 +205,8 @@ Jede Zeile ist eine Handlung mit einer Erwartung. Was abweicht, kommt in die Fun
 | Eine Zeile antippen | Rechts (am Handy als Vollbild) der Inspektor mit allen Feldern, Lücken rot, „Name berichtigen“. |
 | **n Tracks schreiben** | Der Balken läuft, die Zeilen bekommen ihren Zustand; am Ende **Ergebnis öffnen** und **Original in den Papierkorb …**. |
 | **Ergebnis öffnen** | Der fertige Ordner, jede Datei mit Jahr, Stil und Cover; Lücken rot. |
+| Im fertigen Ordner eine Zeile antippen | Im Inspektor unter „Cover“ das heutige Cover mit Größe, darunter Kandidaten von Beatport, iTunes und Discogs mit Quelle und Jahr (alte Tracks: Discogs zuerst). |
+| Einen Kandidaten antippen oder ein eigenes Bild hineinziehen | „Cover gesetzt, n px.“; die Zeile verliert ihre Cover-Lücke. Vor dem Schreiben steht dort nur der Hinweis auf danach. |
 
 ### F7. Die KI als Widget (DEFINITION 13.11)
 

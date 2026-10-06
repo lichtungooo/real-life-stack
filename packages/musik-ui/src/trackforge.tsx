@@ -4,12 +4,14 @@
  * Knopf. Vorbilder: Lexicon DJ, ImageOptim, A Better Finder Rename, MusicBrainz Picard.
  * Die Arbeit macht der Dienst auf dem eigenen Rechner; die Musik verlässt ihn nie.
  */
-import { useMemo, useState, type ReactNode } from "react"
+import { useEffect, useMemo, useState, type ReactNode } from "react"
 import {
   AlertTriangle, CheckCircle2, ChevronDown, ChevronRight, Circle, Folder, FolderOpen, HardDrive, Loader2,
-  Music, Play, RefreshCw, Square, Trash2, X, XCircle,
+  ImagePlus, Music, Play, RefreshCw, Square, Trash2, X, XCircle,
 } from "lucide-react"
-import { istErgebnisOrdner, type Rezept, type RezeptTeil, type Werkstatt, type Zustand } from "@musik/core"
+import {
+  istErgebnisOrdner, liegtImErgebnis, type CoverBild, type CoverKandidaten, type Rezept, type RezeptTeil, type Werkstatt, type Zustand,
+} from "@musik/core"
 import {
   aktiveVorlage, FILTER, filterZahlen, hatLuecke, mitVorlage, passt, pfadStuecke, VORLAGEN, zielName,
   type Zeile, type ZeilenZustand,
@@ -403,7 +405,9 @@ function Inspektor({ t }: { t: TrackForgeSteuerung }) {
           </div>
         ))}
       </dl>
-      {hatLuecke(z) && z.zustand !== "wartet" && <p className="px-4 py-2 text-xs text-amber-700 dark:text-amber-400">Diese Lücke füllt später die Wahl der Cover-Kandidaten oder ein Eintrag von Hand.</p>}
+      {z.pfad && liegtImErgebnis(z.pfad)
+        ? <CoverWahl t={t} z={z} />
+        : <p className="border-t px-4 py-3 text-xs text-muted-foreground">Nach dem Schreiben wählst du hier das Cover: Kandidaten von Beatport, iTunes und Discogs oder ein eigenes Bild.</p>}
       {!fertig && (
         <form className="space-y-2 border-t px-4 py-3" onSubmit={async (e) => { e.preventDefault(); await t.korrigieren(z.alt, interpret.trim(), titel.trim()); setGemerkt(true) }}>
           <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Name berichtigen</p>
@@ -414,6 +418,85 @@ function Inspektor({ t }: { t: TrackForgeSteuerung }) {
         </form>
       )}
     </aside>
+  )
+}
+
+/**
+ * Das Cover wählen (15.2, Phase 3): das heutige Cover, darunter Kandidaten von Beatport, iTunes
+ * und Discogs in der Reihenfolge der Regel, dazu ein eigenes Bild. Nur in fertigen Ordnern.
+ */
+function CoverWahl({ t, z }: { t: TrackForgeSteuerung; z: Zeile }) {
+  const [jetzt, setJetzt] = useState<CoverBild | null>(null)
+  const [wahl, setWahl] = useState<CoverKandidaten | null>(null)
+  const [setzt, setSetzt] = useState("")
+  const [meldung, setMeldung] = useState("")
+  const [ziehen, setZiehen] = useState(false)
+  useEffect(() => {
+    let aktiv = true
+    t.dienst.coverBild(z.pfad).then((b) => aktiv && setJetzt(b)).catch(() => undefined)
+    t.dienst.coverKandidaten(z.pfad).then((k) => aktiv && setWahl(k))
+      .catch((e) => aktiv && setWahl({ datei: z.pfad, kandidaten: [], grund: String((e as Error).message ?? e) }))
+    return () => { aktiv = false }
+  }, [t.dienst, z.pfad])
+
+  const setzen = async (quelle: { url: string } | { bild: string }, kennung: string) => {
+    setSetzt(kennung)
+    setMeldung("")
+    try {
+      const r = await t.coverSetzen(z.alt, quelle)
+      if (r.gesetzt) {
+        setMeldung(`Cover gesetzt, ${r.px} px.`)
+        setJetzt(await t.dienst.coverBild(z.pfad))
+      } else setMeldung(String(r.grund ?? "Das Cover ließ sich nicht setzen."))
+    } catch (e) {
+      setMeldung(String((e as Error).message ?? e))
+    } finally {
+      setSetzt("")
+    }
+  }
+  const eigenesBild = (datei: File | undefined) => {
+    if (!datei) return
+    const leser = new FileReader()
+    leser.onload = () => void setzen({ bild: String(leser.result) }, "eigen")
+    leser.readAsDataURL(datei)
+  }
+
+  return (
+    <section aria-label="Cover" className="space-y-3 border-t px-4 py-3">
+      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Cover</p>
+      <div className="flex items-center gap-3">
+        {jetzt?.bild
+          ? <img src={jetzt.bild} alt="Heutiges Cover" className="size-20 rounded-lg object-cover" />
+          : <span className="flex size-20 items-center justify-center rounded-lg border border-dashed border-destructive/60 text-xs text-destructive">kein Cover</span>}
+        <p className="text-sm">{jetzt ? (jetzt.px ? `${jetzt.px} px` : "Diese Datei trägt kein Cover.") : "…"}</p>
+      </div>
+      {!wahl && <Laedt text="Suche bei Beatport, iTunes und Discogs …" />}
+      {wahl?.grund && <p className="text-xs text-muted-foreground">{wahl.grund}</p>}
+      {wahl && !wahl.grund && !wahl.kandidaten.length && <p className="text-xs text-muted-foreground">Keine Quelle kennt diesen Track. Ein eigenes Bild geht immer.</p>}
+      {wahl && wahl.kandidaten.length > 0 && (
+        <ul className="grid grid-cols-3 gap-2" aria-label="Kandidaten">
+          {wahl.kandidaten.map((k) => (
+            <li key={k.url}>
+              <button type="button" disabled={Boolean(setzt)} onClick={() => void setzen({ url: k.url }, k.url)}
+                aria-label={`Cover von ${k.quelle} setzen: ${k.release}${k.jahr ? `, ${k.jahr}` : ""}`} title={k.release}
+                className="group relative block w-full overflow-hidden rounded-lg ring-1 ring-border hover:ring-2 hover:ring-primary disabled:opacity-60">
+                <img src={k.vorschau} alt="" loading="lazy" className="aspect-square w-full object-cover" />
+                <span className="absolute inset-x-0 bottom-0 truncate bg-black/60 px-1 py-0.5 text-[10px] text-white">{k.quelle}{k.jahr ? ` · ${k.jahr}` : ""}</span>
+                {setzt === k.url && <span className="absolute inset-0 flex items-center justify-center bg-background/60"><Loader2 className="size-5 animate-spin" aria-hidden /></span>}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <label onDragOver={(e) => { e.preventDefault(); setZiehen(true) }} onDragLeave={() => setZiehen(false)}
+        onDrop={(e) => { e.preventDefault(); setZiehen(false); eigenesBild(e.dataTransfer.files[0]) }}
+        className={`flex cursor-pointer items-center gap-2 rounded-lg border border-dashed px-3 py-2.5 text-sm ${ziehen ? "border-primary bg-primary/5" : "text-muted-foreground hover:bg-muted"}`}>
+        {setzt === "eigen" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <ImagePlus className="size-4" aria-hidden />}
+        Eigenes Bild wählen oder hierher ziehen
+        <input type="file" accept="image/*" className="sr-only" aria-label="Eigenes Cover" onChange={(e) => eigenesBild(e.target.files?.[0])} />
+      </label>
+      {meldung && <p role="status" className="text-xs">{meldung}</p>}
+    </section>
   )
 }
 

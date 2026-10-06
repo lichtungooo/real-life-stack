@@ -13,6 +13,8 @@ export interface Zeile {
   alt: string
   /** Der neue Name nach der Vorschau, sonst leer. */
   neu: string
+  /** Der volle Pfad der Datei, die heute auf der Platte liegt (für das Cover im Inspektor). */
+  pfad: string
   ordner: string
   interpret: string
   titel: string
@@ -28,7 +30,7 @@ export interface Zeile {
 }
 
 const LEER: Omit<Zeile, "alt"> = {
-  neu: "", ordner: "", interpret: "", titel: "", jahr: 0, stil: "", bpm: 0, coverPx: 0,
+  neu: "", pfad: "", ordner: "", interpret: "", titel: "", jahr: 0, stil: "", bpm: 0, coverPx: 0,
   album: false, doppelVon: "", logoCover: false, zustand: "wartet", meldung: "",
 }
 
@@ -36,7 +38,7 @@ const LEER: Omit<Zeile, "alt"> = {
 export function zeilenAusPruefung(p: Pruefung, fertigerOrdner = false): Zeile[] {
   return p.tracks.map((t) => {
     const z: Zeile = {
-      ...LEER, alt: t.datei, interpret: t.interpret ?? "", titel: t.titel ?? "", jahr: t.jahr || 0,
+      ...LEER, alt: t.datei, pfad: t.pfad ?? "", interpret: t.interpret ?? "", titel: t.titel ?? "", jahr: t.jahr || 0,
       stil: t.stil || "", bpm: Number(t.bpm ?? 0) || 0, coverPx: t.cover_px || 0,
     }
     if (fertigerOrdner) {
@@ -61,6 +63,15 @@ export function hatLuecke(z: Zeile): boolean {
   return !z.jahr || !z.stil || !z.coverPx
 }
 
+/** Ein neues Cover in eine Zeile übernehmen; eine fertige Zeile ohne Lücke wird grün. */
+export function mitCover(zeilen: readonly Zeile[], alt: string, px: number): Zeile[] {
+  return zeilen.map((z) => {
+    if (z.alt !== alt) return z
+    const neu = { ...z, coverPx: px }
+    return z.zustand === "blick" || z.zustand === "fertig" ? { ...neu, zustand: hatLuecke(neu) ? "blick" : "fertig" } : neu
+  })
+}
+
 /** Eine Meldung des Laufs trägt den neuen Namen; sie führt den Zustand der passenden Zeile fort. */
 export function mitMeldung(zeilen: readonly Zeile[], m: LaufMeldung): Zeile[] {
   if (m.art !== "fortschritt") return zeilen as Zeile[]
@@ -83,7 +94,7 @@ export function mitErgebnis(zeilen: readonly Zeile[], p: Pruefung): Zeile[] {
   return zeilen.map((z) => {
     const t = je.get(z.neu)
     if (!t) return z.doppelVon ? { ...z, zustand: "fertig", meldung: "Doppel, die bessere Fassung bleibt" } : z
-    const neu = { ...z, jahr: t.jahr || 0, stil: t.stil || "", coverPx: t.cover_px || 0, bpm: Number(t.bpm ?? z.bpm) || 0 }
+    const neu = { ...z, pfad: t.pfad ?? z.pfad, jahr: t.jahr || 0, stil: t.stil || "", coverPx: t.cover_px || 0, bpm: Number(t.bpm ?? z.bpm) || 0 }
     return { ...neu, zustand: z.zustand === "fehler" ? "fehler" : hatLuecke(neu) ? "blick" : "fertig" }
   })
 }
