@@ -96,11 +96,18 @@ export function rezeptVorgabe(teile: readonly RezeptTeil[]): Rezept {
   return Object.fromEntries(teile.filter((t) => !t.immer).map((t) => [t.id, t.vorgabe !== false]))
 }
 
-/** Eine Zeile aus dem Datenstrom des Laufs: Fortschritt, am Ende Ergebnis oder Fehler. */
-export type LaufMeldung =
+/** Eine Zeile aus einem Datenstrom des Dienstes: Fortschritt, am Ende Ergebnis oder Fehler. */
+export type StromMeldung<E> =
   | { art: "fortschritt"; schritt: string; nr: number; gesamt: number; datei: string; mehr: Offen }
-  | { art: "ergebnis"; ergebnis: LaufErgebnis }
+  | { art: "ergebnis"; ergebnis: E }
   | { art: "fehler"; text: string }
+export type LaufMeldung = StromMeldung<LaufErgebnis>
+
+/** Eine Liste „Interpret - Titel“ aus einer Quelle (DEFINITION 15.8). */
+export type TrackListe = Offen & { tracks: string[]; name?: string; grund?: string; quelle?: string; sicherheit?: string; url?: string }
+export type LadenErgebnis = Offen & { ordner?: string; ziel?: string; tracks?: number; geladen: number; fehlt?: string[]; lauf?: LaufErgebnis | null; grund?: string }
+export type WunschTrack = Offen & { track: string; versuche: number; letzter: string; grund: string; quelle: string }
+export type SoulseekStand = Offen & { eingerichtet: boolean; benutzer: string; suche: Record<string, number | string | boolean> }
 
 export class WerkstattFehler extends Error {
   constructor(public readonly status: number, text: string) {
@@ -109,7 +116,7 @@ export class WerkstattFehler extends Error {
 }
 
 /** Liest einen NDJSON-Datenstrom Zeile für Zeile; unlesbare Zeilen fallen sichtbar als Fehler-Meldung an. */
-export async function* zeilenLesen(strom: ReadableStream<Uint8Array>): AsyncGenerator<LaufMeldung> {
+export async function* zeilenLesen<E = LaufErgebnis>(strom: ReadableStream<Uint8Array>): AsyncGenerator<StromMeldung<E>> {
   const leser = strom.pipeThrough(new TextDecoderStream()).getReader()
   let rest = ""
   for (;;) {
@@ -118,13 +125,13 @@ export async function* zeilenLesen(strom: ReadableStream<Uint8Array>): AsyncGene
     const zeilen = rest.split("\n")
     rest = done ? "" : zeilen.pop() ?? ""
     for (const zeile of zeilen) {
-      if (zeile.trim()) yield meldungAus(zeile)
+      if (zeile.trim()) yield meldungAus<E>(zeile)
     }
     if (done) return
   }
 }
 
-export function meldungAus(zeile: string): LaufMeldung {
+export function meldungAus<E = LaufErgebnis>(zeile: string): StromMeldung<E> {
   let daten: Offen
   try {
     daten = JSON.parse(zeile) as Offen
@@ -142,7 +149,7 @@ export function meldungAus(zeile: string): LaufMeldung {
       mehr: f,
     }
   }
-  if (daten.ergebnis) return { art: "ergebnis", ergebnis: daten.ergebnis as LaufErgebnis }
+  if (daten.ergebnis) return { art: "ergebnis", ergebnis: daten.ergebnis as E }
   if (daten.fehler) return { art: "fehler", text: String(daten.fehler) }
   return { art: "fehler", text: `Unbekannte Zeile vom Dienst: ${zeile.slice(0, 80)}` }
 }
@@ -159,6 +166,21 @@ export function werkstatt(basis: string = WERKSTATT_VORGABE, holen: typeof fetch
     })
     if (!r.ok) throw new WerkstattFehler(r.status, await r.text())
     return (await r.json()) as T
+  }
+
+  /** Ein Werkzeug mit Fortschritt: der Datenstrom unter `/werkzeug/<name>/strom`. */
+  async function* strom<E>(name: string, angaben: Record<string, unknown>, signal?: AbortSignal): AsyncGenerator<StromMeldung<E>> {
+    const r = await holen(`${adresse}/werkzeug/${encodeURIComponent(name)}/strom`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(angaben),
+      signal,
+    })
+    if (!r.ok || !r.body) {
+      yield { art: "fehler", text: r.ok ? "Der Dienst gab keinen Datenstrom." : await r.text() }
+      return
+    }
+    yield* zeilenLesen<E>(r.body)
   }
 
   return {
@@ -187,19 +209,19 @@ export function werkstatt(basis: string = WERKSTATT_VORGABE, holen: typeof fetch
     /** Aus einer Adresse (`url`) oder einem eigenen Bild (`bild` als data-URL); nur in fertigen Ordnern. */
     coverSetzen: (datei: string, quelle: { url: string } | { bild: string }) => rufen<CoverGesetzt>("cover_setzen", { datei, ...quelle }),
     aufraeumen: (pfad: string, bestaetigt = false) => rufen<Offen>("aufraeumen", { pfad, bestaetigt }),
-    async *lauf(pfad: string, rekursiv = true, signal?: AbortSignal, rezept?: Rezept): AsyncGenerator<LaufMeldung> {
-      const r = await holen(`${adresse}/werkzeug/lauf/strom`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ pfad, rekursiv, ...(rezept ? { rezept } : {}) }),
-        signal,
-      })
-      if (!r.ok || !r.body) {
-        yield { art: "fehler", text: r.ok ? "Der Dienst gab keinen Datenstrom." : await r.text() }
-        return
-      }
-      yield* zeilenLesen(r.body)
-    },
+    lauf: (pfad: string, rekursiv = true, signal?: AbortSignal, rezept?: Rezept) =>
+      strom<LaufErgebnis>("lauf", { pfad, rekursiv, ...(rezept ? { rezept } : {}) }, signal),
+    // Die Quellen (DEFINITION 15.8)
+    liste: (text: string, dateiname = "") => rufen<TrackListe>("liste_lesen", { text, dateiname }),
+    mix: (url: string, klang = false, signal?: AbortSignal) => strom<TrackListe>("mix_tracklist", { url, klang }, signal),
+    shazam: (cookies = "") => rufen<TrackListe>("shazam_bibliothek", { cookies }),
+    laden: (tracks: string[], name: string, rezept?: Rezept, signal?: AbortSignal) =>
+      strom<LadenErgebnis>("laden", { tracks, name, ...(rezept ? { rezept } : {}) }, signal),
+    wunschliste: () => rufen<Offen & { pfad: string; tracks: WunschTrack[] }>("wunschliste"),
+    wunschlisteEntfernen: (track: string) => rufen<Offen & { entfernt: boolean }>("wunschliste_entfernen", { track }),
+    soulseek: (werte?: Record<string, unknown>) => rufen<SoulseekStand>("soulseek_einstellungen", werte ? { werte } : {}),
+    stilJahr: (pfad: string, signal?: AbortSignal) => strom<Offen & { pruefung?: Pruefung; grund?: string }>("stil_jahr", { pfad }, signal),
+    coverNachzug: (pfad: string) => rufen<Offen & { geaendert?: number; pruefung?: Pruefung; grund?: string }>("cover_nachzug", { pfad }),
   }
 }
 

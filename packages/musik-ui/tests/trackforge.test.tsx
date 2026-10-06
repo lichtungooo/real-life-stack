@@ -55,8 +55,9 @@ const REZEPT = [
 ]
 
 const AIR = String.raw`D:\Music\Beat (432 Hz)\Air - La Femme.mp3`
+const NL = String.fromCharCode(10)
 
-function dienstNachbau() {
+function dienstNachbau(o: { soulseek?: boolean } = {}) {
   const pruefungZiel = {
     pfad: "D:\\Music\\Beat (432 Hz)", luecken: {},
     tracks: [
@@ -68,7 +69,7 @@ function dienstNachbau() {
     const u = String(url)
     const a = init?.body ? JSON.parse(String(init.body)) : {}
     if (u.endsWith("/gesundheit")) return antwort({ name: "w", version: "0.1.0", werkzeuge: [] })
-    if (u.endsWith("/werkzeug/zustand")) return antwort({ version: "0.1.0", rezept: REZEPT, discogs: true, soulseek: false, ffmpeg: true, bpm_messung: true, korrekturliste: "D:\\Music\\k.csv", musikordner: "D:\\Music\\Beat" })
+    if (u.endsWith("/werkzeug/zustand")) return antwort({ version: "0.1.0", rezept: REZEPT, discogs: true, soulseek: Boolean(o.soulseek), ffmpeg: true, bpm_messung: true, korrekturliste: "D:\\Music\\k.csv", musikordner: "D:\\Music\\Beat" })
     if (u.endsWith("/werkzeug/ordner")) return antwort({ pfad: a.pfad, tracks: a.pfad === "D:\\Music\\Beat" ? 1 : 0, unterordner: [] })
     if (u.endsWith("/werkzeug/pruefung")) {
       if (a.pfad.endsWith("(432 Hz)")) return antwort(pruefungZiel)
@@ -93,6 +94,20 @@ function dienstNachbau() {
       ] })
     }
     if (u.endsWith("/werkzeug/cover_setzen")) return antwort({ gesetzt: true, datei: a.datei, px: 1200 })
+    if (u.endsWith("/werkzeug/liste_lesen")) return antwort({ tracks: String(a.text).split(NL).filter(Boolean), name: "" })
+    if (u.endsWith("/werkzeug/wunschliste")) return antwort({ pfad: "x", tracks: [{ track: "Air - Unbekannt", versuche: 2, letzter: "", grund: "", quelle: "" }] })
+    if (u.endsWith("/werkzeug/wunschliste_entfernen")) return antwort({ track: a.track, entfernt: true })
+    if (u.endsWith("/werkzeug/laden/strom")) {
+      const zeilen = [
+        { fortschritt: { schritt: "laden", nr: 1, gesamt: 2, datei: "Moby - Porcelain" } },
+        { ergebnis: { ordner: String.raw`D:\Music\Mein Set`, ziel: String.raw`D:\Music\Mein Set (432 Hz)`, tracks: 2, geladen: 1, fehlt: ["Air - Unbekannt"], lauf: { ziel: String.raw`D:\Music\Beat (432 Hz)`, tracks: 1, doppel: 0, pfad: "", pruefung: pruefungZiel } } },
+      ]
+      return new Response(zeilen.map((z) => JSON.stringify(z)).join(NL) + NL, { status: 200 })
+    }
+    if (u.endsWith("/werkzeug/stil_jahr/strom")) {
+      const zeilen = [{ fortschritt: { schritt: "stil_jahr", nr: 1, gesamt: 1, datei: "Air - La Femme.mp3", stil: "Downtempo", jahr: 1998 } }, { ergebnis: { pfad: a.pfad } }]
+      return new Response(zeilen.map((z) => JSON.stringify(z)).join(NL) + NL, { status: 200 })
+    }
     return new Response("unbekannt", { status: 422 })
   })
   return { dienst: werkstatt("http://127.0.0.1:8765", holen as unknown as typeof fetch), holen }
@@ -195,6 +210,55 @@ describe("TrackForge", () => {
     await klicken(ort, "Moby - Porcelain.mp3")
     expect(ort.textContent).toContain("Nach dem Schreiben wählst du hier das Cover")
     expect(koerper(holen, "/werkzeug/cover_kandidaten")).toEqual([])
+  })
+
+  it("eine Liste wird gelesen, ohne Soulseek-Zugang steht der Hinweis, mit Zugang lädt der Knopf und führt ins Ergebnis", async () => {
+    const setze = (feld: HTMLTextAreaElement | HTMLInputElement, wert: string) => {
+      const proto = feld instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype
+      Object.getOwnPropertyDescriptor(proto, "value")!.set!.call(feld, wert)
+      feld.dispatchEvent(new Event("input", { bubbles: true }))
+    }
+    const ohne = dienstNachbau()
+    let ort = await zeigen(ohne.dienst)
+    await klicken(ort, "Liste")
+    await act(async () => { setze(ort.querySelector<HTMLTextAreaElement>('textarea[aria-label="Trackliste"]')!, ["Moby - Porcelain", "Air - Unbekannt"].join(NL)) })
+    await klicken(ort, "Liste lesen")
+    expect(ort.textContent).toContain("Soulseek-Zugang")
+    expect(knopf(ort, "2 Tracks laden und schreiben").disabled).toBe(true)
+    act(() => { wurzeln.forEach((w) => w.unmount()) })
+    document.body.innerHTML = ""
+
+    const mit = dienstNachbau({ soulseek: true })
+    ort = await zeigen(mit.dienst)
+    await klicken(ort, "Liste")
+    await act(async () => { setze(ort.querySelector<HTMLTextAreaElement>('textarea[aria-label="Trackliste"]')!, ["Moby - Porcelain", "Air - Unbekannt"].join(NL)) })
+    await klicken(ort, "Liste lesen")
+    await act(async () => { setze(ort.querySelector<HTMLInputElement>('input[aria-label="Name des Ordners"]')!, "Mein Set") })
+    expect(ort.textContent).toContain("Mein Set (432 Hz)")
+    await klicken(ort, "2 Tracks laden und schreiben")
+    expect(koerper(mit.holen, "/werkzeug/laden/strom")[0]).toEqual({ tracks: ["Moby - Porcelain", "Air - Unbekannt"], name: "Mein Set", rezept: { hz432: true, cover: true, stil_jahr: true, bpm: false } })
+    expect(ort.textContent).toContain("1 geladen · 1 in die Wunschliste")
+    expect(ort.querySelector('[aria-label="nicht gefunden"]')).not.toBeNull()
+    await klicken(ort, "Ergebnis öffnen")
+    expect(ort.querySelector('[aria-current="location"]')?.textContent).toBe("Beat (432 Hz)")
+  })
+
+  it("die Wunschliste bringt ihre Tracks mit und streicht einen", async () => {
+    const { dienst, holen } = dienstNachbau({ soulseek: true })
+    const ort = await zeigen(dienst)
+    await klicken(ort, "Wunschliste")
+    expect(ort.textContent).toContain("2× versucht")
+    expect(ort.textContent).toContain("1 Tracks laden und schreiben")
+    await klicken(ort, "Air - Unbekannt aus der Wunschliste streichen")
+    expect(koerper(holen, "/werkzeug/wunschliste_entfernen")).toEqual([{ track: "Air - Unbekannt" }])
+  })
+
+  it("im fertigen Ordner zieht ein Knopf Stil und Jahr nach", async () => {
+    const { dienst, holen } = dienstNachbau()
+    const ort = await zeigen(dienst, { anfangsOrt: String.raw`D:\Music\Beat (432 Hz)` })
+    await klicken(ort, "Stil und Jahr neu")
+    expect(koerper(holen, "/werkzeug/stil_jahr/strom")).toEqual([{ pfad: String.raw`D:\Music\Beat (432 Hz)` }])
+    expect(ort.textContent).toContain("fertiger Ordner")
   })
 
   it("eine Vorlage setzt die Häkchen auf einen Schlag", async () => {

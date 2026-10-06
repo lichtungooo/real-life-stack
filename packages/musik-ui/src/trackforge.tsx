@@ -16,7 +16,8 @@ import {
   aktiveVorlage, FILTER, filterZahlen, hatLuecke, mitVorlage, passt, pfadStuecke, VORLAGEN, zielName,
   type Zeile, type ZeilenZustand,
 } from "./trackforge-logik.js"
-import { useTrackForge, type TrackForgeSteuerung } from "./use-trackforge.js"
+import { QuellenFlaeche } from "./quellen.js"
+import { useTrackForge, type Quelle, type TrackForgeSteuerung } from "./use-trackforge.js"
 
 export type TrackForgeProps = {
   dienst: Werkstatt
@@ -47,15 +48,15 @@ export function TrackForge({ dienst, onAdresse, anfangsOrt, anfangsRezept, onOrt
           </button>
           <div className={`${rezeptOffen ? "block" : "hidden"} lg:block`}>
             <RezeptBereich t={t} />
-            <WerkstattBereich zustand={t.s.zustand!} adresse={dienst.adresse} onAdresse={onAdresse} onEinstellen={t.einstellen} />
+            <WerkstattBereich zustand={t.s.zustand!} adresse={dienst.adresse} onAdresse={onAdresse} onEinstellen={t.einstellen} t={t} />
           </div>
         </aside>
         <main className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <Liste t={t} />
+          {t.s.quelle === "ordner" ? <Liste t={t} /> : <QuellenFlaeche key={t.s.quelle} t={t} quelle={t.s.quelle} />}
         </main>
-        {t.s.auswahl && <Inspektor key={t.s.auswahl} t={t} />}
+        {t.s.quelle === "ordner" && t.s.auswahl && <Inspektor key={t.s.auswahl} t={t} />}
       </div>
-      <Handeln t={t} />
+      {t.s.quelle === "ordner" && <Handeln t={t} />}
     </div>
   )
 }
@@ -114,7 +115,15 @@ function DienstFehlt({ adresse, onNochmal, onAdresse }: { adresse: string; onNoc
   )
 }
 
-/** Die Quelle: Adresszeile wie im Explorer, dazu die Unterordner zum Hineingehen. */
+const QUELLEN: { id: Quelle; label: string }[] = [
+  { id: "ordner", label: "Ordner" },
+  { id: "liste", label: "Liste" },
+  { id: "mix", label: "Mix" },
+  { id: "shazam", label: "Shazam" },
+  { id: "wunsch", label: "Wunschliste" },
+]
+
+/** Die Quelle: Ordner, Liste, Mix, Shazam, Wunschliste (15.8); beim Ordner die Adresszeile wie im Explorer. */
 function QuellZeile({ t }: { t: TrackForgeSteuerung }) {
   const [offen, setOffen] = useState(false)
   const { ort, ordner, rekursiv } = t.s
@@ -122,6 +131,15 @@ function QuellZeile({ t }: { t: TrackForgeSteuerung }) {
   const gehe = (p: string) => { setOffen(false); void t.oeffnen(p) }
   return (
     <div className="relative flex flex-wrap items-center gap-x-3 gap-y-2 border-b px-4 py-2.5">
+      <div role="tablist" aria-label="Woher die Tracks kommen" className="flex shrink-0 gap-0.5 rounded-lg bg-muted p-0.5">
+        {QUELLEN.map((x) => (
+          <button key={x.id} type="button" role="tab" aria-selected={t.s.quelle === x.id} onClick={() => { setOffen(false); t.setQuelle(x.id) }}
+            className={`rounded-md px-2.5 py-1 text-xs ${t.s.quelle === x.id ? "bg-background font-medium shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
+            {x.label}
+          </button>
+        ))}
+      </div>
+      {t.s.quelle === "ordner" && (<>
       <nav aria-label="Quelle" className="flex min-w-0 flex-1 flex-wrap items-center gap-0.5 text-sm">
         <button type="button" onClick={() => gehe("")} className="flex items-center gap-1 rounded-md px-1.5 py-1 text-muted-foreground hover:bg-muted hover:text-foreground">
           <HardDrive className="size-4" aria-hidden /> <span className="sr-only sm:not-sr-only">Dieser Rechner</span>
@@ -147,7 +165,8 @@ function QuellZeile({ t }: { t: TrackForgeSteuerung }) {
           <input type="checkbox" checked={rekursiv} onChange={(e) => t.setRekursiv(e.target.checked)} /> mit Unterordnern
         </label>
       )}
-      {offen && (
+      </>)}
+      {t.s.quelle === "ordner" && offen && (
         <ul role="menu" aria-label="Unterordner" className="absolute left-4 right-4 top-full z-20 mt-1 max-h-80 overflow-y-auto rounded-xl border bg-popover p-1 shadow-xl sm:right-auto sm:w-96">
           {unter.map((u) => (
             <li key={u.pfad} role="none">
@@ -199,7 +218,7 @@ function RezeptBereich({ t }: { t: TrackForgeSteuerung }) {
           )
         })}
       </ul>
-      {t.s.ort && !istErgebnisOrdner(t.s.ort) && (
+      {t.s.quelle === "ordner" && t.s.ort && !istErgebnisOrdner(t.s.ort) && (
         <p className="rounded-lg bg-muted/60 px-3 py-2 text-xs">
           <span className="text-muted-foreground">Ziel, neben dem Original: </span>
           <span className="font-medium">{zielName(t.s.ort, r)}</span>
@@ -219,11 +238,11 @@ function Punkt({ an, children }: { an: boolean; children: ReactNode }) {
 }
 
 /** Alles, was die Werkstatt hält, sichtbar an einer Stelle: Zustand und Einstellungen. */
-function WerkstattBereich({ zustand, adresse, onAdresse, onEinstellen }: {
-  zustand: Zustand; adresse: string; onAdresse?: (a: string) => void
+function WerkstattBereich({ zustand, adresse, onAdresse, onEinstellen, t }: {
+  zustand: Zustand; adresse: string; onAdresse?: (a: string) => void; t: TrackForgeSteuerung
   onEinstellen: (e: { korrekturliste?: string; musikordner?: string; discogs_schluessel?: string }) => Promise<void>
 }) {
-  const [aendern, setAendern] = useState<"" | "discogs" | "liste" | "adresse" | "musik">("")
+  const [aendern, setAendern] = useState<"" | "discogs" | "liste" | "adresse" | "musik" | "soulseek">("")
   const [wert, setWert] = useState("")
   const start = (was: typeof aendern, vorher = "") => { setAendern(was); setWert(vorher) }
   const speichern = async () => {
@@ -258,7 +277,11 @@ function WerkstattBereich({ zustand, adresse, onAdresse, onEinstellen }: {
         </Punkt>
         <Punkt an={zustand.ffmpeg}>ffmpeg {zustand.ffmpeg ? "bereit" : "fehlt (für 432 Hz)"}</Punkt>
         <Punkt an={zustand.bpm_messung}>BPM-Messung {zustand.bpm_messung ? "bereit" : "fehlt"}</Punkt>
-        <Punkt an={zustand.soulseek}>Soulseek {zustand.soulseek ? "eingerichtet" : "nicht eingerichtet"}</Punkt>
+        <Punkt an={zustand.soulseek}>
+          Soulseek {zustand.soulseek ? "eingerichtet" : "nicht eingerichtet"}
+          {link(() => start(aendern === "soulseek" ? "" : "soulseek"), zustand.soulseek ? "ändern" : "einrichten")}
+          {aendern === "soulseek" && <SoulseekForm t={t} onFertig={() => setAendern("")} />}
+        </Punkt>
         <Punkt an>
           Musikordner <span className="break-all">{zustand.musikordner}</span>
           {link(() => start("musik", zustand.musikordner), "ändern")}
@@ -500,6 +523,40 @@ function CoverWahl({ t, z }: { t: TrackForgeSteuerung; z: Zeile }) {
   )
 }
 
+/** Soulseek-Zugang und Suche, sichtbar bearbeitbar; das Passwort geht hinein und kommt nie zurück. */
+function SoulseekForm({ t, onFertig }: { t: TrackForgeSteuerung; onFertig: () => void }) {
+  const [werte, setWerte] = useState<Record<string, string>>({ benutzer: "", passwort: "", min_bitrate: "", pref_format: "", concurrent_downloads: "" })
+  useEffect(() => {
+    void t.dienst.soulseek().then((s) => setWerte((w) => ({
+      ...w, benutzer: s.benutzer, min_bitrate: String(s.suche.min_bitrate ?? ""), pref_format: String(s.suche.pref_format ?? ""),
+      concurrent_downloads: String(s.suche.concurrent_downloads ?? ""),
+    })))
+  }, [t.dienst])
+  const feld = (k: string, label: string, art = "text") => (
+    <label className="grid grid-cols-[6.5rem_1fr] items-center gap-2">
+      <span>{label}</span>
+      <input aria-label={`Soulseek ${label}`} type={art} value={werte[k]} onChange={(e) => setWerte((w) => ({ ...w, [k]: e.target.value }))}
+        className="min-w-0 rounded-md border bg-background px-2 py-1 text-xs text-foreground" />
+    </label>
+  )
+  const speichern = async () => {
+    const aus: Record<string, unknown> = {}
+    for (const [k, v] of Object.entries(werte)) if (v.trim()) aus[k] = v.trim()
+    await t.soulseekSetzen(aus)
+    onFertig()
+  }
+  return (
+    <form className="mt-1.5 space-y-1.5" onSubmit={(e) => { e.preventDefault(); void speichern() }}>
+      {feld("benutzer", "Benutzer")}
+      {feld("passwort", "Passwort", "password")}
+      {feld("min_bitrate", "Mind. kbit/s")}
+      {feld("pref_format", "Formate")}
+      {feld("concurrent_downloads", "Gleichzeitig")}
+      <button type="submit" className="rounded-md border px-2 py-1 text-xs hover:bg-muted">Merken</button>
+    </form>
+  )
+}
+
 /** Unten der eine Knopf, der mit dem Zustand wechselt; daneben das Original löschen, mit Nachfrage. */
 function Handeln({ t }: { t: TrackForgeSteuerung }) {
   const { zeilen, phase, lauf, ort, ziel, vorschauLaeuft, geladen, fehler } = t.s
@@ -533,6 +590,11 @@ function Handeln({ t }: { t: TrackForgeSteuerung }) {
             <button type="button" onClick={() => void t.oeffnen(ziel)} className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">
               <FolderOpen className="size-4" aria-hidden /> Ergebnis öffnen
             </button>
+          </>
+        ) : fertigerOrdner ? (
+          <>
+            <button type="button" onClick={() => void t.nachziehen("stil_jahr")} className="rounded-lg border px-3 py-2 text-sm hover:bg-muted">Stil und Jahr neu</button>
+            <button type="button" onClick={() => void t.nachziehen("cover")} className="rounded-lg border px-3 py-2 text-sm hover:bg-muted">Cover neu prüfen</button>
           </>
         ) : !fertigerOrdner ? (
           <button type="button" onClick={() => void t.schreiben()} disabled={vorschauLaeuft || !zeilen.length}

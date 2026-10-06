@@ -207,6 +207,13 @@ Jede Zeile ist eine Handlung mit einer Erwartung. Was abweicht, kommt in die Fun
 | **Ergebnis öffnen** | Der fertige Ordner, jede Datei mit Jahr, Stil und Cover; Lücken rot. |
 | Im fertigen Ordner eine Zeile antippen | Im Inspektor unter „Cover“ das heutige Cover mit Größe, darunter Kandidaten von Beatport, iTunes und Discogs mit Quelle und Jahr (alte Tracks: Discogs zuerst). |
 | Einen Kandidaten antippen oder ein eigenes Bild hineinziehen | „Cover gesetzt, n px.“; die Zeile verliert ihre Cover-Lücke. Vor dem Schreiben steht dort nur der Hinweis auf danach. |
+| Oben **Liste**, Tracks hineinkopieren oder eine TXT, CSV, M3U wählen, **Liste lesen** | Die Tracks stehen untereinander, Doppelte einmal; ein Feld „Name“ zeigt das Ziel „<Name> (432 Hz)“. |
+| Ohne Soulseek-Zugang | Der Hinweis „Soulseek-Zugang … unter Werkstatt eintragen“, der Knopf ist gesperrt. Links unter Werkstatt „Soulseek einrichten“: Benutzer, Passwort, Bitrate, Formate. |
+| **n Tracks laden und schreiben** | Der Balken zeigt „Lädt über Soulseek“, dann „Namen, 432 Hz, Tags, Cover“; je Track ein grüner Haken oder ein rotes Kreuz. Am Ende „n geladen · m in die Wunschliste“ und **Ergebnis öffnen**. |
+| Oben **Mix**, einen YouTube-Link einsetzen, **Trackliste holen** | Die Tracks aus den Kapiteln oder der Beschreibung; mit „am Klang erkennen“ hört Shazam hinein. |
+| Oben **Shazam**, **Meine Shazam-Bibliothek holen** | Die eigene Bibliothek als Liste. |
+| Oben **Wunschliste** | Was fehlte, mit „n× versucht“; streichen geht je Zeile, laden wie oben. |
+| In einem fertigen Ordner **Stil und Jahr neu** oder **Cover neu prüfen** | Der Balken läuft, danach steht die Prüfung neu da. |
 
 ### F7. Die KI als Widget (DEFINITION 13.11)
 

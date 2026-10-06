@@ -9,10 +9,14 @@ import {
   mitCover, mitErgebnis, mitMeldung, mitVorschau, SOFORT_BIS, zeilenAusPruefung, type Filter, type Zeile,
 } from "./trackforge-logik.js"
 
+/** Woher die Tracks kommen (15.8): ein Ordner auf der Platte oder eine Liste zum Laden über Soulseek. */
+export type Quelle = "ordner" | "liste" | "mix" | "shazam" | "wunsch"
+
 export type Phase = "bereit" | "laeuft" | "fertig"
 
 export interface TrackForgeStand {
   verbindung: "pruefe" | "bereit" | "fehlt"
+  quelle: Quelle
   zustand: Zustand | null
   ort: string
   ordner: Ordner | null
@@ -31,7 +35,7 @@ export interface TrackForgeStand {
 }
 
 const ANFANG: TrackForgeStand = {
-  verbindung: "pruefe", zustand: null, ort: "", ordner: null, rekursiv: true, rezept: {},
+  verbindung: "pruefe", quelle: "ordner", zustand: null, ort: "", ordner: null, rekursiv: true, rezept: {},
   geladen: "nichts", zeilen: [], vorschauLaeuft: false, ziel: "", phase: "bereit",
   lauf: { schritt: "", nr: 0, gesamt: 0 }, fehler: "", auswahl: null, filter: "alle",
 }
@@ -187,8 +191,38 @@ export function useTrackForge(dienst: Werkstatt, o: { anfangsOrt?: string; anfan
     setze({ zustand: await dienst.zustand() })
   }, [dienst, setze])
 
+  /** Der Soulseek-Zugang und die Suche; danach weiß der Zustand, ob Soulseek eingerichtet ist. */
+  const soulseekSetzen = useCallback(async (werte: Record<string, unknown>) => {
+    const r = await dienst.soulseek(werte)
+    setze({ zustand: await dienst.zustand() })
+    return r
+  }, [dienst, setze])
+
+  /** In einem fertigen Ordner nur Stil und Jahr neu, oder nur die Cover neu prüfen (15.8); danach neu lesen. */
+  const nachziehen = useCallback(async (was: "stil_jahr" | "cover") => {
+    const { ort } = jetzt.current
+    setze({ phase: "laeuft", fehler: "", lauf: { schritt: was, nr: 0, gesamt: jetzt.current.zeilen.length } })
+    try {
+      if (was === "cover") {
+        const r = await dienst.coverNachzug(ort)
+        if (r.grund) setze({ fehler: String(r.grund) })
+      } else {
+        for await (const m of dienst.stilJahr(ort)) {
+          if (m.art === "fortschritt") setze((x) => ({ zeilen: mitMeldung(x.zeilen, m), lauf: { schritt: m.schritt, nr: m.nr, gesamt: m.gesamt } }))
+          else if (m.art === "fehler") setze({ fehler: m.text })
+          else if (m.ergebnis.grund) setze({ fehler: String(m.ergebnis.grund) })
+        }
+      }
+    } catch (e) {
+      setze({ fehler: text(e) })
+    }
+    await laden(ort)
+  }, [dienst, laden, setze])
+
   return {
     s, dienst,
+    setQuelle: (quelle: Quelle) => setze({ quelle }),
+    soulseekSetzen, nachziehen,
     verbinden, oeffnen, laden, ladenMit, setRezept, setRekursiv, schreiben, anhalten, korrigieren, coverSetzen, originalLoeschen, einstellen,
     waehlen: (auswahl: string | null) => setze({ auswahl }),
     setFilter: (filter: Filter) => setze({ filter }),

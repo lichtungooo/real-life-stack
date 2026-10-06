@@ -29,8 +29,8 @@ function dienst() {
 describe("musikKiAngebot", () => {
   it("bietet lesende und schreibende Werkzeuge an, Löschen nie", () => {
     const a = musikKiAngebot(dienst().d)
-    expect(a.werkzeuge.map((w) => w.name)).toEqual(["ordner", "bestand", "vorschau", "pruefung", "korrektur", "lauf", "lauf_stand", "cover_kandidaten", "cover_setzen"])
-    expect(a.werkzeuge.filter((w) => w.schreibt).map((w) => w.name)).toEqual(["korrektur", "lauf", "cover_setzen"])
+    expect(a.werkzeuge.map((w) => w.name)).toEqual(["ordner", "bestand", "vorschau", "pruefung", "korrektur", "lauf", "lauf_stand", "liste_lesen", "mix_tracklist", "wunschliste", "laden", "cover_kandidaten", "cover_setzen"])
+    expect(a.werkzeuge.filter((w) => w.schreibt).map((w) => w.name)).toEqual(["korrektur", "lauf", "laden", "cover_setzen"])
     expect(a.werkzeuge.some((w) => /aufraeumen|loesch/.test(w.name))).toBe(false)
     for (const w of a.werkzeuge) expect(w.parameter.type).toBe("object")
   })
