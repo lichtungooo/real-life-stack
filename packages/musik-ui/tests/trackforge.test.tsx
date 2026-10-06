@@ -282,6 +282,21 @@ describe("TrackForge", () => {
     expect(koerper(holen, "/werkzeug/pruefung").length).toBe(vorher)
   })
 
+  it("ein Häkchen kurz vor dem Ordnerwechsel lässt keine Vorschau drehen (Kimi, Runde 2)", async () => {
+    const { dienst, holen } = dienstNachbau()
+    const ort = await zeigen(dienst)
+    const fuerBeat = () => koerper(holen, "/werkzeug/vorschau").filter((k) => k.pfad === String.raw`D:\Music\Beat`).length
+    const vorher = fuerBeat()
+    const bpm = [...ort.querySelectorAll("label")].find((l) => l.textContent?.startsWith("BPM"))!.querySelector("input")!
+    await act(async () => { bpm.click() })
+    const quelle = ort.querySelector('[aria-label="Quelle"]') as HTMLElement
+    await klicken(quelle, "Music")
+    await act(async () => { await new Promise((r) => setTimeout(r, 450)) })
+    await ruhe()
+    expect(fuerBeat()).toBe(vorher)
+    expect(ort.textContent).not.toContain("Plane die neuen Namen")
+  })
+
   it("eine Vorlage setzt die Häkchen auf einen Schlag", async () => {
     const { dienst } = dienstNachbau()
     const onRezept = vi.fn()

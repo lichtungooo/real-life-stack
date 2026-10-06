@@ -48,6 +48,7 @@ export function useTrackForge(dienst: Werkstatt, o: { anfangsOrt?: string; anfan
   const jetzt = useRef(s)
   jetzt.current = s
   const abbruch = useRef<AbortController | null>(null)
+  const rezeptUhr = useRef<ReturnType<typeof setTimeout> | null>(null)
   const optionen = useRef(o)
   optionen.current = o
 
@@ -56,6 +57,8 @@ export function useTrackForge(dienst: Werkstatt, o: { anfangsOrt?: string; anfan
 
   /** Die Vorschau zum aktuellen Rezept über die Zeilen legen. */
   const planen = useCallback(async (ort: string, rekursiv: boolean, rezept: Rezept, r: number) => {
+    // Eine Runde, die schon vorbei ist, setzt kein Flag mehr (Kimi, Runde 2, 06.10.2026).
+    if (r !== runde.current) return
     setze({ vorschauLaeuft: true })
     try {
       const v = await dienst.vorschau(ort, rekursiv, rezept)
@@ -84,6 +87,7 @@ export function useTrackForge(dienst: Werkstatt, o: { anfangsOrt?: string; anfan
   const oeffnen = useCallback(async (ort: string) => {
     const r = ++runde.current
     abbruch.current?.abort()
+    if (rezeptUhr.current) clearTimeout(rezeptUhr.current)
     setze({ ort, ordner: null, geladen: "nichts", zeilen: [], ziel: "", phase: "bereit", fehler: "", auswahl: null, filter: "alle", vorschauLaeuft: false })
     optionen.current.onOrt?.(ort)
     try {
@@ -118,7 +122,6 @@ export function useTrackForge(dienst: Werkstatt, o: { anfangsOrt?: string; anfan
   }, [verbinden])
 
   // Ändert sich das Rezept, plant die Vorschau neu, kurz verzögert, damit mehrere Häkchen eine Runde sind.
-  const rezeptUhr = useRef<ReturnType<typeof setTimeout> | null>(null)
   const setRezept = useCallback((rezept: Rezept) => {
     setze({ rezept })
     optionen.current.onRezept?.(rezept)

@@ -67,3 +67,4 @@ steht in der Spalte Lehre (von Claude nachgetragen).
 | 2026-10-04-193453 | – | 4f3c4ea9 | – | – | – | – | ohne Kimi ausgeliefert | Timo: ausliefern, Kimi prüft nach (Kreis-Dienste unter trustdonation.org, klein) |
 | 2026-10-06-073240 | – | e57bb810 | – | – | – | – | ohne Kimi ausgeliefert | Timo: ausliefern, Kimi prüft nach (06.10.2026: als Modul auf trustdonation nutzen) |
 | 2026-10-06-073516-2112 | 1 | proto-97 | 44 | 4 | 0 | 762 s | [kimi-2026-10-06-073516-2112-runde1.md](kimi-2026-10-06-073516-2112-runde1.md) | |
+| 2026-10-06-123028-6384 | 2 | proto-97 | 44 | 1 | 0 | 378 s | [kimi-2026-10-06-123028-6384-runde2.md](kimi-2026-10-06-123028-6384-runde2.md) | |
