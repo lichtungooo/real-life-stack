@@ -9,7 +9,7 @@ import {
   type HintergrundStand, type LaufErgebnis, type LaufMeldung, type Ordner, type Rezept, type Werkstatt, type Zustand,
 } from "@musik/core"
 import {
-  mitCover, mitErgebnis, mitMeldung, mitVorschau, SOFORT_BIS, zeilenAusPruefung, type Filter, type Zeile,
+  mitCover, mitErgebnis, mitMeldung, mitVorschau, ohneRaedchen, SOFORT_BIS, zeilenAusPruefung, type Filter, type Zeile,
 } from "./trackforge-logik.js"
 
 /** Woher die Tracks kommen (15.8): ein Ordner auf der Platte oder eine Liste zum Laden über Soulseek. */
@@ -170,7 +170,7 @@ export function useTrackForge(dienst: Werkstatt, o: { anfangsOrt?: string; anfan
         const e = m.ergebnis as LaufErgebnis
         setze((x) => ({ ki: null, ...(hier ? (e.pruefung ? { zeilen: mitErgebnis(x.zeilen, e.pruefung), ziel: e.ziel, phase: "fertig" as const } : { phase: "bereit" as const }) : {}) }))
       } else {
-        setze({ ki: null, ...(hier ? { phase: "bereit" as const, fehler: m.text } : {}) })
+        setze((x) => ({ ki: null, ...(hier ? { phase: "bereit" as const, fehler: m.text, zeilen: ohneRaedchen(x.zeilen) } : {}) }))
       }
     })
   }, [dienst, setze])
@@ -213,12 +213,16 @@ export function useTrackForge(dienst: Werkstatt, o: { anfangsOrt?: string; anfan
       for await (const m of dienst.lauf(ort, rekursiv, abbruch.current.signal, rezept)) {
         if (r !== runde.current) return
         if (m.art === "fortschritt") setze((x) => ({ zeilen: mitMeldung(x.zeilen, m), lauf: { schritt: m.schritt, nr: m.nr, gesamt: m.gesamt } }))
-        else if (m.art === "ergebnis") { ende = true; setze((x) => ({ zeilen: mitErgebnis(x.zeilen, m.ergebnis.pruefung), ziel: m.ergebnis.ziel, phase: "fertig" })) }
-        else { ende = true; setze({ fehler: m.text, phase: "bereit" }) }
+        else if (m.art === "ergebnis") {
+          ende = true
+          const hinweise = Array.isArray(m.ergebnis.hinweise) ? (m.ergebnis.hinweise as unknown[]).map(String) : []
+          setze((x) => ({ zeilen: mitErgebnis(x.zeilen, m.ergebnis.pruefung), ziel: m.ergebnis.ziel, phase: "fertig", fehler: hinweise.join(" · ") }))
+        }
+        else { ende = true; setze((x) => ({ fehler: m.text, phase: "bereit", zeilen: ohneRaedchen(x.zeilen) })) }
       }
-      if (!ende && r === runde.current) setze({ phase: "bereit", fehler: "Der Lauf endete ohne Ergebnis." })
+      if (!ende && r === runde.current) setze((x) => ({ phase: "bereit", fehler: "Der Lauf endete ohne Ergebnis.", zeilen: ohneRaedchen(x.zeilen) }))
     } catch (e) {
-      if (r === runde.current) setze({ phase: "bereit", fehler: abbruch.current?.signal.aborted ? "Angehalten. Was schon geschrieben ist, liegt im Ziel." : text(e) })
+      if (r === runde.current) setze((x) => ({ phase: "bereit", zeilen: ohneRaedchen(x.zeilen), fehler: abbruch.current?.signal.aborted ? "Angehalten. Was schon geschrieben ist, liegt im Ziel." : text(e) }))
     } finally {
       frei()
       vonHand.current = false

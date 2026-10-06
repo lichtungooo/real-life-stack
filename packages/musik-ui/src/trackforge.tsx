@@ -16,7 +16,7 @@ import { Inspektor } from "./inspektor.js"
 import { QuellenFlaeche } from "./quellen.js"
 import { Chip, Hauptknopf, Knopf, Laedt, Mitte } from "./teile.js"
 import {
-  aktiveVorlage, FILTER, filterZahlen, mitVorlage, passt, pfadStuecke, VORLAGEN, zielName, type Zeile, type ZeilenZustand,
+  aktiveVorlage, FILTER, filterZahlen, mitVorlage, passt, pfadStuecke, schrittName, VORLAGEN, zielName, type Zeile, type ZeilenZustand,
 } from "./trackforge-logik.js"
 import { kiHier, useTrackForge, type Quelle, type TrackForgeSteuerung } from "./use-trackforge.js"
 
@@ -440,7 +440,7 @@ function Handeln({ t }: { t: TrackForgeSteuerung }) {
             <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={prozent} aria-valuemin={0} aria-valuemax={100} aria-label="Fortschritt">
               <div className="h-full bg-primary transition-all" style={{ width: `${prozent}%` }} />
             </div>
-            <span className="text-xs tabular-nums text-muted-foreground">{lauf.nr}/{lauf.gesamt}</span>
+            <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">{schrittName(lauf.schritt)} · {lauf.nr} von {lauf.gesamt}</span>
             <Knopf onClick={t.anhalten}><Square className="size-3.5" aria-hidden /> Anhalten</Knopf>
           </div>
         ) : phase === "fertig" && !fertigerOrdner ? (

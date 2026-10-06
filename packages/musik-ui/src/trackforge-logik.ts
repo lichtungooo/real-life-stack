@@ -94,20 +94,34 @@ function trifft(z: Zeile, voll: unknown, name: string): boolean {
   return typeof voll === "string" && voll !== "" && z.zielPfad !== "" ? z.zielPfad === voll : z.neu === name
 }
 
-/** Eine Meldung des Laufs führt den Zustand der passenden Zeile fort. */
+/**
+ * Eine Meldung des Laufs führt den Zustand der passenden Zeile fort. Nur die Zeile, an der die
+ * Werkstatt gerade arbeitet, dreht ihr Rädchen; was sie davor bearbeitet hat, trägt den Haken
+ * (Timo, 06.10.2026: „wirklich schön durchlaufen“). Ein Fehler trifft nur seine Zeile.
+ */
 export function mitMeldung(zeilen: readonly Zeile[], m: LaufMeldung): Zeile[] {
   if (m.art !== "fortschritt") return zeilen as Zeile[]
   const mehr = m.mehr as Record<string, unknown>
+  const fehler = String(mehr.status ?? "").toLowerCase().includes("fehler")
   return zeilen.map((z) => {
-    if (!trifft(z, mehr.ziel ?? mehr.pfad, m.datei)) return z
-    if (m.schritt === "klartext") {
-      const fehler = String(mehr.status ?? "").toLowerCase().includes("fehler")
-      return { ...z, zustand: fehler ? "fehler" : "laeuft", meldung: String(mehr.meldung ?? mehr.cover ?? "") }
-    }
-    if (m.schritt === "stil_jahr") return { ...z, stil: String(mehr.stil ?? z.stil), jahr: Number(mehr.jahr ?? z.jahr) || z.jahr }
-    if (m.schritt === "bpm") return { ...z, bpm: Number(mehr.bpm ?? z.bpm) || z.bpm }
+    if (!trifft(z, mehr.ziel ?? mehr.pfad, m.datei)) return z.zustand === "laeuft" ? { ...z, zustand: "fertig" } : z
+    const zustand: ZeilenZustand = fehler || z.zustand === "fehler" ? "fehler" : "laeuft"
+    if (m.schritt === "klartext") return { ...z, zustand, meldung: String(mehr.meldung ?? mehr.cover ?? "") }
+    const meldung = fehler ? String(mehr.meldung ?? "") : z.meldung
+    if (m.schritt === "stil_jahr") return { ...z, zustand, meldung, stil: String(mehr.stil ?? z.stil), jahr: Number(mehr.jahr ?? z.jahr) || z.jahr }
+    if (m.schritt === "bpm") return { ...z, zustand, meldung, bpm: Number(mehr.bpm ?? z.bpm) || z.bpm }
     return z
   })
+}
+
+/** Endet ein Lauf ohne Ergebnis, hört das letzte Rädchen auf: Diese Zeile ist nicht sicher fertig. */
+export function ohneRaedchen(zeilen: readonly Zeile[]): Zeile[] {
+  return zeilen.map((z) => (z.zustand === "laeuft" ? { ...z, zustand: "wartet" } : z))
+}
+
+/** Was der Balken gerade tut, in einem Wort. */
+export function schrittName(schritt: string): string {
+  return ({ klartext: "Schreibt", stil_jahr: "Stil und Jahr", bpm: "BPM", cover: "Cover", laden: "Lädt", "": "Beginnt" } as Record<string, string>)[schritt] ?? "Arbeitet"
 }
 
 /** Nach dem Lauf: die Prüfung des Ziels gibt jeder Zeile ihren Stand. */

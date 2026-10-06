@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest"
 import type { Pruefung, RezeptTeil, Vorschau } from "@musik/core"
 import {
+  ohneRaedchen, schrittName,
   aktiveVorlage, filterZahlen, mitCover, mitErgebnis, mitMeldung, mitVorlage, mitVorschau, pfadStuecke, VORLAGEN, zeilenAusPruefung, zielName,
 } from "../src/trackforge-logik"
 
@@ -131,6 +132,25 @@ describe("Gleiche Namen in zwei Ordnern (Kimi, 06.10.2026)", () => {
     expect(z.map((x) => x.zustand)).toEqual(["wartet", "laeuft"])
     z = mitCover(z, A, 1400)
     expect(z.map((x) => x.coverPx)).toEqual([1400, 0])
+  })
+
+  it("nur die Zeile in Arbeit dreht ihr Rädchen, die davor tragen den Haken (Timo, 06.10.2026)", () => {
+    let z = mitVorschau(zeilenAusPruefung(pruefung), vorschau)
+    const meldung = (datei: string, ziel: string, schritt = "klartext", mehr: Record<string, unknown> = {}) =>
+      ({ art: "fortschritt" as const, schritt, nr: 1, gesamt: 2, datei, mehr: { ziel, pfad: ziel, status: "ok", ...mehr } })
+    z = mitMeldung(z, meldung("01 - Intro.mp3", "D:/M (432 Hz)/Album B/01 - Intro.mp3"))
+    expect(z.map((x) => x.zustand)).toEqual(["wartet", "laeuft"])
+    z = mitMeldung(z, meldung(z[0].datei, z[0].zielPfad || z[0].id))
+    expect(z.map((x) => x.zustand)).toEqual(["laeuft", "fertig"])
+    // Ein Fehler im BPM-Schritt trifft nur seine Zeile und sagt, was war.
+    z = mitMeldung(z, meldung("01 - Intro.mp3", "D:/M (432 Hz)/Album B/01 - Intro.mp3", "bpm", { status: "fehler", meldung: "BPM: kaputt" }))
+    expect(z.map((x) => x.zustand)).toEqual(["fertig", "fehler"])
+    expect(z[1].meldung).toBe("BPM: kaputt")
+    // Endet der Lauf ohne Ergebnis, steht kein Rädchen mehr.
+    z = mitMeldung(z, meldung(z[0].datei, z[0].zielPfad || z[0].id, "stil_jahr"))
+    expect(ohneRaedchen(z).map((x) => x.zustand)).toEqual(["wartet", "fehler"])
+    expect(schrittName("stil_jahr")).toBe("Stil und Jahr")
+    expect(schrittName("neu")).toBe("Arbeitet")
   })
 })
 
