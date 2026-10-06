@@ -77,6 +77,8 @@ export function Schublade({ t, offen, onZu, adresse, onAdresse }: {
         else setMeldung(m.text)
       }
       await t.einstellen({})
+    } catch (e) {
+      setMeldung(`Das Nachladen ging nicht: ${String((e as Error).message ?? e)}`)
     } finally {
       setLaedtWerkzeuge(false)
     }

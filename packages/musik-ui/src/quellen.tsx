@@ -6,7 +6,7 @@
 import { useEffect, useState } from "react"
 import { AlertTriangle, CheckCircle2, Circle, ClipboardPaste, FileUp, FolderOpen, Loader2, Play, Square, X, XCircle } from "lucide-react"
 import type { LadenErgebnis, StromMeldung, TrackListe } from "@musik/core"
-import { Hauptknopf, Knopf, Mitte } from "./teile.js"
+import { Hauptknopf, Knopf, Laedt, Mitte } from "./teile.js"
 import type { Quelle, TrackForgeSteuerung } from "./use-trackforge.js"
 
 type Zustand = "wartet" | "geladen" | "fehlt"
@@ -33,6 +33,7 @@ export function QuellenFlaeche({ t, quelle, onEinstellungen }: { t: TrackForgeSt
   const [zustand, setZustand] = useState<Record<string, Zustand>>({})
   const [ergebnis, setErgebnis] = useState<LadenErgebnis | null>(null)
   const [abbruch, setAbbruch] = useState<AbortController | null>(null)
+  const [liest, setLiest] = useState(quelle === "wunsch")
   const soulseek = Boolean(t.s.zustand?.soulseek)
   const vorgabe = { liste: `Liste ${heute()}`, mix: `Mix ${heute()}`, shazam: `Shazam ${heute()}`, wunsch: `Wunschliste ${heute()}` }[quelle]
 
@@ -65,11 +66,14 @@ export function QuellenFlaeche({ t, quelle, onEinstellungen }: { t: TrackForgeSt
   useEffect(() => {
     if (quelle !== "wunsch") return
     let aktiv = true
-    void t.dienst.wunschliste().then((w) => {
+    // Bis die Antwort da ist, steht „Lese die Wunschliste“, nie ein falsches „leer“ (Kimi, 06.10.2026).
+    setLiest(true)
+    t.dienst.wunschliste().then((w) => {
       if (!aktiv) return
       setVersuche(Object.fromEntries(w.tracks.map((x) => [x.track, x.versuche])))
       uebernehmen({ tracks: w.tracks.map((x) => x.track) }, false)
-    })
+    }).catch((e) => { if (aktiv) setGrund(`Die Wunschliste ließ sich nicht lesen: ${String((e as Error).message ?? e)}`) })
+      .finally(() => { if (aktiv) setLiest(false) })
     return () => { aktiv = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [quelle, t.dienst])
@@ -109,7 +113,8 @@ export function QuellenFlaeche({ t, quelle, onEinstellungen }: { t: TrackForgeSt
         {quelle === "liste" && <ListeHolen holt={holt} onListe={(text, datei) => holen(async () => uebernehmen(await t.dienst.liste(text, datei)))} />}
         {quelle === "mix" && <MixHolen holt={holt} schritt={holt ? schritt : null} onMix={(url, klang) => holen(() => strom(t.dienst.mix(url, klang), (l) => uebernehmen(l)))} />}
         {quelle === "shazam" && <ShazamHolen holt={holt} onShazam={(cookies) => holen(async () => uebernehmen(await t.dienst.shazam(cookies)))} />}
-        {quelle === "wunsch" && <p className="text-sm text-muted-foreground">{tracks.length ? `${tracks.length} Tracks fehlen noch. Ein neuer Versuch lädt sie alle.` : "Die Wunschliste ist leer. Was Soulseek beim Laden nicht findet, landet hier."}</p>}
+        {quelle === "wunsch" && liest && <Laedt text="Lese die Wunschliste …" />}
+        {quelle === "wunsch" && !liest && <p className="text-sm text-muted-foreground">{tracks.length ? `${tracks.length} Tracks fehlen noch. Ein neuer Versuch lädt sie alle.` : "Die Wunschliste ist leer. Was Soulseek beim Laden nicht findet, landet hier."}</p>}
         {tracks.length > 0 && (
           <label className="ml-auto flex min-w-[16rem] flex-1 items-center gap-2 text-sm sm:max-w-md">
             <span className="shrink-0 text-muted-foreground">Name</span>
@@ -121,7 +126,7 @@ export function QuellenFlaeche({ t, quelle, onEinstellungen }: { t: TrackForgeSt
       {grund && <p role="alert" className="flex flex-none items-center gap-2 border-b bg-destructive/5 px-4 py-2 text-sm text-destructive"><AlertTriangle className="size-4 shrink-0" aria-hidden /> {grund}</p>}
 
       <div className="min-h-0 flex-1 overflow-y-auto bg-background">
-        {tracks.length === 0 ? (
+        {tracks.length === 0 && liest ? null : tracks.length === 0 ? (
           <Mitte><p className="max-w-sm text-center text-sm text-muted-foreground">{LEER[quelle]}</p></Mitte>
         ) : (
           <ul aria-label="Tracks zum Laden" className="divide-y">

@@ -351,6 +351,45 @@ describe("TrackForge", () => {
     expect(ort.textContent).not.toContain("Plane die neuen Namen")
   })
 
+  it("bei offener Schublade bleibt der Inspektor bei Esc und ↓ stehen (Kimi, 06.10.2026)", async () => {
+    const { dienst } = dienstNachbau()
+    const ort = await zeigen(dienst, { anfangsOrt: String.raw`D:\Music\Beat (432 Hz)` })
+    await klicken(ort, "Moby - Porcelain.mp3")
+    await klicken(ort, "Werkstatt-Einstellungen")
+    await act(async () => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown" })) })
+    await act(async () => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })) })
+    await ruhe()
+    expect(ort.querySelector('[aria-label="Werkstatt-Einstellungen"][class*="fixed"]')).toBeNull()
+    expect(ort.querySelector('[aria-label="Inspektor"] header p')?.textContent).toBe("Moby - Porcelain.mp3")
+  })
+
+  it("scheitert das Nachladen der Werkzeuge, steht der Grund da (Kimi, 06.10.2026)", async () => {
+    const { dienst, holen } = dienstNachbau()
+    const echt = holen.getMockImplementation()!
+    holen.mockImplementation(async (url, init) => {
+      if (String(url).endsWith("/werkzeug/werkzeuge_laden/strom")) throw new TypeError("Failed to fetch")
+      const r = await echt(url, init)
+      if (!String(url).endsWith("/werkzeug/zustand")) return r
+      return antwort({ ...(await r.json()), werkzeuge: { ffmpeg: true, sldl: false, yt_dlp: true } })
+    })
+    const ort = await zeigen(dienst)
+    await klicken(ort, "Werkstatt-Einstellungen")
+    await klicken(ort, "Fehlende Werkzeuge nachladen")
+    expect(ort.textContent).toContain("Das Nachladen ging nicht: Failed to fetch")
+  })
+
+  it("eine unlesbare Wunschliste sagt es, statt „leer“ zu zeigen (Kimi, 06.10.2026)", async () => {
+    const { dienst, holen } = dienstNachbau({ soulseek: true })
+    const echt = holen.getMockImplementation()!
+    holen.mockImplementation(async (url, init) => {
+      if (String(url).endsWith("/werkzeug/wunschliste")) return new Response("kaputt", { status: 500 })
+      return echt(url, init)
+    })
+    const ort = await zeigen(dienst)
+    await klicken(ort, "Wunschliste")
+    expect(ort.textContent).toContain("Die Wunschliste ließ sich nicht lesen")
+  })
+
   it("eine Vorlage setzt die Häkchen auf einen Schlag", async () => {
     const { dienst } = dienstNachbau()
     const onRezept = vi.fn()

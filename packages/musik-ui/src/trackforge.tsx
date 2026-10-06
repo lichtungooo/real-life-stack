@@ -48,7 +48,7 @@ export function TrackForge({ dienst, onAdresse, anfangsOrt, anfangsRezept, onOrt
       <QuellLeiste t={t} />
       <RezeptLeiste t={t} onEinstellungen={() => setEinstellungen(true)} />
       {t.s.quelle === "ordner"
-        ? <OrdnerFlaeche t={t} />
+        ? <OrdnerFlaeche t={t} schubladeOffen={einstellungen} />
         : <QuellenFlaeche key={t.s.quelle} t={t} quelle={t.s.quelle} onEinstellungen={() => setEinstellungen(true)} />}
       <Schublade t={t} offen={einstellungen} onZu={zu} adresse={dienst.adresse} onAdresse={onAdresse} />
     </div>
@@ -250,7 +250,7 @@ const ZUSTAND_ZEICHEN: Record<ZeilenZustand, { Zeichen: typeof Circle; farbe: st
 }
 
 /** Ordner: Filter, die Tabelle als einzige Scrollfläche, der Inspektor daneben, unten der Knopf. */
-function OrdnerFlaeche({ t }: { t: TrackForgeSteuerung }) {
+function OrdnerFlaeche({ t, schubladeOffen }: { t: TrackForgeSteuerung; schubladeOffen: boolean }) {
   const { zeilen, filter, geladen, ordner, ort, auswahl, vorschauLaeuft } = t.s
   const [angeheftet, setAngeheftet] = useState(false)
   const zahlen = useMemo(() => filterZahlen(zeilen), [zeilen])
@@ -273,7 +273,8 @@ function OrdnerFlaeche({ t }: { t: TrackForgeSteuerung }) {
 
   // ↑ ↓ blättert, Esc schließt (wie Linear Peek); in Eingabefeldern bleibt die Taste beim Feld.
   useEffect(() => {
-    if (!auswahl) return
+    // Bei offener Schublade gehören die Tasten ihr (Kimi, 06.10.2026).
+    if (!auswahl || schubladeOffen) return
     const taste = (e: KeyboardEvent) => {
       const ziel = e.target as HTMLElement | null
       if (ziel && /^(INPUT|TEXTAREA|SELECT)$/.test(ziel.tagName)) return
@@ -283,7 +284,7 @@ function OrdnerFlaeche({ t }: { t: TrackForgeSteuerung }) {
     }
     window.addEventListener("keydown", taste)
     return () => window.removeEventListener("keydown", taste)
-  }, [auswahl, blaettern, t])
+  }, [auswahl, blaettern, t, schubladeOffen])
 
   const kacheln = !ort || (geladen === "nichts" && ordner)
   return (
