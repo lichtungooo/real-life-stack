@@ -18,7 +18,7 @@ import { Chip, Hauptknopf, Knopf, Laedt, Mitte } from "./teile.js"
 import {
   aktiveVorlage, FILTER, filterZahlen, mitVorlage, passt, pfadStuecke, VORLAGEN, zielName, type Zeile, type ZeilenZustand,
 } from "./trackforge-logik.js"
-import { useTrackForge, type Quelle, type TrackForgeSteuerung } from "./use-trackforge.js"
+import { kiHier, useTrackForge, type Quelle, type TrackForgeSteuerung } from "./use-trackforge.js"
 
 export type TrackForgeProps = {
   dienst: Werkstatt
@@ -401,7 +401,8 @@ export function kiLaufText(ki: { art: "lauf" | "laden"; pfad: string }): string 
 /** Ein Lauf der KI, der einem anderen Ordner gilt: eine Zeile mit Balken unten in der Maske. */
 function KiLaufAnderswo({ t }: { t: TrackForgeSteuerung }) {
   const ki = t.s.ki
-  if (!ki || (ki.hier && t.s.quelle === "ordner")) return null
+  const hier = kiHier(t.s)
+  if (!ki || (hier && t.s.quelle === "ordner")) return null
   const prozent = ki.gesamt ? Math.round((ki.nr / ki.gesamt) * 100) : 0
   return (
     <div role="region" aria-label="Lauf der KI" className="flex flex-none flex-wrap items-center gap-3 border-t bg-primary/5 px-4 py-2.5 text-sm">
@@ -410,7 +411,7 @@ function KiLaufAnderswo({ t }: { t: TrackForgeSteuerung }) {
       <div className="h-2 w-full overflow-hidden rounded-full bg-muted sm:w-48" role="progressbar" aria-valuenow={ki.gesamt ? prozent : undefined} aria-valuemin={0} aria-valuemax={100} aria-label="Fortschritt der KI">
         <div className={`h-full bg-primary transition-all ${ki.gesamt ? "" : "w-1/3 animate-pulse"}`} style={ki.gesamt ? { width: `${prozent}%` } : undefined} />
       </div>
-      {ki.hier || ki.art === "laden" ? null : <Knopf onClick={() => void t.oeffnen(ki.pfad)}><FolderOpen className="size-4" aria-hidden /> Ansehen</Knopf>}
+      {hier || ki.art === "laden" ? null : <Knopf onClick={() => void t.oeffnen(ki.pfad)}><FolderOpen className="size-4" aria-hidden /> Ansehen</Knopf>}
       <Knopf onClick={t.anhalten}><Square className="size-3.5" aria-hidden /> Anhalten</Knopf>
     </div>
   )
@@ -418,6 +419,7 @@ function KiLaufAnderswo({ t }: { t: TrackForgeSteuerung }) {
 
 function Handeln({ t }: { t: TrackForgeSteuerung }) {
   const { zeilen, phase, lauf, ort, ziel, vorschauLaeuft, geladen, fehler, ki } = t.s
+  const hier = kiHier(t.s)
   const [antwort, setAntwort] = useState<Record<string, unknown> | null>(null)
   const fertigerOrdner = istErgebnisOrdner(ort)
   const zahlen = filterZahlen(zeilen)
@@ -434,7 +436,7 @@ function Handeln({ t }: { t: TrackForgeSteuerung }) {
         </p>
         {phase === "laeuft" ? (
           <div className="flex w-full items-center gap-3 sm:w-auto sm:min-w-[24rem]">
-            {ki?.hier && <span className="flex items-center gap-1.5 text-sm font-medium text-primary"><Bot className="size-4" aria-hidden /> Die KI räumt auf</span>}
+            {hier && <span className="flex items-center gap-1.5 text-sm font-medium text-primary"><Bot className="size-4" aria-hidden /> Die KI räumt auf</span>}
             <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={prozent} aria-valuemin={0} aria-valuemax={100} aria-label="Fortschritt">
               <div className="h-full bg-primary transition-all" style={{ width: `${prozent}%` }} />
             </div>
@@ -443,13 +445,13 @@ function Handeln({ t }: { t: TrackForgeSteuerung }) {
           </div>
         ) : phase === "fertig" && !fertigerOrdner ? (
           <>
-            <Knopf onClick={() => void loeschen(false)}><Trash2 className="size-4" aria-hidden /> Original in den Papierkorb …</Knopf>
+            <Knopf onClick={() => void loeschen(false)} disabled={Boolean(ki)}><Trash2 className="size-4" aria-hidden /> Original in den Papierkorb …</Knopf>
             <Hauptknopf onClick={() => void t.oeffnen(ziel)}><FolderOpen className="size-4" aria-hidden /> Ergebnis öffnen</Hauptknopf>
           </>
         ) : fertigerOrdner ? (
           <>
-            <Knopf onClick={() => void t.nachziehen("stil_jahr")}><SlidersHorizontal className="size-4" aria-hidden /> Stil und Jahr neu</Knopf>
-            <Knopf onClick={() => void t.nachziehen("cover")}>Cover neu prüfen</Knopf>
+            <Knopf onClick={() => void t.nachziehen("stil_jahr")} disabled={Boolean(ki)}><SlidersHorizontal className="size-4" aria-hidden /> Stil und Jahr neu</Knopf>
+            <Knopf onClick={() => void t.nachziehen("cover")} disabled={Boolean(ki)}>Cover neu prüfen</Knopf>
           </>
         ) : (
           <Hauptknopf onClick={() => void t.schreiben()} disabled={vorschauLaeuft || Boolean(ki)} title={ki ? "Erst muss der Lauf der KI fertig sein" : undefined}>

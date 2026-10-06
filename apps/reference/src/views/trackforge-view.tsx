@@ -41,7 +41,8 @@ export default function TrackForgeView() {
   const dienst = useMemo(() => standMelden(werkstatt(adresse)), [adresse])
   const [anfang] = useState(() => ({ ort: lesen(ORT) ?? undefined, rezept: gemerktesRezept() }))
   // Was TrackForge der KI im Widget anbietet, solange es offen ist (DEFINITION 13.11).
-  useKiAngebot("trackforge", useMemo(() => musikKiAngebot(dienst), [dienst]))
+  // Ein Lauf der KI nimmt das Rezept, das der Mensch in der Maske gewählt hat.
+  useKiAngebot("trackforge", useMemo(() => musikKiAngebot(dienst, { rezept: gemerktesRezept }), [dienst]))
   const merken = (neu: string) => {
     schreiben(SCHLUESSEL, neu === WERKSTATT_VORGABE ? null : neu)
     setAdresse(neu)

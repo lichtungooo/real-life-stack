@@ -45,8 +45,11 @@ export interface KiLauf {
   schritt: string
   nr: number
   gesamt: number
-  /** Gilt der Lauf dem offenen Ordner? */
-  hier: boolean
+}
+
+/** Gilt der Lauf der KI dem offenen Ordner? Beim Zeichnen abgeleitet, nie gespeichert. */
+export function kiHier(s: Pick<TrackForgeStand, "ki" | "ort">): boolean {
+  return Boolean(s.ki && s.ki.art === "lauf" && gleicherOrt(s.ki.pfad, s.ort))
 }
 
 const ANFANG: TrackForgeStand = {
@@ -63,6 +66,8 @@ export function useTrackForge(dienst: Werkstatt, o: { anfangsOrt?: string; anfan
   const jetzt = useRef(s)
   jetzt.current = s
   const abbruch = useRef<AbortController | null>(null)
+  // Läuft gerade etwas von Hand (Schreiben, Stil und Jahr, Cover)? Dann hält „Anhalten“ das an.
+  const vonHand = useRef(false)
   const rezeptUhr = useRef<ReturnType<typeof setTimeout> | null>(null)
   const optionen = useRef(o)
   optionen.current = o
@@ -88,12 +93,17 @@ export function useTrackForge(dienst: Werkstatt, o: { anfangsOrt?: string; anfan
     const r = ++runde.current
     const { rekursiv, rezept } = jetzt.current
     const fertig = istErgebnisOrdner(ort)
-    setze({ geladen: "laedt", zeilen: [], ziel: fertig ? ort : "", phase: fertig ? "fertig" : "bereit", fehler: "", auswahl: null, filter: "alle", vorschauLaeuft: false })
+    const h = dienst.hintergrund.stand()
+    const kiHierJetzt = Boolean(h && !h.fertig && h.art === "lauf" && gleicherOrt(h.pfad, ort))
+    setze({
+      geladen: "laedt", zeilen: [], ziel: fertig ? ort : "", fehler: "", auswahl: null, filter: "alle", vorschauLaeuft: false,
+      ...(kiHierJetzt && h ? { phase: "laeuft" as const, lauf: { schritt: h.schritt, nr: h.nr, gesamt: h.gesamt } } : { phase: fertig ? "fertig" as const : "bereit" as const }),
+    })
     try {
       const p = await dienst.pruefung(ort, rekursiv)
       if (r !== runde.current) return
       setze({ zeilen: zeilenAusPruefung(p, fertig), geladen: "ja" })
-      if (!fertig) await planen(ort, rekursiv, rezept, r)
+      if (!fertig && !kiHierJetzt) await planen(ort, rekursiv, rezept, r)
     } catch (e) {
       if (r === runde.current) setze({ geladen: "ja", fehler: text(e) })
     }
@@ -140,29 +150,27 @@ export function useTrackForge(dienst: Werkstatt, o: { anfangsOrt?: string; anfan
   // derselbe Balken, dieselben Zeilen, am Ende das Ergebnis. Läuft er anderswo, steht er als Zeile da.
   useEffect(() => {
     const h = dienst.hintergrund
-    const kiAus = (st: HintergrundStand): KiLauf => ({
-      art: st.art, pfad: st.pfad, schritt: st.schritt, nr: st.nr, gesamt: st.gesamt,
-      hier: st.art === "lauf" && gleicherOrt(st.pfad, jetzt.current.ort),
-    })
+    const kiAus = (st: HintergrundStand): KiLauf => ({ art: st.art, pfad: st.pfad, schritt: st.schritt, nr: st.nr, gesamt: st.gesamt })
     const st = h.stand()
     if (st && !st.fertig) setze({ ki: kiAus(st) })
     return h.abonnieren((m, st) => {
       const ki = kiAus(st)
+      const hier = kiHier({ ki, ort: jetzt.current.ort })
       if (m === null) {
         setze((x) => ({
           ki,
-          ...(ki.hier ? { phase: "laeuft" as const, fehler: "", lauf: { schritt: "", nr: 0, gesamt: x.zeilen.length }, zeilen: x.zeilen.map((z) => ({ ...z, zustand: "wartet" as const, meldung: "" })) } : {}),
+          ...(hier ? { phase: "laeuft" as const, fehler: "", lauf: { schritt: "", nr: 0, gesamt: x.zeilen.length }, zeilen: x.zeilen.map((z) => ({ ...z, zustand: "wartet" as const, meldung: "" })) } : {}),
         }))
       } else if (m.art === "fortschritt") {
         setze((x) => ({
           ki,
-          ...(ki.hier ? { phase: "laeuft" as const, zeilen: mitMeldung(x.zeilen, m as LaufMeldung), lauf: { schritt: m.schritt, nr: m.nr, gesamt: m.gesamt } } : {}),
+          ...(hier ? { phase: "laeuft" as const, zeilen: mitMeldung(x.zeilen, m as LaufMeldung), lauf: { schritt: m.schritt, nr: m.nr, gesamt: m.gesamt } } : {}),
         }))
       } else if (m.art === "ergebnis") {
         const e = m.ergebnis as LaufErgebnis
-        setze((x) => ({ ki: null, ...(ki.hier && e.pruefung ? { zeilen: mitErgebnis(x.zeilen, e.pruefung), ziel: e.ziel, phase: "fertig" as const } : {}) }))
+        setze((x) => ({ ki: null, ...(hier ? (e.pruefung ? { zeilen: mitErgebnis(x.zeilen, e.pruefung), ziel: e.ziel, phase: "fertig" as const } : { phase: "bereit" as const }) : {}) }))
       } else {
-        setze({ ki: null, ...(ki.hier ? { phase: "bereit" as const, fehler: m.text } : {}) })
+        setze({ ki: null, ...(hier ? { phase: "bereit" as const, fehler: m.text } : {}) })
       }
     })
   }, [dienst, setze])
@@ -197,6 +205,7 @@ export function useTrackForge(dienst: Werkstatt, o: { anfangsOrt?: string; anfan
     if (dienst.hintergrund.laeuft()) return
     abbruch.current = new AbortController()
     const frei = dienst.hintergrund.vonHand(ort)
+    vonHand.current = true
     setze((x) => ({ phase: "laeuft", fehler: "", lauf: { schritt: "", nr: 0, gesamt: x.zeilen.length }, zeilen: x.zeilen.map((z) => ({ ...z, zustand: "wartet", meldung: "" })) }))
     // Das Ende merkt sich der Ablauf selbst: `jetzt` folgt erst mit dem nächsten Zeichnen.
     let ende = false
@@ -212,12 +221,14 @@ export function useTrackForge(dienst: Werkstatt, o: { anfangsOrt?: string; anfan
       if (r === runde.current) setze({ phase: "bereit", fehler: abbruch.current?.signal.aborted ? "Angehalten. Was schon geschrieben ist, liegt im Ziel." : text(e) })
     } finally {
       frei()
+      vonHand.current = false
     }
   }, [dienst, setze])
 
+  /** Hält an, was läuft: zuerst die eigene Arbeit von Hand, sonst den Lauf der KI. */
   const anhalten = useCallback(() => {
-    if (jetzt.current.ki) dienst.hintergrund.anhalten()
-    else abbruch.current?.abort()
+    if (vonHand.current) abbruch.current?.abort()
+    else if (jetzt.current.ki) dienst.hintergrund.anhalten()
   }, [dienst])
 
   const korrigieren = useCallback(async (alt: string, interpret: string, titel: string) => {
@@ -257,6 +268,9 @@ export function useTrackForge(dienst: Werkstatt, o: { anfangsOrt?: string; anfan
   /** In einem fertigen Ordner nur Stil und Jahr neu, oder nur die Cover neu prüfen (15.8); danach neu lesen. */
   const nachziehen = useCallback(async (was: "stil_jahr" | "cover") => {
     const { ort } = jetzt.current
+    // Nicht neben einem Lauf der KI: Beide schrieben sonst in dieselben Dateien.
+    if (dienst.hintergrund.laeuft()) return
+    const frei = dienst.hintergrund.vonHand(ort)
     // Wechselt der Mensch währenddessen den Ordner, gehört nichts mehr hiervon in die Maske (Kimi, 06.10.2026).
     const r = runde.current
     setze({ phase: "laeuft", fehler: "", lauf: { schritt: was, nr: 0, gesamt: jetzt.current.zeilen.length } })
@@ -275,6 +289,8 @@ export function useTrackForge(dienst: Werkstatt, o: { anfangsOrt?: string; anfan
       }
     } catch (e) {
       if (r === runde.current) setze({ fehler: text(e) })
+    } finally {
+      frei()
     }
     if (r === runde.current) await laden(ort)
   }, [dienst, laden, setze])

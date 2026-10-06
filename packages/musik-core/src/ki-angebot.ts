@@ -4,7 +4,7 @@
  * passt zu `KiModulAngebot` aus `@trustdonation/core`, ohne davon abzuhängen.
  * Löschen bietet die Werkstatt der KI nicht an (13.11, Regel 3).
  */
-import type { LadenErgebnis, LaufErgebnis, Werkstatt } from "./index.js"
+import type { LadenErgebnis, LaufErgebnis, Rezept, Werkstatt } from "./index.js"
 
 export interface MusikKiWerkzeug {
   name: string
@@ -37,7 +37,7 @@ Das Original löschen kann nur der Mensch selbst in der Werkstatt.`
  * Das Angebot für einen Dienst. Ein Lauf läuft im Hintergrund des Dienst-Clients weiter
  * (`dienst.hintergrund`); die Maske zeigt ihn mit, `lauf_stand` liest ihn (DEFINITION 13.12).
  */
-export function musikKiAngebot(dienst: Werkstatt): MusikKiAngebot {
+export function musikKiAngebot(dienst: Werkstatt, o: { rezept?: () => Rezept | undefined } = {}): MusikKiAngebot {
   const hintergrund = dienst.hintergrund
 
   return {
@@ -93,7 +93,7 @@ export function musikKiAngebot(dienst: Werkstatt): MusikKiAngebot {
         frage: (a) => `Die KI möchte „${name(String(a.pfad))}“ aufräumen: Klarnamen, 432 Hz, Tags, Cover, Stil und Jahr in „${name(String(a.pfad))} (432 Hz)“. Das Original bleibt.`,
         ausfuehren: async (a) => {
           const pfad = String(a.pfad)
-          if (!hintergrund.starten("lauf", pfad, (signal) => dienst.lauf(pfad, a.rekursiv !== false, signal))) return { laeuft_schon: hintergrund.belegtVon() }
+          if (!hintergrund.starten("lauf", pfad, (signal) => dienst.lauf(pfad, a.rekursiv !== false, signal, o.rezept?.()))) return { laeuft_schon: hintergrund.belegtVon() }
           return { gestartet: pfad, hinweis: "Der Mensch sieht den Stand in der Maske und im Widget." }
         },
       },
@@ -148,7 +148,7 @@ export function musikKiAngebot(dienst: Werkstatt): MusikKiAngebot {
         ausfuehren: async (a) => {
           const tracks = Array.isArray(a.tracks) ? a.tracks.map(String) : []
           const name = String(a.name)
-          if (!hintergrund.starten("laden", name, (signal) => dienst.laden(tracks, name, undefined, signal))) return { laeuft_schon: hintergrund.belegtVon() }
+          if (!hintergrund.starten("laden", name, (signal) => dienst.laden(tracks, name, o.rezept?.(), signal))) return { laeuft_schon: hintergrund.belegtVon() }
           return { gestartet: name, tracks: tracks.length }
         },
       },

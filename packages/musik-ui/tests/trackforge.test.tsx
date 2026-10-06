@@ -248,6 +248,21 @@ describe("TrackForge", () => {
     expect((knopf(ort, "1 Tracks schreiben") as HTMLButtonElement).disabled).toBe(false)
   })
 
+  it("im fertigen Ordner warten „Stil und Jahr neu“ und „Cover neu prüfen“, bis die KI fertig ist", async () => {
+    const { dienst } = dienstNachbau()
+    const ort = await zeigen(dienst, { anfangsOrt: String.raw`D:\Music\Beat (432 Hz)` })
+    async function* strom(signal: AbortSignal) {
+      yield { art: "fortschritt" as const, schritt: "klartext", nr: 1, gesamt: 4, datei: "x.mp3", mehr: {} }
+      await new Promise<void>((_, nein) => signal.addEventListener("abort", () => nein(new DOMException("ab", "AbortError")), { once: true }))
+    }
+    expect((knopf(ort, "Stil und Jahr neu") as HTMLButtonElement).disabled).toBe(false)
+    await act(async () => { dienst.hintergrund.starten("lauf", String.raw`D:\Music\Downtempo`, (s) => strom(s)) })
+    await ruhe()
+    expect((knopf(ort, "Stil und Jahr neu") as HTMLButtonElement).disabled).toBe(true)
+    expect((knopf(ort, "Cover neu prüfen") as HTMLButtonElement).disabled).toBe(true)
+    await klicken(ort.querySelector('[aria-label="Lauf der KI"]') as HTMLElement, "Anhalten")
+    expect((knopf(ort, "Stil und Jahr neu") as HTMLButtonElement).disabled).toBe(false)
+  })
   it("der Inspektor zeigt eine Zeile im Einzelnen und merkt einen berichtigten Namen", async () => {
     const { dienst, holen } = dienstNachbau()
     const ort = await zeigen(dienst)

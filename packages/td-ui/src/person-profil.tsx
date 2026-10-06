@@ -26,7 +26,7 @@ import {
   type PersonAnsicht,
   type Sichtbarkeit,
 } from "@trustdonation/core"
-import { Bearbeitbar, BearbeitenKnopf, BearbeitenRahmen, MitKi, VorschlagMarke, OffenesFormular, StiftKnopf, useProfilBearbeiten, type ProfilBearbeitung } from "./profil-bearbeiten"
+import { Bearbeitbar, BearbeitenKnopf, BearbeitenRahmen, imKiPlatz, MitKi, VorschlagMarke, OffenesFormular, StiftKnopf, useProfilBearbeiten, type ProfilBearbeitung } from "./profil-bearbeiten"
 
 /** Was die KI vom eigenen Profil liest: nichts, was nur der Mensch sieht (DEFINITION 13.12). */
 const PERSON_KI = { sichtbarkeit, nieOeffentlich: NIE_OEFFENTLICH }
@@ -165,9 +165,10 @@ export interface PersonProfilVollProps {
 export function PersonProfilVoll({ daten, offen, onOffen, bearbeitung, onSichtbarkeit, did, profilLink, hinweis, fuer = "kontakte", reiter }: PersonProfilVollProps) {
   const b = useProfilBearbeiten(PERSON_PROFIL_FELDER, bearbeitung, PERSON_KI)
   const [ansicht, setAnsicht] = useState<"ich" | "andere">("ich")
-  const roh = (b.vorschau ?? daten) as Roh
   const eigen = Boolean(bearbeitung || onSichtbarkeit)
   const fuerAndere = ansicht === "andere"
+  // „So sehen mich andere“ zeigt nur Gespeichertes, nie einen offenen Vorschlag der KI.
+  const roh = ((fuerAndere ? b.gespeichertDaten : b.vorschau) ?? daten) as Roh
   const p = useMemo(() => personProfil(roh, eigen ? (fuerAndere ? "oeffentlich" : "ich") : fuer), [roh, fuerAndere, eigen, fuer])
   const stufe = (feld: string) => (eigen && !fuerAndere ? sichtbarkeit(roh, feld) : undefined)
   const initialen = p.name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase()
@@ -176,7 +177,7 @@ export function PersonProfilVoll({ daten, offen, onOffen, bearbeitung, onSichtba
   return (
     <Dialog open={offen} onOpenChange={(x) => { if (!x && !b.darfSchliessen()) return; if (!x) b.setAn(false); onOffen(x) }}>
       <DialogContent showCloseButton={false} aria-describedby={undefined}
-        onEscapeKeyDown={(e) => { if (b.offen) e.preventDefault() }}
+        onEscapeKeyDown={(e) => { if (b.offen || imKiPlatz(e)) e.preventDefault() }}
         className="flex h-[100dvh] w-screen flex-col md:flex-row max-w-none overflow-hidden rounded-none border-0 bg-[color-mix(in_oklab,var(--muted)_45%,var(--background))] p-0 sm:max-w-none">
         <BearbeitenRahmen wert={fuerAndere ? null : b.kontext}><MitKi>
           <header className="relative overflow-hidden bg-gradient-to-br from-emerald-800 via-emerald-700 to-teal-600 pb-16 pt-14 text-white">

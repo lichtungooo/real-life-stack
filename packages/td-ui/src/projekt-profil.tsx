@@ -46,6 +46,7 @@ import {
   Bearbeitbar,
   BearbeitenKnopf,
   BearbeitenRahmen,
+  imKiPlatz,
   MitKi,
   VorschlagMarke,
   OffenesFormular,
@@ -268,7 +269,7 @@ export function ProjektProfilVoll({
   return (
     <Dialog open={offen} onOpenChange={(x) => { if (!x && !b.darfSchliessen()) return; if (!x) setAn(false); onOffen(x) }}>
       <DialogContent showCloseButton={false} aria-describedby={undefined}
-        onEscapeKeyDown={(e) => { if (b.offen) e.preventDefault() }}
+        onEscapeKeyDown={(e) => { if (b.offen || imKiPlatz(e)) e.preventDefault() }}
         className="flex h-[100dvh] w-screen flex-col md:flex-row max-w-none overflow-hidden rounded-none border-0 bg-background p-0 sm:max-w-none">
         <BearbeitenRahmen wert={b.kontext}><MitKi>
         {/* Kopf */}

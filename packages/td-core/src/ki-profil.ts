@@ -48,12 +48,50 @@ function fuerKi(roh: unknown): unknown {
 }
 
 /**
+ * Der Vorschlag der KI: nur was sie vorschlägt, nie eine ganze Momentaufnahme.
+ * Er liegt beim Zeigen, Lesen und Speichern über dem zuletzt Gespeicherten;
+ * so bleibt alles, was inzwischen anderswo geschrieben wurde.
+ */
+export interface KiVorschlagTeile {
+  /** Feld-Id → vorgeschlagener Wert; `null` heißt: das Feld leeren. */
+  werte: Roh
+  /** Feld-Id → vorgeschlagene Sichtbarkeit, nur bei Profilen, die sie tragen. */
+  stufen: Roh
+}
+
+/** Alle Felder, die der Vorschlag berührt, Werte und Stufen. */
+export function vorschlagIds(v: KiVorschlagTeile | null | undefined): string[] {
+  return v ? [...new Set([...Object.keys(v.werte), ...Object.keys(v.stufen)])] : []
+}
+
+/** Den Vorschlag über den gespeicherten Stand legen, für Vorschau und Formular. */
+export function vorschlagAuflegen(stand: Roh, v: KiVorschlagTeile | null | undefined): Roh {
+  if (!v) return stand
+  const aus: Roh = { ...stand }
+  for (const [id, w] of Object.entries(v.werte)) {
+    if (GEFAEHRLICH.has(id)) continue
+    if (w === null) delete aus[id]
+    else aus[id] = w
+  }
+  if (Object.keys(v.stufen).length) aus.sichtbar = { ...(objekt(stand.sichtbar) ?? {}), ...v.stufen }
+  return aus
+}
+
+/**
  * `profil_lesen`: jedes Feld der Liste mit Frage, Hinweis und heutigem Wert.
  * Was nur der Mensch sieht, geht als „privat“ hinaus, ohne Wert (Regel 4).
+ * Die Stufe zählt aus dem Gespeicherten und aus der Vorschau; ist eine von
+ * beiden privat, bleibt der Wert bei uns. So öffnet kein Vorschlag der KI
+ * selbst ein privates Feld.
  */
-export function kiProfilLesen(felder: readonly EingabeFeld[], arbeit: Roh, o: { sichtbarkeit?: SichtbarkeitLesen; vorgeschlagen?: ReadonlySet<string> } = {}): KiProfilFeld[] {
+export function kiProfilLesen(
+  felder: readonly EingabeFeld[],
+  arbeit: Roh,
+  o: { sichtbarkeit?: SichtbarkeitLesen; gespeichert?: Roh; vorgeschlagen?: ReadonlySet<string> } = {},
+): KiProfilFeld[] {
   return felder.map((f) => {
     const stufe = o.sichtbarkeit?.(arbeit, f.id)
+    const privat = stufe === "privat" || (o.sichtbarkeit && o.gespeichert ? o.sichtbarkeit(o.gespeichert, f.id) === "privat" : false)
     const feld: KiProfilFeld = {
       id: f.id, name: f.name ?? f.id, frage: f.frage, hinweis: f.hinweis, form: f.form, kern: Boolean(f.kern),
       zustand: "leer",
@@ -61,7 +99,7 @@ export function kiProfilLesen(felder: readonly EingabeFeld[], arbeit: Roh, o: { 
     if (stufe) feld.sichtbar = stufe
     const v = arbeit[f.id]
     if (leer(v)) return feld
-    if (stufe === "privat") return { ...feld, zustand: "privat" }
+    if (privat) return { ...feld, zustand: "privat" }
     return { ...feld, wert: fuerKi(v), zustand: o.vorgeschlagen?.has(f.id) ? "vorgeschlagen" : "belegt" }
   })
 }
@@ -76,22 +114,27 @@ export interface KiProfilBericht {
 }
 
 export interface KiProfilVorschlag {
-  /** Die Arbeitskopie mit den Vorschlägen. */
+  /** Der ganze Vorschlag danach: der bisherige und dieser zusammen. */
+  teile: KiVorschlagTeile
+  /** Der gespeicherte Stand mit dem Vorschlag darüber. */
   arbeit: Roh
-  /** Die Felder, die die KI gesetzt hat. */
+  /** Die Felder, deren Wert dieser Aufruf gesetzt hat (ohne reine Stufen). */
+  werte: string[]
+  /** Alle Felder, die dieser Aufruf berührt hat, Werte und Stufen. */
   felder: string[]
   bericht: KiProfilBericht
 }
 
 /**
- * `profil_ausfuellen`: Vorschläge in die Arbeitskopie, Feld für Feld durch
- * die Schleuse des Formulars. Ein Feld, das der Mensch selbst zuletzt
- * geändert hat, überschreibt die KI nur, wenn sie es in `ueberschreiben`
- * nennt (Regel 3). `null` leert ein Feld.
+ * `profil_ausfuellen`: Vorschläge Feld für Feld durch die Schleuse des
+ * Formulars. Ein Feld, das der Mensch selbst zuletzt geändert hat,
+ * überschreibt die KI nur, wenn sie es in `ueberschreiben` nennt (Regel 3).
+ * `null` leert ein Feld.
  */
 export function kiProfilVorschlag(
   felder: readonly EingabeFeld[],
-  arbeit: Roh,
+  stand: Roh,
+  bisher: KiVorschlagTeile | null,
   roh: unknown,
   o: { angefasst?: ReadonlySet<string>; sichtbarkeit?: SichtbarkeitLesen; nieOeffentlich?: readonly string[] } = {},
 ): KiProfilVorschlag {
@@ -100,11 +143,17 @@ export function kiProfilVorschlag(
   const sichtbar = objekt(r.sichtbar) ?? {}
   const ueberschreiben = new Set(Array.isArray(r.ueberschreiben) ? r.ueberschreiben.filter((x): x is string => typeof x === "string") : [])
   const bericht: KiProfilBericht = { uebernommen: [], hinweise: [], verworfen: [], noch_leer: [] }
-  const neu: Roh = { ...arbeit }
+  const teile: KiVorschlagTeile = { werte: { ...(bisher?.werte ?? {}) }, stufen: { ...(bisher?.stufen ?? {}) } }
+  const werte: string[] = []
   const gesetzt: string[] = []
+  const ende = () => {
+    const arbeit = vorschlagAuflegen(stand, teile)
+    bericht.noch_leer = felder.filter((f) => f.kern && leer(arbeit[f.id])).map((f) => f.id)
+    return { teile, arbeit, werte, felder: gesetzt, bericht }
+  }
   if (JSON.stringify(roh ?? null).length > ENTWURF_HOECHSTENS) {
     bericht.verworfen.push(`Zu groß: höchstens ${ENTWURF_HOECHSTENS / 1000} KB auf einmal. Bilder als Adresse, nie eingebettet.`)
-    return { arbeit, felder: [], bericht }
+    return ende()
   }
   const nachId = new Map(felder.map((f) => [f.id, f]))
   for (const [id, v] of Object.entries(eingabe)) {
@@ -115,61 +164,55 @@ export function kiProfilVorschlag(
       bericht.verworfen.push(`${name}: hat der Mensch gerade selbst geändert. Frag nach, bevor du es überschreibst (dann mit ueberschreiben: ["${id}"]).`)
       continue
     }
-    if (v === null) { delete neu[id]; gesetzt.push(id); bericht.uebernommen.push(id); continue }
-    if (typeof v === "string" && v.trim().startsWith("data:")) { bericht.verworfen.push(`${name}: Bilder nur als Adresse (https://…), nie eingebettet`); continue }
-    if (f.form === "ort") {
+    if (v === null) teile.werte[id] = null
+    else if (typeof v === "string" && v.trim().startsWith("data:")) { bericht.verworfen.push(`${name}: Bilder nur als Adresse (https://…), nie eingebettet`); continue }
+    else if (f.form === "ort") {
       const ort = ortAus(v)
       if (!ort) { bericht.verworfen.push(`${name}: weder { lat, lng } noch ein gültiger Punkt`); continue }
-      neu[id] = ort
+      teile.werte[id] = ort
     } else {
       const b = f.form === "tags" ? schlagworte(v) : bereinigt(v)
       if (b === undefined || (Array.isArray(b) && !b.length)) { bericht.verworfen.push(`${name}: leer, nichts übernommen (null leert ein Feld)`); continue }
-      neu[id] = b
+      teile.werte[id] = b
       bericht.hinweise.push(...feldHinweise(f, b))
     }
+    werte.push(id)
     gesetzt.push(id)
     bericht.uebernommen.push(id)
   }
   // Sichtbarkeit nur bei Profilen, die sie tragen; Telefon und Co. nie öffentlich.
-  if (o.sichtbarkeit && Object.keys(sichtbar).length) {
-    const stufen: Roh = { ...(objekt(neu.sichtbar) ?? {}) }
+  if (o.sichtbarkeit) {
     for (const [id, s] of Object.entries(sichtbar)) {
-      if (!nachId.has(id) || typeof s !== "string" || !STUFEN.has(s)) { bericht.verworfen.push(`sichtbar.${id}: keine Stufe (oeffentlich, kontakte, privat) oder kein Feld`); continue }
-      stufen[id] = s === "oeffentlich" && o.nieOeffentlich?.includes(id) ? "kontakte" : s
+      if (!nachId.has(id) || GEFAEHRLICH.has(id) || typeof s !== "string" || !STUFEN.has(s)) { bericht.verworfen.push(`sichtbar.${id}: keine Stufe (oeffentlich, kontakte, privat) oder kein Feld`); continue }
+      teile.stufen[id] = s === "oeffentlich" && o.nieOeffentlich?.includes(id) ? "kontakte" : s
       if (!gesetzt.includes(id)) gesetzt.push(id)
     }
-    neu.sichtbar = stufen
+  } else if (Object.keys(sichtbar).length) {
+    bericht.verworfen.push("sichtbar: dieses Profil trägt keine Sichtbarkeit je Angabe")
   }
-  bericht.noch_leer = felder.filter((f) => f.kern && leer(neu[f.id])).map((f) => f.id)
-  return { arbeit: neu, felder: gesetzt, bericht }
+  return ende()
 }
 
 /**
- * Den Vorschlag speichern: die vorgeschlagenen Felder aus der Arbeitskopie in
- * die zuletzt gespeicherten Daten. Alles andere bleibt, wie es ist, auch was
- * inzwischen anderswo geschrieben wurde. `eintrag` trägt, was am Eintrag selbst
- * steht (`tags`), leer, wenn der Vorschlag nichts davon berührt.
+ * Den Vorschlag speichern: nur seine Werte und Stufen in die zuletzt
+ * gespeicherten Daten. Alles andere bleibt, wie es ist, auch was inzwischen
+ * anderswo geschrieben wurde, auch jede Stufe, die die KI nicht genannt hat.
+ * `eintrag` trägt, was am Eintrag selbst steht (`tags`).
  */
-export function vorschlagSpeichern(felder: readonly EingabeFeld[], basis: Roh | null | undefined, arbeit: Roh, ids: readonly string[]): { data: Roh; eintrag: Roh } {
+export function vorschlagSpeichern(felder: readonly EingabeFeld[], basis: Roh | null | undefined, v: KiVorschlagTeile): { data: Roh; eintrag: Roh } {
   const data: Roh = {}
-  for (const [k, v] of Object.entries(basis ?? {})) if (!GEFAEHRLICH.has(k)) data[k] = v
+  for (const [k, x] of Object.entries(basis ?? {})) if (!GEFAEHRLICH.has(k)) data[k] = x
   const eintrag: Roh = {}
-  const gewaehlt = new Set(ids)
   for (const f of felder) {
-    if (!gewaehlt.has(f.id) || GEFAEHRLICH.has(f.id)) continue
-    const b = f.form === "ort" ? (ortAus(arbeit[f.id]) ?? undefined) : bereinigt(arbeit[f.id])
+    if (!(f.id in v.werte) || GEFAEHRLICH.has(f.id)) continue
+    const w = v.werte[f.id]
+    const b = w === null ? undefined : f.form === "ort" ? (ortAus(w) ?? undefined) : bereinigt(w)
     if (f.amEintrag) {
       eintrag[f.id] = b ?? []
       delete data[f.id]
     } else if (b === undefined) delete data[f.id]
     else data[f.id] = b
   }
-  const stufen = objekt(arbeit.sichtbar)
-  if (stufen) {
-    const alt = objekt(data.sichtbar) ?? {}
-    const neu: Roh = { ...alt }
-    for (const id of gewaehlt) if (typeof stufen[id] === "string") neu[id] = stufen[id]
-    data.sichtbar = neu
-  }
+  if (Object.keys(v.stufen).length) data.sichtbar = { ...(objekt(data.sichtbar) ?? {}), ...v.stufen }
   return { data, eintrag }
 }

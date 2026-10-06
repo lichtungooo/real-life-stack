@@ -52,6 +52,15 @@ describe("musikKiAngebot", () => {
     await vi.waitFor(async () => expect(await stand.ausfuehren({})).toMatchObject({ fertig: true, ziel: "D:\\Music\\Beat (432 Hz)", tracks: 3 }))
   })
 
+  it("ein Lauf der KI nimmt das Rezept, das der Mensch in der Maske gewählt hat", async () => {
+    const { d, holen } = dienst()
+    const lauf = musikKiAngebot(d, { rezept: () => ({ hz432: false, bpm: true }) }).werkzeuge.find((w) => w.name === "lauf")!
+    await lauf.ausfuehren({ pfad: "D:\\Music\\Beat" })
+    await vi.waitFor(() => expect(d.hintergrund.stand()?.fertig).toBe(true))
+    const koerper = holen.mock.calls.filter(([u]) => String(u).endsWith("/werkzeug/lauf/strom")).map(([, i]) => JSON.parse(String(i?.body)))
+    expect(koerper[0]).toEqual({ pfad: "D:\\Music\\Beat", rekursiv: true, rezept: { hz432: false, bpm: true } })
+  })
+
   it("ein Lauf der KI geht über den Hintergrund des Dienstes, ein zweiter wartet (DEFINITION 13.12)", async () => {
     const { d } = dienst()
     const lauf = musikKiAngebot(d).werkzeuge.find((w) => w.name === "lauf")!

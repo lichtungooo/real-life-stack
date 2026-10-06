@@ -112,6 +112,50 @@ describe("KI im Profil", () => {
     expect(document.querySelector<HTMLInputElement>('input[aria-label="Was sich ändert 1"]')!.value).toBe("Meine Worte")
   })
 
+  it("bei offenem Formular lässt sich der Vorschlag weder verwerfen noch speichern", async () => {
+    zeigen()
+    await act(async () => { await werkzeug("profil_ausfuellen").ausfuehren({ felder: { wirkung: ["Von der KI"] } }) })
+    act(() => knopf("Profil bearbeiten")!.click())
+    act(() => knopf("Was sich ändert bearbeiten")!.click())
+    const leiste = document.querySelector('[aria-label="Vorschlag der KI"]')!
+    const inLeiste = (name: string) => [...leiste.querySelectorAll("button")].find((b) => b.textContent?.trim() === name) as HTMLButtonElement
+    expect(inLeiste("Verwerfen").disabled).toBe(true)
+    expect(inLeiste("Speichern").disabled).toBe(true)
+  })
+
+  it("was anderswo geschrieben wird, liegt unter dem Vorschlag und bleibt beim Speichern", async () => {
+    const speichern = vi.fn(async () => ({}))
+    const ort = document.createElement("div")
+    document.body.appendChild(ort)
+    const w = createRoot(ort)
+    wurzeln.push(w)
+    const zeichnen = (d: Record<string, unknown>) => act(() => w.render(<ProjektProfilVoll profil={projektProfil(d, [])} offen onOffen={() => {}} bearbeitung={{ daten: d, eintrag: { tags: [] }, speichern }} />))
+    zeichnen(daten)
+    await act(async () => { await werkzeug("profil_ausfuellen").ausfuehren({ felder: { kurz: "Satz der KI" } }) })
+    const vonAussen = { ...daten, description: "Von außen neu geschrieben" }
+    zeichnen(vonAussen)
+    expect(document.body.textContent).toContain("Von außen neu geschrieben")
+    expect(document.body.textContent).toContain("Satz der KI")
+    await act(async () => { knopf("Speichern")!.click() })
+    const [aenderung] = speichern.mock.calls[0] as unknown as [{ data: Record<string, unknown> }]
+    expect(aenderung.data.description).toBe("Von außen neu geschrieben")
+    expect(aenderung.data.kurz).toBe("Satz der KI")
+  })
+
+  it("ein Vorschlag, der während des Speicherns kommt, bleibt stehen", async () => {
+    let fertig!: () => void
+    const speichern = vi.fn(() => new Promise<{}>((r) => { fertig = () => r({}) }))
+    zeigen(vi.fn(), speichern)
+    await act(async () => { await werkzeug("profil_ausfuellen").ausfuehren({ felder: { kurz: "Erster Satz" } }) })
+    act(() => knopf("Speichern")!.click())
+    await act(async () => { await werkzeug("profil_ausfuellen").ausfuehren({ felder: { wirkung: ["Zweiter Vorschlag"] } }) })
+    await act(async () => { fertig() })
+    const leiste = document.querySelector('[aria-label="Vorschlag der KI"]')
+    expect(leiste?.textContent).toContain("1 Angabe von der KI")
+    expect(leiste?.textContent).toContain("Was sich ändert")
+    expect(document.body.textContent).toContain("Zweiter Vorschlag")
+  })
+
   it("mit offenem Vorschlag warnt das erste Schließen, das zweite verwirft (Regel 5)", async () => {
     const { onOffen } = zeigen()
     await act(async () => { await werkzeug("profil_ausfuellen").ausfuehren({ felder: { kurz: "Ein neuer Satz" } }) })

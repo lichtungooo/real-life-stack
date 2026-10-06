@@ -28,10 +28,13 @@ import {
   kiRufen,
   kiWidgetBereit,
   vorschlagSpeichern,
+  vorschlagAuflegen,
+  vorschlagIds,
   PROFIL_ENTWURF_REGELN,
   type EingabeFeld,
   type EingabeTeil,
   type KiModulAngebot,
+  type KiVorschlagTeile,
   type SichtbarkeitLesen,
 } from "@trustdonation/core"
 
@@ -54,11 +57,12 @@ export interface ProfilKi {
   nieOeffentlich?: readonly string[]
 }
 
-/** Was die KI vorgeschlagen hat und noch nicht gespeichert ist. */
-interface Vorschlag {
-  arbeit: Roh
-  felder: string[]
-}
+/**
+ * Was die KI vorgeschlagen hat und noch nicht gespeichert ist: nur ihre
+ * Werte und Stufen, gelegt über das zuletzt Gespeicherte (nie eine ganze
+ * Momentaufnahme; sonst schrieb ein Abschnitt alte Werte zurück).
+ */
+type Vorschlag = KiVorschlagTeile
 
 interface KiImProfil {
   angebot: KiModulAngebot
@@ -130,25 +134,46 @@ export function useProfilBearbeiten(felder: readonly EingabeFeld[], b: ProfilBea
   const gespeichert = useMemo(() => (zuletzt ? arbeitskopie(felder, zuletzt.data, zuletzt.eintrag) : null), [zuletzt, felder])
   const stand = gespeichert ?? (b ? arbeitskopie(felder, b.daten, b.eintrag) : null)
 
-  // Der Vorschlag der KI (DEFINITION 13.12): eine Arbeitskopie über alle
-  // Abschnitte, gespeichert erst mit dem Klick des Menschen. Was er selbst
-  // im Formular anfasst, überschreibt die KI nur nach Rückfrage (Regel 3).
+  // Der Vorschlag der KI (DEFINITION 13.12), gespeichert erst mit dem Klick
+  // des Menschen. Was er selbst im Formular anfasst, überschreibt die KI nur
+  // nach Rückfrage (Regel 3).
   const [vorschlag, setVorschlag] = useState<Vorschlag | null>(null)
   const [warnung, setWarnung] = useState(false)
   const angefasst = useRef(new Set<string>())
   const lage = useRef({ stand, vorschlag, offen, ki })
   lage.current = { stand, vorschlag, offen, ki }
   const vorschlagSetzen = (v: Vorschlag | null) => {
-    lage.current = { ...lage.current, vorschlag: v }
-    setVorschlag(v)
+    const neu = v && vorschlagIds(v).length ? v : null
+    lage.current = { ...lage.current, vorschlag: neu }
+    setVorschlag(neu)
     setWarnung(false)
-    if (!v) angefasst.current.clear()
+    if (!neu && !lage.current.offen) angefasst.current.clear()
   }
+  /**
+   * Was gespeichert ist, fällt aus dem Vorschlag; was die KI inzwischen neu
+   * vorgeschlagen hat, bleibt (Kimi-Ersatz, 06.10.2026: sonst verschwand ein
+   * Vorschlag, der während des Speicherns kam).
+   */
+  const ohneGespeichertes = (jetzt: Vorschlag | null, gespeichert: Vorschlag, nur?: ReadonlySet<string>): Vorschlag | null => {
+    if (!jetzt) return null
+    const werte = { ...jetzt.werte }
+    const stufen = { ...jetzt.stufen }
+    for (const id of Object.keys(gespeichert.werte)) if ((!nur || nur.has(id)) && werte[id] === gespeichert.werte[id]) delete werte[id]
+    for (const id of Object.keys(gespeichert.stufen)) if ((!nur || nur.has(id)) && stufen[id] === gespeichert.stufen[id]) delete stufen[id]
+    return { werte, stufen }
+  }
+  const vorschlagSicht = useMemo(() => (vorschlag && stand ? vorschlagAuflegen(stand, vorschlag) : null),
+    [vorschlag, gespeichert, b?.daten, b?.eintrag, felder]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const angebot = useMemo<KiModulAngebot>(() => {
     const name = () => {
       const id = felder[0]?.id ?? ""
-      const t = lage.current.vorschlag?.arbeit[id] ?? lage.current.stand?.[id]
+      const l = lage.current
+      const gespeichertJetzt = l.stand ?? {}
+      const arbeitJetzt = vorschlagAuflegen(gespeichertJetzt, l.vorschlag)
+      // Ein privater Name geht auch als Überschrift nicht an die KI (Regel 4).
+      if (l.ki.sichtbarkeit && (l.ki.sichtbarkeit(arbeitJetzt, id) === "privat" || l.ki.sichtbarkeit(gespeichertJetzt, id) === "privat")) return ""
+      const t = arbeitJetzt[id]
       return typeof t === "string" && t.trim() ? t.trim().slice(0, 40) : ""
     }
     return {
@@ -167,8 +192,8 @@ export function useProfilBearbeiten(felder: readonly EingabeFeld[], b: ProfilBea
           parameter: { type: "object", properties: {} },
           ausfuehren: async () => {
             const l = lage.current
-            const arbeit = l.vorschlag?.arbeit ?? l.stand ?? {}
-            return { felder: kiProfilLesen(felder, arbeit, { sichtbarkeit: l.ki.sichtbarkeit, vorgeschlagen: new Set(l.vorschlag?.felder ?? []) }) }
+            const gespeichertJetzt = l.stand ?? {}
+            return { felder: kiProfilLesen(felder, vorschlagAuflegen(gespeichertJetzt, l.vorschlag), { sichtbarkeit: l.ki.sichtbarkeit, gespeichert: gespeichertJetzt, vorgeschlagen: new Set(vorschlagIds(l.vorschlag)) }) }
           },
         },
         {
@@ -185,12 +210,11 @@ export function useProfilBearbeiten(felder: readonly EingabeFeld[], b: ProfilBea
           },
           ausfuehren: async (angaben) => {
             const l = lage.current
-            const basis = l.vorschlag?.arbeit ?? l.stand ?? {}
-            const r = kiProfilVorschlag(felder, basis, angaben, { angefasst: angefasst.current, sichtbarkeit: l.ki.sichtbarkeit, nieOeffentlich: l.ki.nieOeffentlich })
+            const r = kiProfilVorschlag(felder, l.stand ?? {}, l.vorschlag, angaben, { angefasst: angefasst.current, sichtbarkeit: l.ki.sichtbarkeit, nieOeffentlich: l.ki.nieOeffentlich })
             if (r.felder.length) {
-              vorschlagSetzen({ arbeit: r.arbeit, felder: [...new Set([...(l.vorschlag?.felder ?? []), ...r.felder])] })
-              // Steht gerade ein Formular offen, zeigt es die neuen Werte mit.
-              if (l.offen) setArbeit((a) => ({ ...a, ...Object.fromEntries(r.felder.map((id) => [id, r.arbeit[id]])) }))
+              vorschlagSetzen(r.teile)
+              // Steht gerade ein Formular offen, zeigt es die neuen Werte mit; nur Werte, nie bloße Stufen.
+              if (l.offen && r.werte.length) setArbeit((a) => ({ ...a, ...Object.fromEntries(r.werte.map((id) => [id, r.arbeit[id]])) }))
             }
             return { ...r.bericht, gespeichert: false, hinweis: "Der Mensch sieht die Vorschläge markiert im Profil und speichert selbst." }
           },
@@ -201,28 +225,30 @@ export function useProfilBearbeiten(felder: readonly EingabeFeld[], b: ProfilBea
 
   const vorschlagSichern = () => {
     const v = lage.current.vorschlag
-    if (!v || laeuft) return
+    if (!v || laeuft || lage.current.offen) return
     setLaeuft(true)
     setFehler(null)
     void einreihen(async () => {
       const app = bRef.current
       if (!app) return
       const basis = zuletztRef.current?.data ?? app.daten
-      const { data, eintrag } = vorschlagSpeichern(felder, basis, v.arbeit, v.felder)
+      const { data, eintrag } = vorschlagSpeichern(felder, basis, v)
       await app.speichern({ data, ...eintrag })
       gespeichertSetzen({ data, eintrag: Object.keys(eintrag).length ? eintrag : (zuletztRef.current?.eintrag ?? app.eintrag) })
-      vorschlagSetzen(null)
+      vorschlagSetzen(ohneGespeichertes(lage.current.vorschlag, v))
     })
       .catch((e: unknown) => setFehler(e instanceof Error ? e.message : String(e)))
       .finally(() => setLaeuft(false))
   }
 
+  const ids = vorschlagIds(vorschlag)
   const kiTeil: KiImProfil = {
     angebot,
-    vorschlag: vorschlag ? { felder: vorschlag.felder, namen: vorschlag.felder.map((id) => felder.find((f) => f.id === id)?.name ?? id) } : null,
-    vorgeschlagen: (abschnitt) => Boolean(vorschlag?.felder.some((id) => felder.find((f) => f.id === id)?.abschnitt === abschnitt)),
+    vorschlag: ids.length ? { felder: ids, namen: ids.map((id) => felder.find((f) => f.id === id)?.name ?? id) } : null,
+    vorgeschlagen: (abschnitt) => ids.some((id) => felder.find((f) => f.id === id)?.abschnitt === abschnitt),
     speichern: vorschlagSichern,
-    verwerfen: () => vorschlagSetzen(null),
+    // Bei offenem Formular nicht: Dort stehen die Werte der KI schon in der Eingabe.
+    verwerfen: () => { if (!lage.current.offen) vorschlagSetzen(null) },
     warnung,
   }
 
@@ -235,7 +261,7 @@ export function useProfilBearbeiten(felder: readonly EingabeFeld[], b: ProfilBea
     laeuft,
     fehler,
     oeffnen: (abschnitt) => {
-      setArbeit(vorschlag?.arbeit ?? stand ?? {})
+      setArbeit(vorschlagSicht ?? stand ?? {})
       setFehler(null)
       setOffen(abschnitt)
     },
@@ -248,6 +274,7 @@ export function useProfilBearbeiten(felder: readonly EingabeFeld[], b: ProfilBea
       if (!offen || laeuft) return
       const abschnitt = offen
       const eingabe = arbeit
+      const vorher = lage.current.vorschlag
       setLaeuft(true)
       setFehler(null)
       void einreihen(async () => {
@@ -259,16 +286,15 @@ export function useProfilBearbeiten(felder: readonly EingabeFeld[], b: ProfilBea
         const { data, eintrag } = abschnittSpeichern(felder, abschnitt, basis, eingabe)
         await app.speichern({ data, ...eintrag })
         gespeichertSetzen({ data, eintrag: Object.keys(eintrag).length ? eintrag : (zuletztRef.current?.eintrag ?? app.eintrag) })
-        // Was dieser Abschnitt gespeichert hat, ist kein Vorschlag mehr.
-        const v = lage.current.vorschlag
-        if (v) {
-          const hier = new Set(felderIm(felder, abschnitt).map((f) => f.id))
-          const rest = v.felder.filter((id) => !hier.has(id))
-          const arbeitNeu = { ...v.arbeit }
-          for (const id of hier) arbeitNeu[id] = eingabe[id]
-          vorschlagSetzen(rest.length ? { arbeit: arbeitNeu, felder: rest } : null)
-        }
+        // Was dieser Abschnitt gespeichert hat, ist kein Vorschlag mehr; was die
+        // KI währenddessen neu vorschlug, bleibt stehen. Stufen speichert ein
+        // Abschnitt nicht, sie bleiben im Vorschlag.
         setOffen(null)
+        lage.current = { ...lage.current, offen: null }
+        if (vorher) {
+          const hier = new Set(felderIm(felder, abschnitt).map((f) => f.id))
+          vorschlagSetzen(ohneGespeichertes(lage.current.vorschlag, { werte: vorher.werte, stufen: {} }, hier))
+        }
       })
         .catch((e: unknown) => setFehler(e instanceof Error ? e.message : String(e)))
         .finally(() => setLaeuft(false))
@@ -294,7 +320,7 @@ export function useProfilBearbeiten(felder: readonly EingabeFeld[], b: ProfilBea
 
   return {
     kontext,
-    vorschau: offen ? arbeit : vorschlag ? vorschlag.arbeit : gespeichert,
+    vorschau: offen ? arbeit : vorschlagSicht ?? gespeichert,
     /**
      * Darf das Profil schließen? Mit offenem Vorschlag beim ersten Mal nicht:
      * Die Leiste sagt, was verloren ginge; das zweite Schließen verwirft (Regel 5).
@@ -312,6 +338,12 @@ export function useProfilBearbeiten(felder: readonly EingabeFeld[], b: ProfilBea
     setAn: (x: boolean) => { setAn(x); if (!x) { setOffen(null); setFehler(null) } },
     offen,
   }
+}
+
+/** Kommt die Taste aus der angedockten KI? Dann schließt Escape das Profil nicht, die Eingabe gehört dem Chat. */
+export function imKiPlatz(e: Event): boolean {
+  const t = e.target
+  return typeof Element !== "undefined" && t instanceof Element && t.closest("[data-ki-platz]") !== null
 }
 
 export function BearbeitenRahmen({ wert, children }: { wert: Bearbeiten | null; children: ReactNode }) {
@@ -394,7 +426,8 @@ function VorschlagLeiste() {
           : <><strong>{angaben} von der KI</strong><span className="hidden sm:inline"> · noch nicht gespeichert: {v.namen.join(", ")}</span></>}
       </p>
       {k.fehler && !k.offen && <p role="alert" className="w-full text-sm text-red-700 dark:text-red-300">Speichern ging nicht: {k.fehler}</p>}
-      <button type="button" onClick={k.ki.verwerfen} disabled={k.laeuft} className="rounded-xl border px-4 py-2 text-sm font-medium hover:bg-muted disabled:opacity-50">Verwerfen</button>
+      <button type="button" onClick={k.ki.verwerfen} disabled={k.laeuft || k.offen !== null}
+        title={k.offen !== null ? "Erst den offenen Abschnitt speichern oder abbrechen" : undefined} className="rounded-xl border px-4 py-2 text-sm font-medium hover:bg-muted disabled:opacity-50">Verwerfen</button>
       <button type="button" onClick={k.ki.speichern} disabled={k.laeuft || k.offen !== null}
         title={k.offen !== null ? "Erst den offenen Abschnitt speichern oder abbrechen" : undefined}
         className="flex items-center gap-2 rounded-xl bg-foreground px-5 py-2 text-sm font-semibold text-background hover:opacity-90 disabled:opacity-50">

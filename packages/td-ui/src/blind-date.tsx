@@ -24,7 +24,7 @@ import {
   type BlindDateAnsicht,
 } from "@trustdonation/core"
 import { bildVerkleinern } from "./bild-verkleinern"
-import { Bearbeitbar, BearbeitenKnopf, BearbeitenRahmen, MitKi, VorschlagMarke, OffenesFormular, StiftKnopf, useProfilBearbeiten, type ProfilBearbeitung } from "./profil-bearbeiten"
+import { Bearbeitbar, BearbeitenKnopf, BearbeitenRahmen, imKiPlatz, MitKi, VorschlagMarke, OffenesFormular, StiftKnopf, useProfilBearbeiten, type ProfilBearbeitung } from "./profil-bearbeiten"
 
 /** Was die KI vom Blind Date liest: nichts, was nur der Mensch sieht (DEFINITION 13.12). */
 const BLIND_DATE_KI = { sichtbarkeit: blindDateSichtbarkeit }
@@ -176,7 +176,7 @@ export function BlindDateVoll({ daten, offen, onOffen, fuer = "kontakte", kennun
   return (
     <Dialog open={offen} onOpenChange={(x) => { if (!x && !b.darfSchliessen()) return; if (!x) b.setAn(false); onOffen(x) }}>
       <DialogContent showCloseButton={false} aria-describedby={undefined}
-        onEscapeKeyDown={(e) => { if (b.offen) e.preventDefault() }}
+        onEscapeKeyDown={(e) => { if (b.offen || imKiPlatz(e)) e.preventDefault() }}
         className="flex h-[100dvh] w-screen flex-col md:flex-row max-w-none overflow-hidden rounded-none border-0 bg-[color-mix(in_oklab,var(--muted)_45%,var(--background))] p-0 sm:max-w-none">
         <BearbeitenRahmen wert={b.kontext}><MitKi>
           <header className="relative overflow-hidden bg-gradient-to-br from-rose-900 via-rose-700 to-amber-500 pb-16 pt-14 text-white">
