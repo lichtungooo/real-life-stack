@@ -9,12 +9,19 @@ import type { LaufMeldung, Pruefung, Rezept, RezeptTeil, Vorschau } from "@musik
 export type ZeilenZustand = "wartet" | "laeuft" | "fertig" | "blick" | "fehler"
 
 export interface Zeile {
+  /**
+   * Die Identität der Zeile: der volle Pfad der Quelldatei, sonst ihr Name. Zwei Alben tragen oft
+   * dieselbe „01 - Intro.mp3“; nur der volle Pfad hält sie auseinander (Kimi, 06.10.2026).
+   */
+  id: string
   /** Der Name im Original; im fertigen Ordner der Name selbst. */
   alt: string
   /** Der neue Name nach der Vorschau, sonst leer. */
   neu: string
   /** Der volle Pfad der Datei, die heute auf der Platte liegt (für das Cover im Inspektor). */
   pfad: string
+  /** Der volle Pfad, unter dem der Lauf die Datei schreibt (aus der Vorschau). */
+  zielPfad: string
   ordner: string
   interpret: string
   titel: string
@@ -29,8 +36,8 @@ export interface Zeile {
   meldung: string
 }
 
-const LEER: Omit<Zeile, "alt"> = {
-  neu: "", pfad: "", ordner: "", interpret: "", titel: "", jahr: 0, stil: "", bpm: 0, coverPx: 0,
+const LEER: Omit<Zeile, "id" | "alt"> = {
+  neu: "", pfad: "", zielPfad: "", ordner: "", interpret: "", titel: "", jahr: 0, stil: "", bpm: 0, coverPx: 0,
   album: false, doppelVon: "", logoCover: false, zustand: "wartet", meldung: "",
 }
 
@@ -38,25 +45,35 @@ const LEER: Omit<Zeile, "alt"> = {
 export function zeilenAusPruefung(p: Pruefung, fertigerOrdner = false): Zeile[] {
   return p.tracks.map((t) => {
     const z: Zeile = {
-      ...LEER, alt: t.datei, pfad: t.pfad ?? "", interpret: t.interpret ?? "", titel: t.titel ?? "", jahr: t.jahr || 0,
-      stil: t.stil || "", bpm: Number(t.bpm ?? 0) || 0, coverPx: t.cover_px || 0,
+      ...LEER, id: t.pfad || t.datei, alt: t.datei, pfad: t.pfad ?? "", interpret: t.interpret ?? "", titel: t.titel ?? "",
+      jahr: t.jahr || 0, stil: t.stil || "", bpm: Number(t.bpm ?? 0) || 0, coverPx: t.cover_px || 0,
     }
     if (fertigerOrdner) {
       z.neu = t.datei
+      z.zielPfad = t.pfad ?? ""
       z.zustand = hatLuecke(z) ? "blick" : "fertig"
     }
     return z
   })
 }
 
-/** Die Vorschau legt sich über die Zeilen: neuer Name, Album, Doppel, Logo-Cover. Neue Tracks kommen dazu. */
+/**
+ * Die Vorschau legt sich über die Zeilen: neuer Name, Ziel, Album, Doppel, Logo-Cover. Zugeordnet
+ * wird über den vollen Pfad der Quelle; ein Dienst ohne ihn fällt auf den Namen zurück.
+ */
 export function mitVorschau(zeilen: readonly Zeile[], v: Vorschau): Zeile[] {
-  const je = new Map(zeilen.map((z) => [z.alt, z]))
-  return v.tracks.map((t) => ({
-    ...(je.get(t.alt) ?? { ...LEER, alt: t.alt }),
-    neu: t.neu, ordner: t.ordner === "." ? "" : t.ordner, interpret: t.interpret, titel: t.titel,
-    album: Boolean(t.album), doppelVon: t.doppel_von || "", logoCover: Boolean(t.cover_schrott),
-  }))
+  const jePfad = new Map(zeilen.map((z) => [z.id, z]))
+  const jeName = new Map(zeilen.map((z) => [z.alt, z]))
+  return v.tracks.map((t) => {
+    const quelle = typeof t.quelle_pfad === "string" ? t.quelle_pfad : ""
+    const vorher = (quelle ? jePfad.get(quelle) : jeName.get(t.alt)) ?? { ...LEER, id: quelle || t.alt, alt: t.alt }
+    return {
+      ...vorher, id: quelle || vorher.id,
+      neu: t.neu, zielPfad: typeof t.ziel_pfad === "string" ? t.ziel_pfad : "", ordner: t.ordner === "." ? "" : t.ordner,
+      interpret: t.interpret, titel: t.titel,
+      album: Boolean(t.album), doppelVon: t.doppel_von || "", logoCover: Boolean(t.cover_schrott),
+    }
+  })
 }
 
 export function hatLuecke(z: Zeile): boolean {
@@ -64,20 +81,25 @@ export function hatLuecke(z: Zeile): boolean {
 }
 
 /** Ein neues Cover in eine Zeile übernehmen; eine fertige Zeile ohne Lücke wird grün. */
-export function mitCover(zeilen: readonly Zeile[], alt: string, px: number): Zeile[] {
+export function mitCover(zeilen: readonly Zeile[], id: string, px: number): Zeile[] {
   return zeilen.map((z) => {
-    if (z.alt !== alt) return z
+    if (z.id !== id) return z
     const neu = { ...z, coverPx: px }
     return z.zustand === "blick" || z.zustand === "fertig" ? { ...neu, zustand: hatLuecke(neu) ? "blick" : "fertig" } : neu
   })
 }
 
-/** Eine Meldung des Laufs trägt den neuen Namen; sie führt den Zustand der passenden Zeile fort. */
+/** Trifft eine Meldung oder geprüfte Datei diese Zeile? Über den vollen Zielpfad, sonst über den neuen Namen. */
+function trifft(z: Zeile, voll: unknown, name: string): boolean {
+  return typeof voll === "string" && voll !== "" && z.zielPfad !== "" ? z.zielPfad === voll : z.neu === name
+}
+
+/** Eine Meldung des Laufs führt den Zustand der passenden Zeile fort. */
 export function mitMeldung(zeilen: readonly Zeile[], m: LaufMeldung): Zeile[] {
   if (m.art !== "fortschritt") return zeilen as Zeile[]
+  const mehr = m.mehr as Record<string, unknown>
   return zeilen.map((z) => {
-    if (z.neu !== m.datei) return z
-    const mehr = m.mehr as Record<string, unknown>
+    if (!trifft(z, mehr.ziel ?? mehr.pfad, m.datei)) return z
     if (m.schritt === "klartext") {
       const fehler = String(mehr.status ?? "").toLowerCase().includes("fehler")
       return { ...z, zustand: fehler ? "fehler" : "laeuft", meldung: String(mehr.meldung ?? mehr.cover ?? "") }
@@ -90,9 +112,8 @@ export function mitMeldung(zeilen: readonly Zeile[], m: LaufMeldung): Zeile[] {
 
 /** Nach dem Lauf: die Prüfung des Ziels gibt jeder Zeile ihren Stand. */
 export function mitErgebnis(zeilen: readonly Zeile[], p: Pruefung): Zeile[] {
-  const je = new Map(p.tracks.map((t) => [t.datei, t]))
   return zeilen.map((z) => {
-    const t = je.get(z.neu)
+    const t = p.tracks.find((x) => trifft(z, x.pfad, x.datei))
     if (!t) return z.doppelVon ? { ...z, zustand: "fertig", meldung: "Doppel, die bessere Fassung bleibt" } : z
     const neu = { ...z, pfad: t.pfad ?? z.pfad, jahr: t.jahr || 0, stil: t.stil || "", coverPx: t.cover_px || 0, bpm: Number(t.bpm ?? z.bpm) || 0 }
     return { ...neu, zustand: z.zustand === "fehler" ? "fehler" : hatLuecke(neu) ? "blick" : "fertig" }

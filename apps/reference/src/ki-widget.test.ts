@@ -61,7 +61,7 @@ describe("widgetSenden", () => {
     expect(geschickt.werkzeuge.map((w) => w.name)).toEqual(["bestand", "lauf"])
     expect(geschickt.werkzeuge[0]).not.toHaveProperty("ausfuehren")
     expect(a.lesen).toHaveBeenCalledWith({ pfad: "D:\\Music" })
-    expect(fragen).toHaveBeenCalledWith("Darf ich D:\\Music\\Beat aufräumen?")
+    expect(fragen).toHaveBeenCalledWith("Darf ich D:\\Music\\Beat aufräumen?", expect.any(AbortSignal))
     expect(a.schreiben).toHaveBeenCalledOnce()
     expect(d.ergebnisse).toEqual([
       { gespraech: "g1", id: "a1", ergebnis: { tracks: 55, pfad: "D:\\Music" } },
@@ -103,5 +103,21 @@ describe("Die Ablage der Angebote", () => {
     expect(kiAngebotFuer("feed")).toBeNull()
     kiAngebotSetzen("musik-werkstatt", null)
     expect(kiAngebotFuer("musik-werkstatt")).toBeNull()
+  })
+})
+
+describe("Anhalten während einer Frage (Kimi, 06.10.2026)", () => {
+  it("ein späteres Erlauben schreibt nichts mehr", async () => {
+    const a = angebot()
+    const d = dienst([{ typ: "gespraech", id: "g1" }, { typ: "aufruf", id: "a2", werkzeug: "lauf", angaben: { pfad: "D:/Beat" } }, { typ: "fertig" }])
+    const abbruch = new AbortController()
+    let spaeterErlauben: (ja: boolean) => void = () => {}
+    const fragen = vi.fn((_text: string) => new Promise<boolean>((r) => { spaeterErlauben = r; abbruch.abort() }))
+    await alle(widgetSenden([{ rolle: "mensch", text: "Los" }], abbruch.signal, { dienst: "https://x.org/ki", zugang: "z", mcp: "m", angebot: a, fragen, holen: d.holen }))
+    spaeterErlauben(true)
+    await new Promise((r) => setTimeout(r, 0))
+    expect(fragen).toHaveBeenCalledOnce()
+    expect(a.schreiben).not.toHaveBeenCalled()
+    expect(d.ergebnisse).toEqual([])
   })
 })

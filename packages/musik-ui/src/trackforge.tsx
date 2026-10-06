@@ -353,7 +353,7 @@ function Liste({ t }: { t: TrackForgeSteuerung }) {
         {vorschauLaeuft && <span className="ml-auto"><Laedt text="Plane die neuen Namen …" /></span>}
       </div>
       <ul className="min-h-0 flex-1 divide-y overflow-y-auto" aria-label="Tracks">
-        {sichtbar.map((z) => <ZeilenEintrag key={z.alt} z={z} gewaehlt={auswahl === z.alt} onWahl={() => t.waehlen(auswahl === z.alt ? null : z.alt)} />)}
+        {sichtbar.map((z) => <ZeilenEintrag key={z.id} z={z} gewaehlt={auswahl === z.id} onWahl={() => t.waehlen(auswahl === z.id ? null : z.id)} />)}
       </ul>
     </>
   )
@@ -396,7 +396,7 @@ function Marke({ children }: { children: ReactNode }) {
 
 /** Der Inspektor: die gewählte Zeile im Einzelnen, Name berichtigen. Auf dem Handy als Vollbild. */
 function Inspektor({ t }: { t: TrackForgeSteuerung }) {
-  const z = t.s.zeilen.find((x) => x.alt === t.s.auswahl)
+  const z = t.s.zeilen.find((x) => x.id === t.s.auswahl)
   const [interpret, setInterpret] = useState(z?.interpret ?? "")
   const [titel, setTitel] = useState(z?.titel ?? "")
   const [gemerkt, setGemerkt] = useState(false)
@@ -466,7 +466,7 @@ function CoverWahl({ t, z }: { t: TrackForgeSteuerung; z: Zeile }) {
     setSetzt(kennung)
     setMeldung("")
     try {
-      const r = await t.coverSetzen(z.alt, quelle)
+      const r = await t.coverSetzen(z.id, quelle)
       if (r.gesetzt) {
         setMeldung(`Cover gesetzt, ${r.px} px.`)
         setJetzt(await t.dienst.coverBild(z.pfad))

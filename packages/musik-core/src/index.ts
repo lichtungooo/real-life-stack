@@ -45,6 +45,9 @@ export type VorschauTrack = Offen & {
   album: boolean
   laenge: number
   doppel_von: string
+  /** Volle Pfade von Quelle und Ziel, damit gleiche Namen in zwei Ordnern nie verwechselt werden. */
+  quelle_pfad?: string
+  ziel_pfad?: string
   cover_schrott: boolean
 }
 export type Vorschau = Offen & { pfad: string; ziel: string; tracks: VorschauTrack[] }

@@ -65,3 +65,5 @@ steht in der Spalte Lehre (von Claude nachgetragen).
 | 2026-10-04-183252 | – | 11be6591 | – | – | – | – | ohne Kimi ausgeliefert | Nur Musterdaten: Timos Logo und Hausfarbe für Blind Date |
 | 2026-10-04-190218 | – | 8a517527 | – | – | – | – | ohne Kimi ausgeliefert | Timo: ausliefern, Kimi prüft nach (Gamification Dashboard: Name und Anpassen, Schritt 9) |
 | 2026-10-04-193453 | – | 4f3c4ea9 | – | – | – | – | ohne Kimi ausgeliefert | Timo: ausliefern, Kimi prüft nach (Kreis-Dienste unter trustdonation.org, klein) |
+| 2026-10-06-073240 | – | e57bb810 | – | – | – | – | ohne Kimi ausgeliefert | Timo: ausliefern, Kimi prüft nach (06.10.2026: als Modul auf trustdonation nutzen) |
+| 2026-10-06-073516-2112 | 1 | proto-97 | 44 | 4 | 0 | 762 s | [kimi-2026-10-06-073516-2112-runde1.md](kimi-2026-10-06-073516-2112-runde1.md) | |

@@ -70,7 +70,7 @@ export function useTrackForge(dienst: Werkstatt, o: { anfangsOrt?: string; anfan
     const r = ++runde.current
     const { rekursiv, rezept } = jetzt.current
     const fertig = istErgebnisOrdner(ort)
-    setze({ geladen: "laedt", zeilen: [], ziel: fertig ? ort : "", phase: fertig ? "fertig" : "bereit", fehler: "", auswahl: null, filter: "alle" })
+    setze({ geladen: "laedt", zeilen: [], ziel: fertig ? ort : "", phase: fertig ? "fertig" : "bereit", fehler: "", auswahl: null, filter: "alle", vorschauLaeuft: false })
     try {
       const p = await dienst.pruefung(ort, rekursiv)
       if (r !== runde.current) return
@@ -84,7 +84,7 @@ export function useTrackForge(dienst: Werkstatt, o: { anfangsOrt?: string; anfan
   const oeffnen = useCallback(async (ort: string) => {
     const r = ++runde.current
     abbruch.current?.abort()
-    setze({ ort, ordner: null, geladen: "nichts", zeilen: [], ziel: "", phase: "bereit", fehler: "", auswahl: null, filter: "alle" })
+    setze({ ort, ordner: null, geladen: "nichts", zeilen: [], ziel: "", phase: "bereit", fehler: "", auswahl: null, filter: "alle", vorschauLaeuft: false })
     optionen.current.onOrt?.(ort)
     try {
       const ordner = await dienst.ordner(ort)
@@ -171,11 +171,11 @@ export function useTrackForge(dienst: Werkstatt, o: { anfangsOrt?: string; anfan
   }, [dienst, planen])
 
   /** Ein Cover setzen, aus einem Kandidaten oder einem eigenen Bild; nur in fertigen Ordnern (15.3). */
-  const coverSetzen = useCallback(async (alt: string, quelle: { url: string } | { bild: string }) => {
-    const z = jetzt.current.zeilen.find((x) => x.alt === alt)
+  const coverSetzen = useCallback(async (id: string, quelle: { url: string } | { bild: string }) => {
+    const z = jetzt.current.zeilen.find((x) => x.id === id)
     if (!z?.pfad) return { gesetzt: false, grund: "Diese Datei ist noch nicht geschrieben." }
     const r = await dienst.coverSetzen(z.pfad, quelle)
-    if (r.gesetzt && r.px) setze((x) => ({ zeilen: mitCover(x.zeilen, alt, r.px!) }))
+    if (r.gesetzt && r.px) setze((x) => ({ zeilen: mitCover(x.zeilen, id, r.px!) }))
     return r
   }, [dienst, setze])
 
@@ -201,22 +201,26 @@ export function useTrackForge(dienst: Werkstatt, o: { anfangsOrt?: string; anfan
   /** In einem fertigen Ordner nur Stil und Jahr neu, oder nur die Cover neu prüfen (15.8); danach neu lesen. */
   const nachziehen = useCallback(async (was: "stil_jahr" | "cover") => {
     const { ort } = jetzt.current
+    // Wechselt der Mensch währenddessen den Ordner, gehört nichts mehr hiervon in die Maske (Kimi, 06.10.2026).
+    const r = runde.current
     setze({ phase: "laeuft", fehler: "", lauf: { schritt: was, nr: 0, gesamt: jetzt.current.zeilen.length } })
     try {
       if (was === "cover") {
-        const r = await dienst.coverNachzug(ort)
-        if (r.grund) setze({ fehler: String(r.grund) })
+        const c = await dienst.coverNachzug(ort)
+        if (r !== runde.current) return
+        if (c.grund) setze({ fehler: String(c.grund) })
       } else {
         for await (const m of dienst.stilJahr(ort)) {
+          if (r !== runde.current) return
           if (m.art === "fortschritt") setze((x) => ({ zeilen: mitMeldung(x.zeilen, m), lauf: { schritt: m.schritt, nr: m.nr, gesamt: m.gesamt } }))
           else if (m.art === "fehler") setze({ fehler: m.text })
           else if (m.ergebnis.grund) setze({ fehler: String(m.ergebnis.grund) })
         }
       }
     } catch (e) {
-      setze({ fehler: text(e) })
+      if (r === runde.current) setze({ fehler: text(e) })
     }
-    await laden(ort)
+    if (r === runde.current) await laden(ort)
   }, [dienst, laden, setze])
 
   return {

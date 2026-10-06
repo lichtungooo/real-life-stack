@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest"
 import type { Pruefung, RezeptTeil, Vorschau } from "@musik/core"
 import {
-  aktiveVorlage, filterZahlen, mitErgebnis, mitMeldung, mitVorlage, mitVorschau, pfadStuecke, VORLAGEN, zeilenAusPruefung, zielName,
+  aktiveVorlage, filterZahlen, mitCover, mitErgebnis, mitMeldung, mitVorlage, mitVorschau, pfadStuecke, VORLAGEN, zeilenAusPruefung, zielName,
 } from "../src/trackforge-logik"
 
 const PRUEFUNG: Pruefung = {
@@ -98,5 +98,38 @@ describe("Adresszeile", () => {
       { name: "Downtempo", pfad: "D:\\Music\\Downtempo" },
     ])
     expect(pfadStuecke("")).toEqual([])
+  })
+})
+
+describe("Gleiche Namen in zwei Ordnern (Kimi, 06.10.2026)", () => {
+  const A = "D:/M/Album A/01 - Intro.mp3"
+  const B = "D:/M/Album B/01 - Intro.mp3"
+  const pruefung: Pruefung = {
+    pfad: "D:/M", luecken: {},
+    tracks: [
+      { datei: "01 - Intro.mp3", pfad: A, interpret: "", titel: "", jahr: 0, stil: "", cover_px: 0, in_432: false },
+      { datei: "01 - Intro.mp3", pfad: B, interpret: "", titel: "", jahr: 0, stil: "", cover_px: 0, in_432: false },
+    ],
+  }
+  const vorschau: Vorschau = {
+    pfad: "D:/M", ziel: "D:/M (432 Hz)",
+    tracks: [
+      { alt: "01 - Intro.mp3", neu: "01 - Intro.mp3", ordner: "Album A", quelle_pfad: A, ziel_pfad: "D:/M (432 Hz)/Album A/01 - Intro.mp3", interpret: "X", titel: "Intro", album: true, laenge: 1, doppel_von: "", cover_schrott: false },
+      { alt: "01 - Intro.mp3", neu: "01 - Intro.mp3", ordner: "Album B", quelle_pfad: B, ziel_pfad: "D:/M (432 Hz)/Album B/01 - Intro.mp3", interpret: "Y", titel: "Intro", album: true, laenge: 1, doppel_von: "", cover_schrott: false },
+    ],
+  }
+
+  it("bleiben zwei Zeilen mit eigener Identität", () => {
+    const z = mitVorschau(zeilenAusPruefung(pruefung), vorschau)
+    expect(z.map((x) => x.id)).toEqual([A, B])
+    expect(z.map((x) => x.interpret)).toEqual(["X", "Y"])
+  })
+
+  it("eine Meldung und ein Cover treffen nur die eine Zeile", () => {
+    let z = mitVorschau(zeilenAusPruefung(pruefung), vorschau)
+    z = mitMeldung(z, { art: "fortschritt", schritt: "klartext", nr: 1, gesamt: 2, datei: "01 - Intro.mp3", mehr: { ziel: "D:/M (432 Hz)/Album B/01 - Intro.mp3", status: "ok" } })
+    expect(z.map((x) => x.zustand)).toEqual(["wartet", "laeuft"])
+    z = mitCover(z, A, 1400)
+    expect(z.map((x) => x.coverPx)).toEqual([1400, 0])
   })
 })

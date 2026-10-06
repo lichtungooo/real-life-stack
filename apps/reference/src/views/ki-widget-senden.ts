@@ -12,8 +12,8 @@ export interface WidgetSenden {
   zugang: string
   mcp: string
   angebot: KiModulAngebot | null
-  /** Den Menschen fragen; `true` heißt erlaubt. */
-  fragen: (text: string) => Promise<boolean>
+  /** Den Menschen fragen; `true` heißt erlaubt. Endet das Gespräch, endet auch die Frage (Signal). */
+  fragen: (text: string, signal: AbortSignal) => Promise<boolean>
   holen?: typeof fetch
 }
 
@@ -41,8 +41,13 @@ export async function* widgetSenden(verlauf: KiNachricht[], signal: AbortSignal,
     if (!w) return antworten(e.id, { fehler: `Das Modul bietet „${e.werkzeug}“ nicht an.` })
     if (w.schreibt) {
       const text = w.frage?.(e.angaben) ?? `Die KI möchte „${w.titel ?? w.name}“ ausführen.`
-      if (!(await o.fragen(text))) return antworten(e.id, { fehler: "Der Mensch hat das nicht erlaubt." })
+      // Ein „Erlauben“ nach „Anhalten“ schreibt nie (Kimi, 06.10.2026): Die Frage endet mit dem Gespräch.
+      const beendet = new Promise<boolean>((fertig) => signal.addEventListener("abort", () => fertig(false), { once: true }))
+      const erlaubt = signal.aborted ? false : await Promise.race([o.fragen(text, signal), beendet])
+      if (signal.aborted) return
+      if (!erlaubt) return antworten(e.id, { fehler: "Der Mensch hat das nicht erlaubt." })
     }
+    if (signal.aborted) return
     try {
       return antworten(e.id, { ergebnis: await w.ausfuehren(e.angaben) })
     } catch (f) {

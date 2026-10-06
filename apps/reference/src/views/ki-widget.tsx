@@ -32,9 +32,11 @@ export default function KiWidget() {
   const angebotJetzt = useRef(angebot)
   angebotJetzt.current = angebot
 
-  const fragen = useCallback((text: string) => new Promise<boolean>((r) => {
+  const fragen = useCallback((text: string, signal: AbortSignal) => new Promise<boolean>((r) => {
     setOffen(true)
     setFrage({ text, antwort: (ja) => { setFrage(null); r(ja) } })
+    // Anhalten, Zeitende oder Abbau: Die Frage verschwindet und gilt als nein.
+    signal.addEventListener("abort", () => { setFrage(null); r(false) }, { once: true })
   }), [])
   const senden = useCallback((verlauf: KiNachricht[], signal: AbortSignal) =>
     widgetSenden(verlauf, signal, { dienst: kiDienst(), zugang: zugang ?? "", mcp, angebot: angebotJetzt.current, fragen }), [zugang, mcp, fragen])

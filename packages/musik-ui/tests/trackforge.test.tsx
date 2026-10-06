@@ -261,6 +261,27 @@ describe("TrackForge", () => {
     expect(ort.textContent).toContain("fertiger Ordner")
   })
 
+  it("wechselt der Ordner während „Stil und Jahr neu“, bleibt die Maske beim neuen Ordner (Kimi, 06.10.2026)", async () => {
+    const { dienst, holen } = dienstNachbau()
+    const echt = holen.getMockImplementation()!
+    let freigeben: () => void = () => {}
+    holen.mockImplementation(async (url, init) => {
+      if (String(url).endsWith("/werkzeug/stil_jahr/strom")) {
+        await new Promise<void>((r) => { freigeben = r })
+      }
+      return echt(url, init)
+    })
+    const ort = await zeigen(dienst, { anfangsOrt: String.raw`D:\Music\Beat (432 Hz)` })
+    await klicken(ort, "Stil und Jahr neu")
+    const quelle = ort.querySelector('[aria-label="Quelle"]') as HTMLElement
+    await klicken(quelle, "Music")
+    const vorher = koerper(holen, "/werkzeug/pruefung").length
+    freigeben()
+    await ruhe()
+    expect(ort.querySelector('[aria-current="location"]')?.textContent).toBe("Music")
+    expect(koerper(holen, "/werkzeug/pruefung").length).toBe(vorher)
+  })
+
   it("eine Vorlage setzt die Häkchen auf einen Schlag", async () => {
     const { dienst } = dienstNachbau()
     const onRezept = vi.fn()
