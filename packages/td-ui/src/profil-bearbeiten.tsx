@@ -291,6 +291,8 @@ export function useProfilBearbeiten(felder: readonly EingabeFeld[], b: ProfilBea
         // Abschnitt nicht, sie bleiben im Vorschlag.
         setOffen(null)
         lage.current = { ...lage.current, offen: null }
+        // Gespeichert: Was der Mensch hier angefasst hat, gilt nicht länger als „gerade geändert“.
+        for (const f of felderIm(felder, abschnitt)) angefasst.current.delete(f.id)
         if (vorher) {
           const hier = new Set(felderIm(felder, abschnitt).map((f) => f.id))
           vorschlagSetzen(ohneGespeichertes(lage.current.vorschlag, { werte: vorher.werte, stufen: {} }, hier))
@@ -325,6 +327,17 @@ export function useProfilBearbeiten(felder: readonly EingabeFeld[], b: ProfilBea
      * Darf das Profil schließen? Mit offenem Vorschlag beim ersten Mal nicht:
      * Die Leiste sagt, was verloren ginge; das zweite Schließen verwirft (Regel 5).
      */
+    /**
+     * Der Mensch hat eine Stufe selbst gesetzt (etwa in „Wer sieht was“): Seine
+     * Wahl gilt, die Stufe der KI für dieses Feld fällt aus dem Vorschlag.
+     */
+    stufeSelbstGesetzt: (feld: string) => {
+      const v = lage.current.vorschlag
+      if (!v || !(feld in v.stufen)) return
+      const stufen = { ...v.stufen }
+      delete stufen[feld]
+      vorschlagSetzen({ werte: v.werte, stufen })
+    },
     darfSchliessen: () => {
       if (!lage.current.vorschlag) return true
       if (!warnung) { setWarnung(true); return false }

@@ -11,6 +11,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { kiAngebotFuer, kiPlatz, kiWidgetBereitSetzen, projektProfil, type KiModulAngebot } from "@trustdonation/core"
 import { musterItems } from "@trustdonation/core/musterdaten"
 import { ProjektProfilVoll } from "@trustdonation/ui/projekt-profil"
+import { PersonProfilVoll } from "@trustdonation/ui/person-profil"
 
 ;(globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -154,6 +155,27 @@ describe("KI im Profil", () => {
     expect(leiste?.textContent).toContain("1 Angabe von der KI")
     expect(leiste?.textContent).toContain("Was sich ändert")
     expect(document.body.textContent).toContain("Zweiter Vorschlag")
+  })
+
+  it("setzt der Mensch eine Stufe selbst, gilt seine Wahl, nicht die der KI (Prüfung Runde 2)", async () => {
+    const onSichtbarkeit = vi.fn(async () => {})
+    const speichern = vi.fn(async () => ({}))
+    const person = { displayName: "Ada", mail: "ada@beispiel.de", sichtbar: { mail: "privat" } }
+    const ort = document.createElement("div")
+    document.body.appendChild(ort)
+    const w = createRoot(ort)
+    wurzeln.push(w)
+    act(() => w.render(<PersonProfilVoll daten={person} offen onOffen={() => {}} bearbeitung={{ daten: person, speichern }} onSichtbarkeit={onSichtbarkeit} did="did:key:z6Mk" profilLink="https://x.org/?profile=1" />))
+    await act(async () => { await werkzeug("profil_ausfuellen").ausfuehren({ felder: { bio: "Ich baue Netzwerke." }, sichtbar: { mail: "kontakte" } }) })
+    const mail = document.querySelector('[aria-label="Wer sieht „Mail“"]')!
+    expect(mail.querySelector('[aria-checked="true"]')?.textContent).toContain("Kontakte")
+    await act(async () => { [...mail.querySelectorAll("button")].find((b) => b.textContent?.includes("Nur ich"))!.click() })
+    expect(onSichtbarkeit).toHaveBeenCalledWith("mail", "privat")
+    expect(mail.querySelector('[aria-checked="true"]')?.textContent).toContain("Nur ich")
+    await act(async () => { knopf("Speichern")!.click() })
+    const [aenderung] = speichern.mock.calls[0] as unknown as [{ data: Record<string, unknown> }]
+    expect(aenderung.data.bio).toBe("Ich baue Netzwerke.")
+    expect((aenderung.data.sichtbar as Record<string, unknown>).mail).toBe("privat")
   })
 
   it("mit offenem Vorschlag warnt das erste Schließen, das zweite verwirft (Regel 5)", async () => {

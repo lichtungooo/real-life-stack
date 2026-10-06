@@ -251,7 +251,7 @@ export function PersonProfilVoll({ daten, offen, onOffen, bearbeitung, onSichtba
                     {p.kontakt.links.map((l, i) => <li key={i} className="flex items-center gap-2"><Link2 className="h-4 w-4 text-muted-foreground" /><a href={l} target="_blank" rel="noopener noreferrer" className="truncate underline underline-offset-2">{l.replace(/^https?:\/\//, "")}</a></li>)}
                   </ul></section>
               </Bearbeitbar>
-              {eigen && !fuerAndere && onSichtbarkeit && <WerSiehtWas daten={roh} onSichtbarkeit={onSichtbarkeit} />}
+              {eigen && !fuerAndere && onSichtbarkeit && <WerSiehtWas daten={roh} onSichtbarkeit={(feld, stufe) => { b.stufeSelbstGesetzt(feld); return onSichtbarkeit(feld, stufe) }} />}
               {eigen && !fuerAndere && (did || profilLink) && (
                 <section className={KARTE} aria-label="Dein Schlüssel"><Ueberschrift icon={KeyRound}>Deine Identität</Ueberschrift>
                   <div className="flex flex-col gap-2">
