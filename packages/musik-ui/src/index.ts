@@ -1,5 +1,5 @@
-export { TrackForge, type TrackForgeProps } from "./trackforge.js"
-export { useTrackForge, type TrackForgeStand, type TrackForgeSteuerung } from "./use-trackforge.js"
+export { TrackForge, kiLaufText, type TrackForgeProps } from "./trackforge.js"
+export { useTrackForge, type KiLauf, type TrackForgeStand, type TrackForgeSteuerung } from "./use-trackforge.js"
 export {
   aktiveVorlage, filterZahlen, hatLuecke, mitErgebnis, mitMeldung, mitVorlage, mitVorschau, passt, pfadStuecke,
   VORLAGEN, zeilenAusPruefung, zielName, type Filter, type Vorlage, type Zeile, type ZeilenZustand,

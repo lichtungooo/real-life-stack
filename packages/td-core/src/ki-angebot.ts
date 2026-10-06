@@ -58,3 +58,73 @@ export function kiAngebotBeschreiben(a: KiModulAngebot): KiAngebotBeschreibung {
     })),
   }
 }
+
+// ── Das Widget selbst, sein Platz und der Stand langer Arbeit (DEFINITION 13.12) ──
+
+/** Der Stand einer langen Arbeit, etwa eines Laufs: `gesamt` 0 heißt ohne Zahl. */
+export interface KiArbeit {
+  /** Wie das Widget ihn nennt: „Räumt ‚Downtempo‘ auf“. */
+  text: string
+  nr: number
+  gesamt: number
+}
+
+const arbeiten = new Map<string, KiArbeit>()
+let arbeitenListe: { modul: string; arbeit: KiArbeit }[] = []
+let bereit = false
+let platz: object | null = null
+const rufer = new Set<() => void>()
+
+function melden() {
+  for (const h of hoerer) h()
+}
+
+/** Ein Modul meldet den Stand einer Arbeit, `null` meldet ihr Ende. */
+export function kiArbeitSetzen(modul: string, arbeit: KiArbeit | null): void {
+  const alt = arbeiten.get(modul)
+  if (arbeit ? alt && alt.text === arbeit.text && alt.nr === arbeit.nr && alt.gesamt === arbeit.gesamt : !alt) return
+  if (arbeit) arbeiten.set(modul, arbeit)
+  else arbeiten.delete(modul)
+  arbeitenListe = [...arbeiten].map(([m, a]) => ({ modul: m, arbeit: a }))
+  melden()
+}
+
+/** Alle laufenden Arbeiten; dieselbe Liste, solange sich nichts ändert. */
+export function kiArbeiten(): readonly { modul: string; arbeit: KiArbeit }[] {
+  return arbeitenListe
+}
+
+/** Das Widget meldet, dass es im Space steht; erst dann zeigt ein Profil „Mit KI ausfüllen“. */
+export function kiWidgetBereitSetzen(an: boolean): void {
+  if (bereit === an) return
+  bereit = an
+  melden()
+}
+
+export function kiWidgetBereit(): boolean {
+  return bereit
+}
+
+/**
+ * Der Platz, an dem das Widget andockt, solange ein Profil offen steht: ein
+ * Element der Seite, hier ohne DOM-Typ, damit der Kern ohne UI bleibt.
+ */
+export function kiPlatzSetzen(element: object | null): void {
+  if (platz === element) return
+  platz = element
+  melden()
+}
+
+export function kiPlatz(): object | null {
+  return platz
+}
+
+/** „Mit KI ausfüllen“: das Widget öffnen. */
+export function kiRufen(): void {
+  for (const r of rufer) r()
+}
+
+export function kiRufAbonnieren(r: () => void): () => void {
+  rufer.add(r)
+  return () => { rufer.delete(r) }
+}

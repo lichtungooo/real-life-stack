@@ -7,7 +7,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from "react"
 import {
-  AlertTriangle, CheckCircle2, ChevronDown, ChevronRight, Circle, Download, Folder, FolderOpen, HardDrive, Loader2,
+  AlertTriangle, Bot, CheckCircle2, ChevronDown, ChevronRight, Circle, Download, Folder, FolderOpen, HardDrive, Loader2,
   Music, Play, RefreshCw, Settings, SlidersHorizontal, Square, Trash2, XCircle,
 } from "lucide-react"
 import { istErgebnisOrdner, type Rezept, type Werkstatt } from "@musik/core"
@@ -50,6 +50,7 @@ export function TrackForge({ dienst, onAdresse, anfangsOrt, anfangsRezept, onOrt
       {t.s.quelle === "ordner"
         ? <OrdnerFlaeche t={t} schubladeOffen={einstellungen} />
         : <QuellenFlaeche key={t.s.quelle} t={t} quelle={t.s.quelle} onEinstellungen={() => setEinstellungen(true)} />}
+      <KiLaufAnderswo t={t} />
       <Schublade t={t} offen={einstellungen} onZu={zu} adresse={dienst.adresse} onAdresse={onAdresse} />
     </div>
   )
@@ -389,8 +390,34 @@ function ZeilenEintrag({ z, gewaehlt, schmal, spalten, onWahl }: { z: Zeile; gew
 }
 
 /** Unten der eine Knopf, der mit dem Zustand wechselt; daneben, wo es passt, das Original löschen. */
+/** Der Name eines Ordners aus seinem Pfad. */
+const ordnerName = (pfad: string) => pfad.split(/[\\/]/).filter(Boolean).pop() ?? pfad
+
+/** Was die KI gerade tut, in einem Satz für die Leisten (DEFINITION 13.12). */
+export function kiLaufText(ki: { art: "lauf" | "laden"; pfad: string }): string {
+  return ki.art === "laden" ? `Die KI lädt „${ki.pfad}“ über Soulseek` : `Die KI räumt „${ordnerName(ki.pfad)}“ auf`
+}
+
+/** Ein Lauf der KI, der einem anderen Ordner gilt: eine Zeile mit Balken unten in der Maske. */
+function KiLaufAnderswo({ t }: { t: TrackForgeSteuerung }) {
+  const ki = t.s.ki
+  if (!ki || (ki.hier && t.s.quelle === "ordner")) return null
+  const prozent = ki.gesamt ? Math.round((ki.nr / ki.gesamt) * 100) : 0
+  return (
+    <div role="region" aria-label="Lauf der KI" className="flex flex-none flex-wrap items-center gap-3 border-t bg-primary/5 px-4 py-2.5 text-sm">
+      <Bot className="size-4 text-primary" aria-hidden />
+      <p className="min-w-0 flex-1 truncate"><strong>{kiLaufText(ki)}</strong>{ki.gesamt ? ` · ${ki.nr} von ${ki.gesamt}` : " …"}</p>
+      <div className="h-2 w-full overflow-hidden rounded-full bg-muted sm:w-48" role="progressbar" aria-valuenow={ki.gesamt ? prozent : undefined} aria-valuemin={0} aria-valuemax={100} aria-label="Fortschritt der KI">
+        <div className={`h-full bg-primary transition-all ${ki.gesamt ? "" : "w-1/3 animate-pulse"}`} style={ki.gesamt ? { width: `${prozent}%` } : undefined} />
+      </div>
+      {ki.hier || ki.art === "laden" ? null : <Knopf onClick={() => void t.oeffnen(ki.pfad)}><FolderOpen className="size-4" aria-hidden /> Ansehen</Knopf>}
+      <Knopf onClick={t.anhalten}><Square className="size-3.5" aria-hidden /> Anhalten</Knopf>
+    </div>
+  )
+}
+
 function Handeln({ t }: { t: TrackForgeSteuerung }) {
-  const { zeilen, phase, lauf, ort, ziel, vorschauLaeuft, geladen, fehler } = t.s
+  const { zeilen, phase, lauf, ort, ziel, vorschauLaeuft, geladen, fehler, ki } = t.s
   const [antwort, setAntwort] = useState<Record<string, unknown> | null>(null)
   const fertigerOrdner = istErgebnisOrdner(ort)
   const zahlen = filterZahlen(zeilen)
@@ -407,6 +434,7 @@ function Handeln({ t }: { t: TrackForgeSteuerung }) {
         </p>
         {phase === "laeuft" ? (
           <div className="flex w-full items-center gap-3 sm:w-auto sm:min-w-[24rem]">
+            {ki?.hier && <span className="flex items-center gap-1.5 text-sm font-medium text-primary"><Bot className="size-4" aria-hidden /> Die KI räumt auf</span>}
             <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={prozent} aria-valuemin={0} aria-valuemax={100} aria-label="Fortschritt">
               <div className="h-full bg-primary transition-all" style={{ width: `${prozent}%` }} />
             </div>
@@ -424,7 +452,7 @@ function Handeln({ t }: { t: TrackForgeSteuerung }) {
             <Knopf onClick={() => void t.nachziehen("cover")}>Cover neu prüfen</Knopf>
           </>
         ) : (
-          <Hauptknopf onClick={() => void t.schreiben()} disabled={vorschauLaeuft}>
+          <Hauptknopf onClick={() => void t.schreiben()} disabled={vorschauLaeuft || Boolean(ki)} title={ki ? "Erst muss der Lauf der KI fertig sein" : undefined}>
             {vorschauLaeuft ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Play className="size-4" aria-hidden />}
             {zeilen.length} Tracks schreiben
           </Hauptknopf>

@@ -19,11 +19,15 @@ import {
   BLIND_DATE_FELDER,
   bilderSetzen,
   blindDateProfil,
+  blindDateSichtbarkeit,
   darfEinladen,
   type BlindDateAnsicht,
 } from "@trustdonation/core"
 import { bildVerkleinern } from "./bild-verkleinern"
-import { Bearbeitbar, BearbeitenKnopf, BearbeitenRahmen, OffenesFormular, StiftKnopf, useProfilBearbeiten, type ProfilBearbeitung } from "./profil-bearbeiten"
+import { Bearbeitbar, BearbeitenKnopf, BearbeitenRahmen, MitKi, VorschlagMarke, OffenesFormular, StiftKnopf, useProfilBearbeiten, type ProfilBearbeitung } from "./profil-bearbeiten"
+
+/** Was die KI vom Blind Date liest: nichts, was nur der Mensch sieht (DEFINITION 13.12). */
+const BLIND_DATE_KI = { sichtbarkeit: blindDateSichtbarkeit }
 
 type Roh = Record<string, unknown>
 type Symbol = ComponentType<{ className?: string }>
@@ -154,7 +158,7 @@ export interface BlindDateProps {
 
 /** Die ganze Ansicht als Dialog über den Bildschirm. */
 export function BlindDateVoll({ daten, offen, onOffen, fuer = "kontakte", kennung, betrachterDid, vertraute, tiefe, onEinladen, bearbeitung, bearbeitenBeimOeffnen, reiter }: BlindDateProps & { offen: boolean; onOffen: (an: boolean) => void }) {
-  const b = useProfilBearbeiten(BLIND_DATE_FELDER, bearbeitung)
+  const b = useProfilBearbeiten(BLIND_DATE_FELDER, bearbeitung, BLIND_DATE_KI)
   const roh = (b.vorschau ?? daten) as Roh
   const eigen = Boolean(bearbeitung)
   const p = useMemo(() => blindDateProfil(roh, eigen ? "ich" : fuer), [roh, eigen, fuer])
@@ -170,11 +174,11 @@ export function BlindDateVoll({ daten, offen, onOffen, fuer = "kontakte", kennun
   beimOeffnen.current = { an: b.setAn, wunsch: Boolean(bearbeitenBeimOeffnen && eigen) }
   useEffect(() => { if (offen && beimOeffnen.current.wunsch) beimOeffnen.current.an(true) }, [offen])
   return (
-    <Dialog open={offen} onOpenChange={(x) => { if (!x) b.setAn(false); onOffen(x) }}>
+    <Dialog open={offen} onOpenChange={(x) => { if (!x && !b.darfSchliessen()) return; if (!x) b.setAn(false); onOffen(x) }}>
       <DialogContent showCloseButton={false} aria-describedby={undefined}
         onEscapeKeyDown={(e) => { if (b.offen) e.preventDefault() }}
-        className="block h-[100dvh] w-screen max-w-none overflow-y-auto rounded-none border-0 bg-[color-mix(in_oklab,var(--muted)_45%,var(--background))] p-0 sm:max-w-none">
-        <BearbeitenRahmen wert={b.kontext}>
+        className="flex h-[100dvh] w-screen flex-col md:flex-row max-w-none overflow-hidden rounded-none border-0 bg-[color-mix(in_oklab,var(--muted)_45%,var(--background))] p-0 sm:max-w-none">
+        <BearbeitenRahmen wert={b.kontext}><MitKi>
           <header className="relative overflow-hidden bg-gradient-to-br from-rose-900 via-rose-700 to-amber-500 pb-16 pt-14 text-white">
             <div className="pointer-events-none absolute -right-16 -top-16 h-72 w-72 rounded-full bg-white/10" />
             {reiter && <div className="absolute left-4 top-4 z-10">{reiter}</div>}
@@ -192,6 +196,7 @@ export function BlindDateVoll({ daten, offen, onOffen, fuer = "kontakte", kennun
               </div>
               <div className="min-w-0 flex-1">
                 <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-white/75">Blind Date{daten.muster === true ? " · Muster" : eigen ? " · Dein Profil" : ""}</p>
+                <VorschlagMarke abschnitt="kopf" />
                 <DialogTitle className="text-3xl font-bold tracking-tight sm:text-4xl">{p.rufname}</DialogTitle>
                 {p.einSatz && <p className="mt-2 max-w-2xl text-lg text-white/90">{p.einSatz}</p>}
                 <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-white/80">
@@ -247,7 +252,7 @@ export function BlindDateVoll({ daten, offen, onOffen, fuer = "kontakte", kennun
               </section>
             </aside>
           </div>
-        </BearbeitenRahmen>
+        </MitKi></BearbeitenRahmen>
       </DialogContent>
     </Dialog>
   )

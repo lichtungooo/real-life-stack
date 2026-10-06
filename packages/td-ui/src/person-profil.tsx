@@ -26,7 +26,10 @@ import {
   type PersonAnsicht,
   type Sichtbarkeit,
 } from "@trustdonation/core"
-import { Bearbeitbar, BearbeitenKnopf, BearbeitenRahmen, OffenesFormular, StiftKnopf, useProfilBearbeiten, type ProfilBearbeitung } from "./profil-bearbeiten"
+import { Bearbeitbar, BearbeitenKnopf, BearbeitenRahmen, MitKi, VorschlagMarke, OffenesFormular, StiftKnopf, useProfilBearbeiten, type ProfilBearbeitung } from "./profil-bearbeiten"
+
+/** Was die KI vom eigenen Profil liest: nichts, was nur der Mensch sieht (DEFINITION 13.12). */
+const PERSON_KI = { sichtbarkeit, nieOeffentlich: NIE_OEFFENTLICH }
 
 type Roh = Record<string, unknown>
 type Symbol = ComponentType<{ className?: string }>
@@ -160,7 +163,7 @@ export interface PersonProfilVollProps {
 }
 
 export function PersonProfilVoll({ daten, offen, onOffen, bearbeitung, onSichtbarkeit, did, profilLink, hinweis, fuer = "kontakte", reiter }: PersonProfilVollProps) {
-  const b = useProfilBearbeiten(PERSON_PROFIL_FELDER, bearbeitung)
+  const b = useProfilBearbeiten(PERSON_PROFIL_FELDER, bearbeitung, PERSON_KI)
   const [ansicht, setAnsicht] = useState<"ich" | "andere">("ich")
   const roh = (b.vorschau ?? daten) as Roh
   const eigen = Boolean(bearbeitung || onSichtbarkeit)
@@ -171,11 +174,11 @@ export function PersonProfilVoll({ daten, offen, onOffen, bearbeitung, onSichtba
   const kontakt = p.kontakt.website || p.kontakt.mail || p.kontakt.telefon || p.kontakt.links.length > 0
 
   return (
-    <Dialog open={offen} onOpenChange={(x) => { if (!x) b.setAn(false); onOffen(x) }}>
+    <Dialog open={offen} onOpenChange={(x) => { if (!x && !b.darfSchliessen()) return; if (!x) b.setAn(false); onOffen(x) }}>
       <DialogContent showCloseButton={false} aria-describedby={undefined}
         onEscapeKeyDown={(e) => { if (b.offen) e.preventDefault() }}
-        className="block h-[100dvh] w-screen max-w-none overflow-y-auto rounded-none border-0 bg-[color-mix(in_oklab,var(--muted)_45%,var(--background))] p-0 sm:max-w-none">
-        <BearbeitenRahmen wert={fuerAndere ? null : b.kontext}>
+        className="flex h-[100dvh] w-screen flex-col md:flex-row max-w-none overflow-hidden rounded-none border-0 bg-[color-mix(in_oklab,var(--muted)_45%,var(--background))] p-0 sm:max-w-none">
+        <BearbeitenRahmen wert={fuerAndere ? null : b.kontext}><MitKi>
           <header className="relative overflow-hidden bg-gradient-to-br from-emerald-800 via-emerald-700 to-teal-600 pb-16 pt-14 text-white">
             <div className="pointer-events-none absolute -right-16 -top-16 h-72 w-72 rounded-full bg-white/10" />
             {reiter && <div className="absolute left-4 top-4 z-10">{reiter}</div>}
@@ -200,6 +203,7 @@ export function PersonProfilVoll({ daten, offen, onOffen, bearbeitung, onSichtba
               </div>
               <div className="min-w-0 flex-1">
                 <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-white/75">Real Life Profil{roh.muster === true ? " · Muster" : ""}</p>
+                <VorschlagMarke abschnitt="kopf" />
                 <DialogTitle className="text-3xl font-bold tracking-tight sm:text-4xl">{p.name}</DialogTitle>
                 {p.kurz && <p className="mt-2 max-w-2xl text-lg text-white/90">{p.kurz}</p>}
                 {p.ort && <p className="mt-2 flex items-center gap-1.5 text-sm text-white/80"><MapPin className="h-4 w-4" /> {p.ort}</p>}
@@ -256,7 +260,7 @@ export function PersonProfilVoll({ daten, offen, onOffen, bearbeitung, onSichtba
               )}
             </aside>
           </div>
-        </BearbeitenRahmen>
+        </MitKi></BearbeitenRahmen>
       </DialogContent>
     </Dialog>
   )

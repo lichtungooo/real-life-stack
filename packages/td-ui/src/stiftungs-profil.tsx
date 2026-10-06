@@ -53,6 +53,8 @@ import {
   Bearbeitbar,
   BearbeitenKnopf,
   BearbeitenRahmen,
+  MitKi,
+  VorschlagMarke,
   OffenesFormular,
   StiftKnopf,
   useProfilBearbeiten,
@@ -448,12 +450,12 @@ export function StiftungsProfilVoll({ profil, offen, onOffen, bearbeitung, ueber
   const punkte = schwerpunkteVon(p)
 
   return (
-    <Dialog open={offen} onOpenChange={(x) => { if (!x) setAn(false); onOffen(x) }}>
+    <Dialog open={offen} onOpenChange={(x) => { if (!x && !b.darfSchliessen()) return; if (!x) setAn(false); onOffen(x) }}>
       <DialogContent showCloseButton={false} aria-describedby={undefined}
         onEscapeKeyDown={(e) => { if (b.offen) e.preventDefault() }}
         style={auftritt(p)}
-        className={`block h-[100dvh] w-screen max-w-none overflow-y-auto rounded-none border-0 p-0 sm:max-w-none ${GRUND}`}>
-        <BearbeitenRahmen wert={b.kontext}>
+        className={`flex h-[100dvh] w-screen flex-col md:flex-row max-w-none overflow-hidden rounded-none border-0 p-0 sm:max-w-none ${GRUND}`}>
+        <BearbeitenRahmen wert={b.kontext}><MitKi>
         {/* Kopf im Verlauf der Hausfarben: wer sie ist, was sie tut, was sie fördert */}
         <header className="relative w-full overflow-hidden pb-16 pt-14" style={{ background: `linear-gradient(135deg, ${p.farbe} 0%, ${p.farbe} 35%, ${p.akzent} 100%)`, color: auf }}>
           <div className="pointer-events-none absolute -right-16 -top-16 h-72 w-72 rounded-full bg-white/10" />
@@ -464,6 +466,7 @@ export function StiftungsProfilVoll({ profil, offen, onOffen, bearbeitung, ueber
               <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider opacity-80">
                 <Landmark className="h-4 w-4" /> {p.art[0] ?? "Stiftung"}{p.muster ? " · Musterstiftung" : ""}
               </p>
+              <VorschlagMarke abschnitt="kopf" />
               <DialogTitle className="mt-1 text-3xl font-bold leading-tight tracking-tight sm:text-5xl" style={{ color: auf }}>{p.titel}</DialogTitle>
               {p.sitz && <p className="mt-2 flex items-center gap-1.5 opacity-90"><MapPin className="h-4 w-4" />{p.sitz}</p>}
               {p.kurz && <p className="mt-4 max-w-3xl text-lg leading-relaxed sm:text-xl">{p.kurz}</p>}
@@ -595,7 +598,7 @@ export function StiftungsProfilVoll({ profil, offen, onOffen, bearbeitung, ueber
             <WebsiteKnopf p={p} schmal />
           </div>
         )}
-        </BearbeitenRahmen>
+        </MitKi></BearbeitenRahmen>
       </DialogContent>
     </Dialog>
   )

@@ -4,7 +4,7 @@
  * passt zu `KiModulAngebot` aus `@trustdonation/core`, ohne davon abzuhängen.
  * Löschen bietet die Werkstatt der KI nicht an (13.11, Regel 3).
  */
-import type { LadenErgebnis, LaufErgebnis, StromMeldung, Werkstatt } from "./index.js"
+import type { LadenErgebnis, LaufErgebnis, Werkstatt } from "./index.js"
 
 export interface MusikKiWerkzeug {
   name: string
@@ -33,26 +33,12 @@ Kennst du den Ort nicht, beginne mit ordner ohne Pfad (Laufwerke) und geh hinein
 Fehlende Tracks lädt laden über Soulseek (Listen aus liste_lesen, mix_tracklist oder der wunschliste).
 Das Original löschen kann nur der Mensch selbst in der Werkstatt.`
 
-/** Das Angebot für einen Dienst. Der Lauf läuft im Hintergrund weiter, `lauf_stand` liest ihn. */
+/**
+ * Das Angebot für einen Dienst. Ein Lauf läuft im Hintergrund des Dienst-Clients weiter
+ * (`dienst.hintergrund`); die Maske zeigt ihn mit, `lauf_stand` liest ihn (DEFINITION 13.12).
+ */
 export function musikKiAngebot(dienst: Werkstatt): MusikKiAngebot {
-  let lauf: { pfad: string; nr: number; gesamt: number; schritt: string; ergebnis: LaufErgebnis | LadenErgebnis | null; fehler: string } | null = null
-
-  /** Ein Lauf oder ein Laden im Hintergrund; `lauf_stand` liest ihn. */
-  const laufStarten = (pfad: string, meldungen: AsyncIterable<StromMeldung<LaufErgebnis | LadenErgebnis>>) => {
-    lauf = { pfad, nr: 0, gesamt: 0, schritt: "", ergebnis: null, fehler: "" }
-    const stand = lauf
-    void (async () => {
-      try {
-        for await (const m of meldungen) {
-          if (m.art === "fortschritt") Object.assign(stand, { nr: m.nr, gesamt: m.gesamt, schritt: m.schritt })
-          else if (m.art === "ergebnis") stand.ergebnis = m.ergebnis
-          else stand.fehler = m.text
-        }
-      } catch (e) {
-        stand.fehler = e instanceof Error ? e.message : String(e)
-      }
-    })()
-  }
+  const hintergrund = dienst.hintergrund
 
   return {
     modul: "TrackForge",
@@ -106,9 +92,9 @@ export function musikKiAngebot(dienst: Werkstatt): MusikKiAngebot {
         parameter: { type: "object", properties: { ...PFAD, ...REKURSIV }, required: ["pfad"] },
         frage: (a) => `Die KI möchte „${name(String(a.pfad))}“ aufräumen: Klarnamen, 432 Hz, Tags, Cover, Stil und Jahr in „${name(String(a.pfad))} (432 Hz)“. Das Original bleibt.`,
         ausfuehren: async (a) => {
-          if (lauf && !lauf.ergebnis && !lauf.fehler) return { laeuft_schon: lauf.pfad }
-          laufStarten(String(a.pfad), dienst.lauf(String(a.pfad), a.rekursiv !== false))
-          return { gestartet: String(a.pfad) }
+          const pfad = String(a.pfad)
+          if (!hintergrund.starten("lauf", pfad, (signal) => dienst.lauf(pfad, a.rekursiv !== false, signal))) return { laeuft_schon: hintergrund.belegtVon() }
+          return { gestartet: pfad, hinweis: "Der Mensch sieht den Stand in der Maske und im Widget." }
         },
       },
       {
@@ -116,8 +102,8 @@ export function musikKiAngebot(dienst: Werkstatt): MusikKiAngebot {
         beschreibung: "Stand des zuletzt gestarteten Laufs: Schritt, Nummer, Gesamtzahl, am Ende Ziel und Lücken.",
         parameter: { type: "object", properties: {} },
         ausfuehren: async () => {
-          if (!lauf) return { lauf: "keiner" }
-          const l = lauf
+          const l = hintergrund.stand()
+          if (!l) return { lauf: "keiner" }
           if (l.fehler) return { pfad: l.pfad, fehler: l.fehler }
           if (l.ergebnis && "geladen" in l.ergebnis) {
             const e = l.ergebnis as LadenErgebnis
@@ -160,10 +146,10 @@ export function musikKiAngebot(dienst: Werkstatt): MusikKiAngebot {
         parameter: { type: "object", properties: { tracks: { type: "array", items: { type: "string" } }, name: { type: "string" } }, required: ["tracks", "name"] },
         frage: (a) => `Die KI möchte ${(a.tracks as unknown[] | undefined)?.length ?? 0} Tracks über Soulseek in „${String(a.name)}“ laden und aufräumen.`,
         ausfuehren: async (a) => {
-          if (lauf && !lauf.ergebnis && !lauf.fehler) return { laeuft_schon: lauf.pfad }
           const tracks = Array.isArray(a.tracks) ? a.tracks.map(String) : []
-          laufStarten(String(a.name), dienst.laden(tracks, String(a.name)))
-          return { gestartet: String(a.name), tracks: tracks.length }
+          const name = String(a.name)
+          if (!hintergrund.starten("laden", name, (signal) => dienst.laden(tracks, name, undefined, signal))) return { laeuft_schon: hintergrund.belegtVon() }
+          return { gestartet: name, tracks: tracks.length }
         },
       },
       {

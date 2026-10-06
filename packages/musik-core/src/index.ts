@@ -7,6 +7,9 @@
  * Unbekannte Angaben in einer Antwort bleiben erhalten (Regel 15.5.4).
  */
 
+import { hintergrundLauf } from "./hintergrund.js"
+export { hintergrundLauf, gleicherOrt, type HintergrundStand, type HintergrundMeldung, type HintergrundLauf, type HintergrundErgebnis, type HintergrundHoerer } from "./hintergrund.js"
+
 export const WERKSTATT_VORGABE = "http://127.0.0.1:8765"
 
 /** Eine Antwort darf mehr tragen, als wir kennen; nichts davon wird verworfen. */
@@ -190,6 +193,8 @@ export function werkstatt(basis: string = WERKSTATT_VORGABE, holen: typeof fetch
 
   return {
     adresse,
+    /** Ein Lauf, den die KI startet; Maske und Widget lesen ihn mit (DEFINITION 13.12). */
+    hintergrund: hintergrundLauf(),
     async gesundheit(): Promise<Gesundheit> {
       const r = await holen(`${adresse}/gesundheit`)
       if (!r.ok) throw new WerkstattFehler(r.status, await r.text())

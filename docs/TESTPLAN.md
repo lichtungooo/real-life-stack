@@ -229,6 +229,21 @@ Jede Zeile ist eine Handlung mit einer Erwartung. Was abweicht, kommt in die Fun
 | „Räum mir Beat auf.“ | Die Schritte laufen ein; vor dem Aufräumen fragt das Fenster mit **Erlauben** und **Nein**. |
 | **Nein** | Nichts läuft; die KI fragt nach, was du stattdessen willst. |
 | Fenster schließen, während die KI fragt | Am Knopf steht ein roter Punkt. |
+| Erlaubt: Die KI räumt auf | Oben im Fenster ein schmaler Balken „Die KI räumt ‚Beat‘ auf · 23 von 55“; in der Maske derselbe Balken mit „Die KI räumt auf“ und **Anhalten**, die Zeilen füllen sich. Fenster zu: Der Knopf trägt den Stand als Ring. |
+| Während die KI aufräumt, einen anderen Ordner öffnen | Unten in der Maske eine Zeile „Die KI räumt ‚Beat‘ auf“ mit Balken, **Ansehen** und **Anhalten**; „Tracks schreiben“ wartet, bis sie fertig ist. |
+
+### F8. Die KI im Profil (DEFINITION 13.12)
+
+*Prüft sich zum Teil selbst (`e2e-td/ki-widget.spec.ts`, zweiter Fall; `src/ki-profil.test.tsx`). Was bleibt: mit echtem Zugangswort ein eigenes Profil ausfüllen, am Rechner und am Handy.*
+
+| Handlung | Erwartung |
+|---|---|
+| KI-Widget im Space, ein Projekt öffnen, **Ganzes Profil öffnen** | Oben neben „Profil bearbeiten“ steht **Mit KI ausfüllen**. Ohne Recht zum Bearbeiten steht beides nicht. |
+| **Mit KI ausfüllen** | Rechts öffnet sich die KI als Spalte im Profil, „Arbeitet mit: Profil ‚…‘“; am Handy als Blatt unten. |
+| „Schreib den ersten Satz neu.“ | Der neue Satz steht sofort im Kopf, darüber „Vorschlag der KI“. Unten die Leiste „1 Angabe von der KI · noch nicht gespeichert“. |
+| **Speichern** | Die Leiste verschwindet, der Satz bleibt. Neu laden: Er ist gespeichert. |
+| Mit offenem Vorschlag das Profil schließen | Es bleibt offen, die Leiste wird gelb: „Schließt du noch einmal, verwirfst du 1 Angabe.“ Zweites Schließen: zu, nichts gespeichert. |
+| Im eigenen Profil eine Angabe auf „Nur ich“ stellen, dann die KI fragen, was dort steht | Die KI sagt, dass sie es nicht sieht, und bittet dich, es ihr zu nennen. |
 
 ### G. Was einen Menschen stört
 

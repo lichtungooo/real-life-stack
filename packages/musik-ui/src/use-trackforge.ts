@@ -4,7 +4,10 @@
  * fallen alte Antworten weg.
  */
 import { useCallback, useEffect, useRef, useState } from "react"
-import { elternPfad, istErgebnisOrdner, rezeptVorgabe, type Ordner, type Rezept, type Werkstatt, type Zustand } from "@musik/core"
+import {
+  elternPfad, gleicherOrt, istErgebnisOrdner, rezeptVorgabe,
+  type HintergrundStand, type LaufErgebnis, type LaufMeldung, type Ordner, type Rezept, type Werkstatt, type Zustand,
+} from "@musik/core"
 import {
   mitCover, mitErgebnis, mitMeldung, mitVorschau, SOFORT_BIS, zeilenAusPruefung, type Filter, type Zeile,
 } from "./trackforge-logik.js"
@@ -32,12 +35,24 @@ export interface TrackForgeStand {
   fehler: string
   auswahl: string | null
   filter: Filter
+  /** Ein Lauf, den die KI gestartet hat (DEFINITION 13.12); läuft er im offenen Ordner, führt er die Maske. */
+  ki: KiLauf | null
+}
+
+export interface KiLauf {
+  art: HintergrundStand["art"]
+  pfad: string
+  schritt: string
+  nr: number
+  gesamt: number
+  /** Gilt der Lauf dem offenen Ordner? */
+  hier: boolean
 }
 
 const ANFANG: TrackForgeStand = {
   verbindung: "pruefe", quelle: "ordner", zustand: null, ort: "", ordner: null, rekursiv: true, rezept: {},
   geladen: "nichts", zeilen: [], vorschauLaeuft: false, ziel: "", phase: "bereit",
-  lauf: { schritt: "", nr: 0, gesamt: 0 }, fehler: "", auswahl: null, filter: "alle",
+  lauf: { schritt: "", nr: 0, gesamt: 0 }, fehler: "", auswahl: null, filter: "alle", ki: null,
 }
 
 const text = (e: unknown) => (e instanceof Error ? e.message : String(e))
@@ -121,6 +136,37 @@ export function useTrackForge(dienst: Werkstatt, o: { anfangsOrt?: string; anfan
     return () => { runde.current++; abbruch.current?.abort() }
   }, [verbinden])
 
+  // Ein Lauf der KI zeigt sich in der Maske wie ein Lauf von Hand (DEFINITION 13.12, Regel 7):
+  // derselbe Balken, dieselben Zeilen, am Ende das Ergebnis. Läuft er anderswo, steht er als Zeile da.
+  useEffect(() => {
+    const h = dienst.hintergrund
+    const kiAus = (st: HintergrundStand): KiLauf => ({
+      art: st.art, pfad: st.pfad, schritt: st.schritt, nr: st.nr, gesamt: st.gesamt,
+      hier: st.art === "lauf" && gleicherOrt(st.pfad, jetzt.current.ort),
+    })
+    const st = h.stand()
+    if (st && !st.fertig) setze({ ki: kiAus(st) })
+    return h.abonnieren((m, st) => {
+      const ki = kiAus(st)
+      if (m === null) {
+        setze((x) => ({
+          ki,
+          ...(ki.hier ? { phase: "laeuft" as const, fehler: "", lauf: { schritt: "", nr: 0, gesamt: x.zeilen.length }, zeilen: x.zeilen.map((z) => ({ ...z, zustand: "wartet" as const, meldung: "" })) } : {}),
+        }))
+      } else if (m.art === "fortschritt") {
+        setze((x) => ({
+          ki,
+          ...(ki.hier ? { phase: "laeuft" as const, zeilen: mitMeldung(x.zeilen, m as LaufMeldung), lauf: { schritt: m.schritt, nr: m.nr, gesamt: m.gesamt } } : {}),
+        }))
+      } else if (m.art === "ergebnis") {
+        const e = m.ergebnis as LaufErgebnis
+        setze((x) => ({ ki: null, ...(ki.hier && e.pruefung ? { zeilen: mitErgebnis(x.zeilen, e.pruefung), ziel: e.ziel, phase: "fertig" as const } : {}) }))
+      } else {
+        setze({ ki: null, ...(ki.hier ? { phase: "bereit" as const, fehler: m.text } : {}) })
+      }
+    })
+  }, [dienst, setze])
+
   // Ändert sich das Rezept, plant die Vorschau neu, kurz verzögert, damit mehrere Häkchen eine Runde sind.
   const setRezept = useCallback((rezept: Rezept) => {
     setze({ rezept })
@@ -148,7 +194,9 @@ export function useTrackForge(dienst: Werkstatt, o: { anfangsOrt?: string; anfan
   const schreiben = useCallback(async () => {
     const { ort, rekursiv, rezept } = jetzt.current
     const r = runde.current
+    if (dienst.hintergrund.laeuft()) return
     abbruch.current = new AbortController()
+    const frei = dienst.hintergrund.vonHand(ort)
     setze((x) => ({ phase: "laeuft", fehler: "", lauf: { schritt: "", nr: 0, gesamt: x.zeilen.length }, zeilen: x.zeilen.map((z) => ({ ...z, zustand: "wartet", meldung: "" })) }))
     // Das Ende merkt sich der Ablauf selbst: `jetzt` folgt erst mit dem nächsten Zeichnen.
     let ende = false
@@ -162,10 +210,15 @@ export function useTrackForge(dienst: Werkstatt, o: { anfangsOrt?: string; anfan
       if (!ende && r === runde.current) setze({ phase: "bereit", fehler: "Der Lauf endete ohne Ergebnis." })
     } catch (e) {
       if (r === runde.current) setze({ phase: "bereit", fehler: abbruch.current?.signal.aborted ? "Angehalten. Was schon geschrieben ist, liegt im Ziel." : text(e) })
+    } finally {
+      frei()
     }
   }, [dienst, setze])
 
-  const anhalten = useCallback(() => abbruch.current?.abort(), [])
+  const anhalten = useCallback(() => {
+    if (jetzt.current.ki) dienst.hintergrund.anhalten()
+    else abbruch.current?.abort()
+  }, [dienst])
 
   const korrigieren = useCallback(async (alt: string, interpret: string, titel: string) => {
     await dienst.korrektur(alt, interpret, titel)

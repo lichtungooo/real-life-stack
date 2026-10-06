@@ -207,9 +207,27 @@ export {
   kiAngebotFuer,
   kiAngeboteAbonnieren,
   kiAngebotBeschreiben,
+  kiArbeitSetzen,
+  kiArbeiten,
+  kiWidgetBereitSetzen,
+  kiWidgetBereit,
+  kiPlatzSetzen,
+  kiPlatz,
+  kiRufen,
+  kiRufAbonnieren,
   type KiWerkzeug,
   type KiModulAngebot,
+  type KiArbeit,
 } from "./ki-angebot.js"
+export {
+  kiProfilLesen,
+  kiProfilVorschlag,
+  vorschlagSpeichern,
+  type KiProfilFeld,
+  type KiProfilBericht,
+  type KiProfilVorschlag,
+  type SichtbarkeitLesen,
+} from "./ki-profil.js"
 export {
   PERSON_PROFIL_FELDER,
   SICHTBARKEITEN,

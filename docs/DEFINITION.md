@@ -1237,6 +1237,47 @@ Heute kennt die KI nur die Werkzeuge eines öffentlichen MCP-Servers, und der Ag
 
 **Freigegeben:** Timo, 2026-10-05
 
+### 13.12 Die KI füllt das offene Profil aus, und ihr Lauf zeigt seinen Stand
+
+**Frage, die dieser Abschnitt beantwortet:** Was folgt daraus, dass ein Profil zum Bearbeiten offen steht, während der Space das KI-Widget führt, und was daraus, dass die KI eine lange Arbeit startet?
+
+Timo am 06.10.2026: *"Ich stelle mir halt so ein KI-Widget vor, was wir überall reinbauen können … in sämtliche Profile … dann kann man mit dem Widget direkt im Profil sein Profil ausfüllen. Schreib mal Text so, mach mal das so … Fortschrittsbalken ist auf jeden Fall wichtig, damit wir sehen, wo wir stehen … wirklich von der Usability her sauber aufbauen."*
+
+Heute baut die KI ein Profil als Link (13.6, 13.8): Sie entwirft, der Mensch öffnet den Link und speichert. Künftig arbeitet sie **im offenen Profil selbst**. Was sie vorschlägt, erscheint sofort an seinem Platz, blau umrandet und mit „Vorschlag der KI“ beschriftet. Unten am Profil steht eine Leiste: „3 Angaben von der KI, noch nicht gespeichert“, daneben „Verwerfen“ und „Speichern“. Der Mensch sieht also das fertige Profil, bevor es gilt, ändert mit dem Stift, was ihm fehlt, und speichert mit einem Klick. Entwurf: Leinwand „KI im Profil“ (claude.ai/artifact/21NVPYbSBLYVUo28mhr6wG).
+
+Die zweite Hälfte betrifft lange Arbeit. Startet die KI einen Lauf (TrackForge räumt 55 Tracks auf), zeigt die Maske denselben Balken wie bei einem Lauf von Hand, und die Zeilen füllen sich Track für Track. Das Widget trägt den Stand oben als schmalen Balken („Läuft · 23 von 55“), geschlossen als Ring um den runden Knopf.
+
+#### Eintrag
+
+| Was | Schicht | Wo |
+|---|---|---|
+| Das Angebot eines Profils: Modul-Id `profil`, Name „Profil ‚<Name>‘“, zwei Werkzeuge, Beispiele | td-ui, aus der Feldliste | `useProfilBearbeiten` in `profil-bearbeiten.tsx`, über `kiAngebotSetzen` aus td-core. Alle vier Profile nutzen diesen Haken (Person, Blind Date, Projekt, Stiftung); das Einrichtungsprofil folgt, sobald es den Abschnitts-Editor hat |
+| `profil_lesen`: jedes Feld mit Name, Frage, Hinweis, Form, ob Kern, und dem heutigen Wert | td-core | `kiProfilLesen(felder, daten, sichtbar)` in `ki-profil.ts` |
+| `profil_ausfuellen { felder: { <id>: wert } }`: setzt den Vorschlag, speichert nicht | td-core prüft, td-ui zeigt | `kiProfilVorschlag(felder, arbeit, eingabe)`: dieselbe Schleuse wie das Formular (`feldHinweise`, `bereinigt`, `schlagworte`); zurück gehen „übernommen“, „verworfen mit Grund“, „noch leer“ |
+| Der Vorschlag: eine Arbeitskopie über alle Abschnitte, mit der Liste der vorgeschlagenen Felder | td-ui | `useProfilBearbeiten` hält `vorschlag`, die Seite zeigt ihn als Vorschau; `Bearbeitbar` umrandet vorgeschlagene Abschnitte; neue Leiste `VorschlagLeiste` |
+| Speichern des Vorschlags | td-ui | derselbe Weg wie heute: `einreihen`, vom zuletzt Gespeicherten aus, je Abschnitt `abschnittSpeichern`, in einem Schreibvorgang |
+| Knopf „Mit KI ausfüllen“ neben „Profil bearbeiten“ | td-ui zeigt, App öffnet | öffnet das Widget mit dem Profil als Gegenüber; erscheint nur, wenn das Widget im Space gewählt ist und die App das Recht zum Bearbeiten gibt |
+| Welches Angebot gilt: das Profil vor dem Modul, solange es offen steht | App | `ki-widget-host.tsx`: `kiAngebotFuer("profil") ?? kiAngebotFuer(seg)` |
+| Der Stand einer langen Arbeit: `{ text, nr, gesamt }` je Modul | td-core | `kiArbeitSetzen(modul, stand \| null)`, `kiArbeitFuer(modul)` in `ki-angebot.ts`, neben der Ablage der Angebote |
+| Ein Lauf, den die KI startet, ist derselbe Lauf wie in der Maske | musik-core | ein geteilter Laufstand im Dienst-Client (`laufBeobachten`), aus dem die Maske, `lauf_stand` und `kiArbeitSetzen` lesen; die Maske zeigt ihn mit „Anhalten“ |
+
+#### Regeln
+
+1. **Die eine Quelle der Felder ist die Feldliste, die das Profil seinem Haken gibt** (`PROJEKT_PROFIL_FELDER`, `STIFTUNGS_PROFIL_FELDER`, `PERSON_PROFIL_FELDER`, `BLIND_DATE_FELDER`). Die KI bekommt keine eigene Liste. Ein Test hält fest, dass `profil_lesen` jedes Feld der Liste nennt.
+2. **Die KI schlägt vor, der Mensch speichert.** `profil_ausfuellen` schreibt nichts in den Space, darum fragt das Widget nicht „Erlauben?“. Es fragt der Klick auf „Speichern“. Bis dahin ist nichts geschrieben.
+3. **Was der Mensch selbst ändert, gilt vor dem Vorschlag.** Öffnet er einen Abschnitt mit dem Stift, arbeitet er im Vorschlag weiter. Schlägt die KI danach ein Feld vor, das der Mensch zuletzt angefasst hat, fragt sie im Chat nach, statt es zu überschreiben.
+4. **Was nur der Mensch sieht, bleibt bei ihm.** Felder mit der Sichtbarkeit „nur ich“ gehen als „belegt, privat“ an die KI, ohne Wert. Die KI schlägt für neue Angaben eine Sichtbarkeit vor, Telefon nie öffentlich (13.8). Das Fenster sagt beim ersten Öffnen in einem Satz, was an die KI geht.
+5. **Der Vorschlag lebt, solange das Profil offen steht.** Schließt der Mensch das Profil mit offenem Vorschlag, bleibt es beim ersten Mal offen, und die Leiste sagt: „Noch nicht gespeichert. Schließt du noch einmal, verwirfst du 3 Angaben.“ Das zweite Schließen verwirft. Mit dem Neuladen der Seite endet er.
+6. **Unbekanntes bleibt erhalten:** Ein Feld, das die Liste nicht kennt, wird verworfen und im Bericht an die KI genannt, nie still. Felder des Eintrags, die das Profil nicht zeigt, bleiben beim Speichern unberührt.
+7. **Ein Stand pro Arbeit, an einer Stelle.** Die Maske, das Widget und das Werkzeug `lauf_stand` lesen denselben Laufstand. Ein Lauf ohne Gesamtzahl zeigt einen laufenden Balken ohne Zahl. Endet der Lauf, verschwindet der Balken im Widget, und die Maske zeigt das Ergebnis wie nach einem Lauf von Hand.
+8. **Was die Sache nicht trägt:** kein Speichern durch die KI, keine Bilder hochladen (Bilder als Adresse wie in 13.6), keine Rechte (die App gibt das Bearbeiten oder gibt es nicht), keine Bewertung des Profils, kein Profil eines anderen Menschen.
+
+**Naht:** keine neue. `useProfilBearbeiten` gehört uns (td-ui), das Widget hängt an der Naht aus 13.11.
+
+**Gebaut am 06.10.2026:** Kern `td-core/src/ki-profil.ts` (`kiProfilLesen`, `kiProfilVorschlag`, `vorschlagSpeichern`) und in `ki-angebot.ts` die Ablage für Arbeiten, Platz, Bereitschaft und Ruf. In td-ui hält `useProfilBearbeiten` den Vorschlag und bietet ihn als Angebot `profil` an; `MitKi` teilt die Seite in Profil, Leiste und Platz, `VorschlagMarke` zeichnet den Kopf. Die vier Profile nutzen beides. Ein Profil ist ein Dialog, der alles daneben sperrt; darum wandert das Widget in einem eigenen Element in den Platz des Profils und behält dabei Verlauf und laufende Antwort. Am Rechner steht es als Spalte rechts, am Handy als Blatt unter Seite und Leiste. Der Laufstand heißt `dienst.hintergrund` (musik-core `hintergrund.ts`); ein Lauf von Hand meldet sich dort mit `vonHand`, damit die KI keinen zweiten startet. Tests: `td-core/tests/ki-profil.test.ts`, `musik-core/tests/hintergrund.test.ts`, `apps/reference/src/ki-profil.test.tsx`, zwei neue Fälle in `musik-ui/tests/trackforge.test.tsx`, F7 im Durchgang.
+
+**Freigegeben:** Timo, 2026-10-06
+
 ### 13.5 Regeln
 
 1. Der Companion ist **eine** Fläche und trägt **eine** Werkzeug-Liste. Eine zweite Aufzählung von Werkzeugen ist ein Fehler (Muster 1).

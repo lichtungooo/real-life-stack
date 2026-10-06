@@ -205,6 +205,49 @@ describe("TrackForge", () => {
     expect(ort.textContent).not.toContain("Tracks schreiben")
   })
 
+  it("ein Lauf der KI im offenen Ordner führt Balken und Zeilen wie ein Lauf von Hand (DEFINITION 13.12)", async () => {
+    const { dienst } = dienstNachbau()
+    const ort = await zeigen(dienst)
+    let weiter!: () => void
+    const tor = new Promise<void>((r) => { weiter = r })
+    const ziel = String.raw`D:\Music\Beat (432 Hz)`
+    async function* strom() {
+      yield { art: "fortschritt" as const, schritt: "klartext", nr: 1, gesamt: 2, datei: "Moby - Porcelain.mp3", mehr: { status: "ok" } }
+      await tor
+      const p = await dienst.pruefung(ziel)
+      yield { art: "ergebnis" as const, ergebnis: { pfad: String.raw`D:\Music\Beat`, ziel, tracks: 1, doppel: 0, pruefung: p } }
+    }
+    await act(async () => { dienst.hintergrund.starten("lauf", String.raw`D:\Music\Beat`, () => strom()) })
+    await ruhe()
+    expect(ort.textContent).toContain("Die KI räumt auf")
+    expect(ort.querySelector('[role="progressbar"][aria-label="Fortschritt"]')?.getAttribute("aria-valuenow")).toBe("50")
+    expect(ort.querySelector('[aria-label="Lauf der KI"]')).toBeNull()
+    // Von Hand startet derweil kein zweiter Lauf: Der Knopf zeigt den Balken, nicht „schreiben“.
+    expect(ort.textContent).not.toContain("Tracks schreiben")
+    await act(async () => { weiter() })
+    await ruhe()
+    expect(ort.textContent).toContain("Ergebnis öffnen")
+    expect(ort.textContent).not.toContain("Die KI räumt auf")
+  })
+
+  it("ein Lauf der KI anderswo steht als Zeile mit Balken und Anhalten da", async () => {
+    const { dienst } = dienstNachbau()
+    const ort = await zeigen(dienst)
+    async function* strom(signal: AbortSignal) {
+      yield { art: "fortschritt" as const, schritt: "klartext", nr: 3, gesamt: 12, datei: "x.mp3", mehr: {} }
+      await new Promise<void>((_, nein) => signal.addEventListener("abort", () => nein(new DOMException("ab", "AbortError")), { once: true }))
+    }
+    await act(async () => { dienst.hintergrund.starten("lauf", String.raw`D:\Music\Downtempo`, (s) => strom(s)) })
+    await ruhe()
+    const zeile = ort.querySelector('[aria-label="Lauf der KI"]') as HTMLElement
+    expect(zeile.textContent).toContain("Die KI räumt „Downtempo“ auf · 3 von 12")
+    expect((knopf(ort, "1 Tracks schreiben") as HTMLButtonElement).disabled).toBe(true)
+    await klicken(zeile, "Anhalten")
+    expect(ort.querySelector('[aria-label="Lauf der KI"]')).toBeNull()
+    expect(dienst.hintergrund.stand()?.fehler).toContain("Angehalten")
+    expect((knopf(ort, "1 Tracks schreiben") as HTMLButtonElement).disabled).toBe(false)
+  })
+
   it("der Inspektor zeigt eine Zeile im Einzelnen und merkt einen berichtigten Namen", async () => {
     const { dienst, holen } = dienstNachbau()
     const ort = await zeigen(dienst)

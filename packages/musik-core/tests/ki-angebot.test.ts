@@ -48,7 +48,23 @@ describe("musikKiAngebot", () => {
     const stand = a.werkzeuge.find((w) => w.name === "lauf_stand")!
     expect(await stand.ausfuehren({})).toEqual({ lauf: "keiner" })
     expect(lauf.frage?.({ pfad: "D:\\Music\\Beat" })).toContain("„Beat (432 Hz)“")
-    expect(await lauf.ausfuehren({ pfad: "D:\\Music\\Beat" })).toEqual({ gestartet: "D:\\Music\\Beat" })
+    expect(await lauf.ausfuehren({ pfad: "D:\\Music\\Beat" })).toMatchObject({ gestartet: "D:\\Music\\Beat" })
     await vi.waitFor(async () => expect(await stand.ausfuehren({})).toMatchObject({ fertig: true, ziel: "D:\\Music\\Beat (432 Hz)", tracks: 3 }))
+  })
+
+  it("ein Lauf der KI geht über den Hintergrund des Dienstes, ein zweiter wartet (DEFINITION 13.12)", async () => {
+    const { d } = dienst()
+    const lauf = musikKiAngebot(d).werkzeuge.find((w) => w.name === "lauf")!
+    const gehoert: string[] = []
+    d.hintergrund.abonnieren((m) => { gehoert.push(m ? m.art : "start") })
+    // Läuft einer von Hand, startet die KI keinen zweiten.
+    const frei = d.hintergrund.vonHand("D:\\Music\\Hand")
+    expect(await lauf.ausfuehren({ pfad: "D:\\Music\\Beat" })).toEqual({ laeuft_schon: "D:\\Music\\Hand" })
+    frei()
+    await lauf.ausfuehren({ pfad: "D:\\Music\\Beat" })
+    expect(await lauf.ausfuehren({ pfad: "D:\\Music\\Anders" })).toEqual({ laeuft_schon: "D:\\Music\\Beat" })
+    await vi.waitFor(() => expect(d.hintergrund.stand()?.fertig).toBe(true))
+    expect(gehoert).toEqual(["start", "fortschritt", "ergebnis"])
+    expect(d.hintergrund.laeuft()).toBe(false)
   })
 })

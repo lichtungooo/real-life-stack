@@ -46,6 +46,8 @@ import {
   Bearbeitbar,
   BearbeitenKnopf,
   BearbeitenRahmen,
+  MitKi,
+  VorschlagMarke,
   OffenesFormular,
   StiftKnopf,
   useProfilBearbeiten,
@@ -264,17 +266,18 @@ export function ProjektProfilVoll({
   useEffect(() => { if (offen && startBearbeiten) setAn(true) }, [offen, startBearbeiten]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <Dialog open={offen} onOpenChange={(x) => { if (!x) setAn(false); onOffen(x) }}>
+    <Dialog open={offen} onOpenChange={(x) => { if (!x && !b.darfSchliessen()) return; if (!x) setAn(false); onOffen(x) }}>
       <DialogContent showCloseButton={false} aria-describedby={undefined}
         onEscapeKeyDown={(e) => { if (b.offen) e.preventDefault() }}
-        className="block h-[100dvh] w-screen max-w-none overflow-y-auto rounded-none border-0 bg-background p-0 sm:max-w-none">
-        <BearbeitenRahmen wert={b.kontext}>
+        className="flex h-[100dvh] w-screen flex-col md:flex-row max-w-none overflow-hidden rounded-none border-0 bg-background p-0 sm:max-w-none">
+        <BearbeitenRahmen wert={b.kontext}><MitKi>
         {/* Kopf */}
         <header className="relative h-[46vh] min-h-[300px] w-full overflow-hidden bg-gradient-to-br from-emerald-800 to-lime-600">
           {p.titelbild && <img src={bildUrl(p.titelbild)} alt="" className="absolute inset-0 h-full w-full object-cover" />}
           <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/10" />
           <div className="absolute inset-x-0 bottom-0 mx-auto flex max-w-6xl flex-col gap-3 px-5 pb-16 sm:px-8">
             {p.muster && <span><MusterEtikett /></span>}
+            <VorschlagMarke abschnitt="kopf" />
             <DialogTitle className="text-3xl font-bold leading-tight tracking-tight text-white sm:text-5xl">{p.titel}</DialogTitle>
             {p.kurz && <p className="max-w-3xl text-base leading-relaxed text-white/90 sm:text-lg">{p.kurz}</p>}
             {(p.ort || p.zeitraum || p.tags.length > 0) && (
@@ -494,7 +497,7 @@ export function ProjektProfilVoll({
 
         {gross && <Grossbild src={bildUrl(gross)} onZu={() => setGross(null)} />}
         {stand && <OcGanz stand={stand} ziel={p.spende?.ziel} offen={geldGanz} onOffen={setGeldGanz} />}
-        </BearbeitenRahmen>
+        </MitKi></BearbeitenRahmen>
       </DialogContent>
     </Dialog>
   )
