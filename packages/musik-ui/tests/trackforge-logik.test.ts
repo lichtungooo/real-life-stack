@@ -133,3 +133,14 @@ describe("Gleiche Namen in zwei Ordnern (Kimi, 06.10.2026)", () => {
     expect(z.map((x) => x.coverPx)).toEqual([1400, 0])
   })
 })
+
+describe("Adresszeile unter Linux", () => {
+  it("zerlegt einen Pfad mit / und verbindet mit /", () => {
+    expect(pfadStuecke("/home/emil/Music")).toEqual([
+      { name: "/", pfad: "/" },
+      { name: "home", pfad: "/home" },
+      { name: "emil", pfad: "/home/emil" },
+      { name: "Music", pfad: "/home/emil/Music" },
+    ])
+  })
+})

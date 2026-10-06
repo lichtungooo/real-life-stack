@@ -92,6 +92,8 @@ export type Zustand = Offen & {
   bpm_messung: boolean
   korrekturliste: string
   musikordner: string
+  /** Welche Werkzeuge bereitliegen: ffmpeg (432 Hz), sldl (Soulseek), yt_dlp (Mixe). */
+  werkzeuge?: Record<string, boolean>
 }
 
 /** Die Vorgaben eines Rezepts aus den Teilen des Dienstes. */
@@ -224,6 +226,9 @@ export function werkstatt(basis: string = WERKSTATT_VORGABE, holen: typeof fetch
     wunschlisteEntfernen: (track: string) => rufen<Offen & { entfernt: boolean }>("wunschliste_entfernen", { track }),
     soulseek: (werte?: Record<string, unknown>) => rufen<SoulseekStand>("soulseek_einstellungen", werte ? { werte } : {}),
     stilJahr: (pfad: string, signal?: AbortSignal) => strom<Offen & { pruefung?: Pruefung; grund?: string }>("stil_jahr", { pfad }, signal),
+    /** Fehlende Werkzeuge für dieses System nachladen (ffmpeg, sldl, yt-dlp), mit Fortschritt. */
+    werkzeugeLaden: (welche = "alle", signal?: AbortSignal) =>
+      strom<Offen & { werkzeuge: Record<string, boolean>; fehler: Record<string, string> }>("werkzeuge_laden", { welche }, signal),
     coverNachzug: (pfad: string) => rufen<Offen & { geaendert?: number; pruefung?: Pruefung; grund?: string }>("cover_nachzug", { pfad }),
   }
 }
@@ -237,6 +242,7 @@ export function elternPfad(pfad: string): string {
   const i = Math.max(ohne.lastIndexOf("\\"), ohne.lastIndexOf("/"))
   if (i < 0) return ""
   const eltern = ohne.slice(0, i)
+  if (eltern === "" && ohne.startsWith("/")) return "/"
   return /^[A-Za-z]:$/.test(eltern) ? `${eltern}\\` : eltern
 }
 

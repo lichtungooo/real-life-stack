@@ -164,6 +164,11 @@ export function aktiveVorlage(teile: readonly RezeptTeil[], r: Rezept, vorlagen:
 
 /** Die Stücke der Adresszeile: jedes mit seinem Pfad. `D:\Music\Beat` → `D:\`, `Music`, `Beat`. */
 export function pfadStuecke(pfad: string): { name: string; pfad: string }[] {
+  // Linux und Mac: „/home/emil/Music“ → „/“, „home“, „emil“, „Music“, verbunden mit „/“.
+  if (pfad.startsWith("/")) {
+    const stuecke = pfad.split("/").filter(Boolean)
+    return [{ name: "/", pfad: "/" }, ...stuecke.map((name, i) => ({ name, pfad: "/" + stuecke.slice(0, i + 1).join("/") }))]
+  }
   const teile = pfad.split(/[\\/]+/).filter(Boolean)
   return teile.map((name, i) => {
     const bis = teile.slice(0, i + 1)

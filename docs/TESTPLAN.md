@@ -199,10 +199,12 @@ Jede Zeile ist eine Handlung mit einer Erwartung. Was abweicht, kommt in die Fun
 |---|---|
 | Space bearbeiten, **Erweiterungen**, Reiter **Module**, Beta, **TrackForge** dazunehmen | Oben steht der Reiter „TrackForge“. |
 | Den Reiter öffnen, ohne laufenden Dienst | „TrackForge läuft auf deinem Rechner“, die zwei Schritte zum Start und der Knopf **Erneut verbinden**. |
-| Mit laufendem Dienst | Oben die Adresszeile mit dem Musikordner, links das Rezept als Häkchen mit Vorlagen und darunter die Werkstatt (Dienst, Discogs, ffmpeg, BPM, Soulseek, Korrekturliste), in der Mitte die Tracks alt → neu mit Jahr, Stil, Cover. |
+| Mit laufendem Dienst | Oben die Quellenleiste (Ordner · Liste · Mix · Shazam · Wunschliste, beim Ordner die Adresszeile), darunter die Rezeptleiste mit je einem Schalter pro Teil (Erklärung beim Darüberfahren) und rechts das Zahnrad; die Tabelle füllt den Rest und ist die einzige Fläche, die scrollt; unten ein Knopf. |
+| Das Zahnrad | Rechts die Schublade „Werkstatt“: Dienst, Werkzeuge mit Punkt je Werkzeug, Discogs, Soulseek, Musikordner, Korrekturliste. Fehlt etwas, trägt das Zahnrad einen roten Punkt. |
 | Ein Stück der Adresszeile oder „n Ordner“ antippen | Die Maske springt dorthin; ein Ordner nur aus Unterordnern zeigt sie als Kacheln mit „Alles darin laden“. |
 | Ein Häkchen oder eine Vorlage ändern | Die neuen Namen werden neu geplant, das Ziel daneben passt sich an. |
-| Eine Zeile antippen | Rechts (am Handy als Vollbild) der Inspektor mit allen Feldern, Lücken rot, „Name berichtigen“. |
+| Eine Zeile antippen | Rechts (am Handy als Vollbild) der Inspektor mit allen Feldern, Lücken rot, „Name berichtigen“; ↑ ↓ blättert, Esc schließt. |
+| **Inspektor anheften** | Er bleibt offen; im fertigen Ordner springt ein gewähltes Cover zum nächsten Track ohne Cover. |
 | **n Tracks schreiben** | Der Balken läuft, die Zeilen bekommen ihren Zustand; am Ende **Ergebnis öffnen** und **Original in den Papierkorb …**. |
 | **Ergebnis öffnen** | Der fertige Ordner, jede Datei mit Jahr, Stil und Cover; Lücken rot. |
 | Im fertigen Ordner eine Zeile antippen | Im Inspektor unter „Cover“ das heutige Cover mit Größe, darunter Kandidaten von Beatport, iTunes und Discogs mit Quelle und Jahr (alte Tracks: Discogs zuerst). |

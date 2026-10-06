@@ -1,22 +1,23 @@
 /**
- * TrackForge, eine Maske (DEFINITION 15.2, zweite Fassung, freigegeben am 05.10.2026):
- * oben die Quelle, links das Rezept, in der Mitte die Liste, rechts der Inspektor, unten der eine
- * Knopf. Vorbilder: Lexicon DJ, ImageOptim, A Better Finder Rename, MusicBrainz Picard.
- * Die Arbeit macht der Dienst auf dem eigenen Rechner; die Musik verlässt ihn nie.
+ * TrackForge, die Werkbank (DEFINITION 15.2, dritte Fassung, Timo wählt am 06.10.2026 „A + C“):
+ * oben die Quellenleiste und die Rezeptleiste, darunter füllt die Tabelle den Rest (die einzige
+ * Scrollfläche), rechts der Inspektor als Side Peek, anheftbar; unten ein Knopf. Einstellungen
+ * liegen in der Schublade hinter dem Zahnrad. Vorbilder: Lexicon DJ, Linear, Notion, Picard.
+ * Die Arbeit macht die Werkstatt auf dem eigenen Rechner; die Musik verlässt ihn nie.
  */
-import { useEffect, useMemo, useState, type ReactNode } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import {
-  AlertTriangle, CheckCircle2, ChevronDown, ChevronRight, Circle, Folder, FolderOpen, HardDrive, Loader2,
-  ImagePlus, Music, Play, RefreshCw, Square, Trash2, X, XCircle,
+  AlertTriangle, CheckCircle2, ChevronDown, ChevronRight, Circle, Download, Folder, FolderOpen, HardDrive, Loader2,
+  Music, Play, RefreshCw, Settings, SlidersHorizontal, Square, Trash2, XCircle,
 } from "lucide-react"
-import {
-  istErgebnisOrdner, liegtImErgebnis, type CoverBild, type CoverKandidaten, type Rezept, type RezeptTeil, type Werkstatt, type Zustand,
-} from "@musik/core"
-import {
-  aktiveVorlage, FILTER, filterZahlen, hatLuecke, mitVorlage, passt, pfadStuecke, VORLAGEN, zielName,
-  type Zeile, type ZeilenZustand,
-} from "./trackforge-logik.js"
+import { istErgebnisOrdner, type Rezept, type Werkstatt } from "@musik/core"
+import { AdresseAendern, fehltEtwas, Schublade } from "./einstellungen.js"
+import { Inspektor } from "./inspektor.js"
 import { QuellenFlaeche } from "./quellen.js"
+import { Chip, Hauptknopf, Knopf, Laedt, Mitte } from "./teile.js"
+import {
+  aktiveVorlage, FILTER, filterZahlen, mitVorlage, passt, pfadStuecke, VORLAGEN, zielName, type Zeile, type ZeilenZustand,
+} from "./trackforge-logik.js"
 import { useTrackForge, type Quelle, type TrackForgeSteuerung } from "./use-trackforge.js"
 
 export type TrackForgeProps = {
@@ -30,86 +31,74 @@ export type TrackForgeProps = {
   onRezept?: (r: Rezept) => void
 }
 
+/** Wo es die Werkstatt zum Laden gibt (DEFINITION 15.2 und 15.3). */
+export const DOWNLOADS = {
+  windows: "https://trustdonation.org/downloads/trackforge-werkstatt-windows.exe",
+  linux: "https://trustdonation.org/downloads/trackforge-werkstatt-linux-x64.tar.gz",
+}
+
 export function TrackForge({ dienst, onAdresse, anfangsOrt, anfangsRezept, onOrt, onRezept }: TrackForgeProps) {
   const t = useTrackForge(dienst, { anfangsOrt, anfangsRezept, onOrt, onRezept })
-  const [rezeptOffen, setRezeptOffen] = useState(false)
+  const [einstellungen, setEinstellungen] = useState(false)
+  const zu = useCallback(() => setEinstellungen(false), [])
   if (t.s.verbindung === "pruefe") return <Mitte><Laedt text="Verbinde mit TrackForge …" /></Mitte>
   if (t.s.verbindung === "fehlt") return <DienstFehlt adresse={dienst.adresse} onNochmal={t.verbinden} onAdresse={onAdresse} />
-
   return (
-    <div className="flex h-full min-h-[32rem] flex-col">
-      <QuellZeile t={t} />
-      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        <aside className="border-b lg:w-72 lg:shrink-0 lg:overflow-y-auto lg:border-b-0 lg:border-r">
-          <button type="button" onClick={() => setRezeptOffen((x) => !x)} aria-expanded={rezeptOffen}
-            className="flex w-full items-center justify-between px-4 py-2.5 text-sm font-semibold lg:hidden">
-            Rezept · {zahlHaekchen(t.s.zustand?.rezept ?? [], t.s.rezept)} Häkchen
-            <ChevronDown className={`size-4 transition-transform ${rezeptOffen ? "rotate-180" : ""}`} aria-hidden />
-          </button>
-          <div className={`${rezeptOffen ? "block" : "hidden"} lg:block`}>
-            <RezeptBereich t={t} />
-            <WerkstattBereich zustand={t.s.zustand!} adresse={dienst.adresse} onAdresse={onAdresse} onEinstellen={t.einstellen} t={t} />
-          </div>
-        </aside>
-        <main className="flex min-h-0 min-w-0 flex-1 flex-col">
-          {t.s.quelle === "ordner" ? <Liste t={t} /> : <QuellenFlaeche key={t.s.quelle} t={t} quelle={t.s.quelle} />}
-        </main>
-        {t.s.quelle === "ordner" && t.s.auswahl && <Inspektor key={t.s.auswahl} t={t} />}
-      </div>
-      {t.s.quelle === "ordner" && <Handeln t={t} />}
+    <div className="flex h-full min-h-[32rem] flex-col overflow-hidden bg-background">
+      <QuellLeiste t={t} />
+      <RezeptLeiste t={t} onEinstellungen={() => setEinstellungen(true)} />
+      {t.s.quelle === "ordner"
+        ? <OrdnerFlaeche t={t} />
+        : <QuellenFlaeche key={t.s.quelle} t={t} quelle={t.s.quelle} onEinstellungen={() => setEinstellungen(true)} />}
+      <Schublade t={t} offen={einstellungen} onZu={zu} adresse={dienst.adresse} onAdresse={onAdresse} />
     </div>
-  )
-}
-
-const zahlHaekchen = (teile: readonly RezeptTeil[], r: Rezept) => teile.filter((x) => x.immer || r[x.id]).length
-
-function Mitte({ children }: { children: ReactNode }) {
-  return <div className="flex h-full min-h-[24rem] items-center justify-center p-6">{children}</div>
-}
-
-function Laedt({ text }: { text: string }) {
-  return (
-    <div className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
-      <Loader2 className="size-4 animate-spin" aria-hidden /> {text}
-    </div>
-  )
-}
-
-function AdresseAendern({ adresse, onAdresse }: { adresse: string; onAdresse: (a: string) => void }) {
-  const [neu, setNeu] = useState(adresse)
-  return (
-    <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (neu.trim()) onAdresse(neu.trim()) }}>
-      <input aria-label="Adresse der Werkstatt" value={neu} onChange={(e) => setNeu(e.target.value)}
-        className="min-w-0 flex-1 rounded-md border bg-background px-2 py-1 text-xs" />
-      <button type="submit" className="rounded-md border px-2 py-1 text-xs hover:bg-muted">Übernehmen</button>
-    </form>
   )
 }
 
 function DienstFehlt({ adresse, onNochmal, onAdresse }: { adresse: string; onNochmal: () => void; onAdresse?: (a: string) => void }) {
+  const linux = typeof navigator !== "undefined" && /Linux/i.test(navigator.userAgent) && !/Android/i.test(navigator.userAgent)
+  const reihe = linux ? (["linux", "windows"] as const) : (["windows", "linux"] as const)
+  const name = { windows: "Windows", linux: "Linux" }
   return (
     <Mitte>
-      <div className="max-w-md space-y-4 rounded-2xl border bg-card p-6 text-sm">
-        <div className="flex items-center gap-2 text-base font-semibold">
+      <div className="w-full max-w-lg space-y-5 rounded-2xl border bg-card p-6 text-sm shadow-sm">
+        <div className="flex items-center gap-2 text-lg font-semibold">
           <Music className="size-5 text-primary" aria-hidden /> TrackForge läuft auf deinem Rechner
         </div>
         <p className="text-muted-foreground">
-          Deine Musik bleibt bei dir. Die Arbeit macht TrackForge auf deinem Rechner, und diese Seite spricht
-          mit ihm unter <code className="rounded bg-muted px-1">{adresse}</code>.
+          Deine Musik bleibt bei dir. Die Arbeit macht die TrackForge Werkstatt auf deinem Rechner; diese Seite spricht mit ihr
+          unter <code className="rounded bg-muted px-1">{adresse}</code>.
         </p>
-        <ol className="list-decimal space-y-1 pl-5">
-          <li>TrackForge einrichten (der Installer folgt; bis dahin aus dem Repo).</li>
-          <li>Die Werkstatt starten: <code className="rounded bg-muted px-1">python forge.py --werkstatt</code></li>
+        <ol className="space-y-3">
+          <li className="flex gap-3">
+            <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">1</span>
+            <div className="min-w-0 flex-1 space-y-2">
+              <p>Die Werkstatt laden und einrichten</p>
+              <div className="flex flex-wrap gap-2">
+                {reihe.map((s, i) => (
+                  <a key={s} href={DOWNLOADS[s]} className={`inline-flex h-10 items-center gap-2 rounded-lg px-4 text-sm font-medium no-underline ${i === 0 ? "bg-primary text-primary-foreground" : "border bg-background text-foreground hover:bg-muted"}`}>
+                    <Download className="size-4" aria-hidden /> TrackForge für {name[s]}
+                  </a>
+                ))}
+              </div>
+              <p className="text-xs text-muted-foreground">Windows: das Setup starten. Linux: entpacken, dann <code className="rounded bg-muted px-1">./install.sh</code>. Die Werkstatt startet danach mit jeder Anmeldung.</p>
+            </div>
+          </li>
+          <li className="flex gap-3">
+            <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">2</span>
+            <div className="flex-1 space-y-2">
+              <p>Läuft sie, hier verbinden</p>
+              <Knopf onClick={onNochmal}><RefreshCw className="size-4" aria-hidden /> Erneut verbinden</Knopf>
+            </div>
+          </li>
         </ol>
-        <button type="button" onClick={onNochmal} className="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-primary-foreground">
-          <RefreshCw className="size-4" aria-hidden /> Erneut verbinden
-        </button>
-        {onAdresse && (
-          <div className="space-y-1 border-t pt-3">
-            <p className="text-xs text-muted-foreground">Läuft die Werkstatt unter einer anderen Adresse?</p>
-            <AdresseAendern adresse={adresse} onAdresse={onAdresse} />
+        <details className="text-xs text-muted-foreground">
+          <summary className="cursor-pointer">Aus dem Repo oder unter einer anderen Adresse</summary>
+          <div className="mt-2 space-y-2">
+            <p>Aus dem Repo: <code className="rounded bg-muted px-1">python forge.py --werkstatt</code></p>
+            {onAdresse && <AdresseAendern adresse={adresse} onAdresse={onAdresse} />}
           </div>
-        )}
+        </details>
       </div>
     </Mitte>
   )
@@ -123,441 +112,282 @@ const QUELLEN: { id: Quelle; label: string }[] = [
   { id: "wunsch", label: "Wunschliste" },
 ]
 
-/** Die Quelle: Ordner, Liste, Mix, Shazam, Wunschliste (15.8); beim Ordner die Adresszeile wie im Explorer. */
-function QuellZeile({ t }: { t: TrackForgeSteuerung }) {
+/** Die Quellenleiste: großer Umschalter, beim Ordner die Adresszeile wie im Explorer. */
+function QuellLeiste({ t }: { t: TrackForgeSteuerung }) {
   const [offen, setOffen] = useState(false)
   const { ort, ordner, rekursiv } = t.s
   const unter = ordner?.unterordner ?? []
   const gehe = (p: string) => { setOffen(false); void t.oeffnen(p) }
   return (
-    <div className="relative flex flex-wrap items-center gap-x-3 gap-y-2 border-b px-4 py-2.5">
-      <div role="tablist" aria-label="Woher die Tracks kommen" className="flex shrink-0 gap-0.5 rounded-lg bg-muted p-0.5">
+    <div className="relative flex flex-none flex-wrap items-center gap-x-3 gap-y-2 border-b bg-background px-4 py-2.5">
+      <div role="tablist" aria-label="Woher die Tracks kommen" className="flex shrink-0 gap-0.5 overflow-x-auto rounded-xl bg-muted p-1">
         {QUELLEN.map((x) => (
           <button key={x.id} type="button" role="tab" aria-selected={t.s.quelle === x.id} onClick={() => { setOffen(false); t.setQuelle(x.id) }}
-            className={`rounded-md px-2.5 py-1 text-xs ${t.s.quelle === x.id ? "bg-background font-medium shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
+            className={`h-8 shrink-0 rounded-lg px-3.5 text-sm ${t.s.quelle === x.id ? "bg-background font-semibold shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
             {x.label}
           </button>
         ))}
       </div>
-      {t.s.quelle === "ordner" && (<>
-      <nav aria-label="Quelle" className="flex min-w-0 flex-1 flex-wrap items-center gap-0.5 text-sm">
-        <button type="button" onClick={() => gehe("")} className="flex items-center gap-1 rounded-md px-1.5 py-1 text-muted-foreground hover:bg-muted hover:text-foreground">
-          <HardDrive className="size-4" aria-hidden /> <span className="sr-only sm:not-sr-only">Dieser Rechner</span>
-        </button>
-        {pfadStuecke(ort).map((st, i, alle) => (
-          <span key={st.pfad} className="flex items-center gap-0.5">
-            <ChevronRight className="size-3.5 text-muted-foreground" aria-hidden />
-            <button type="button" onClick={() => gehe(st.pfad)} aria-current={i === alle.length - 1 ? "location" : undefined}
-              className={`max-w-48 truncate rounded-md px-1.5 py-1 hover:bg-muted ${i === alle.length - 1 ? "font-semibold" : ""}`}>
-              {st.name}
+      {t.s.quelle === "ordner" && (
+        <>
+          <nav aria-label="Quelle" className="flex h-10 min-w-0 flex-1 items-center gap-0.5 overflow-x-auto rounded-xl border bg-muted/30 px-2 text-sm">
+            <button type="button" onClick={() => gehe("")} className="flex shrink-0 items-center gap-1 rounded-md px-1.5 py-1 text-muted-foreground hover:bg-muted hover:text-foreground">
+              <HardDrive className="size-4" aria-hidden /> <span className="sr-only sm:not-sr-only">Dieser Rechner</span>
             </button>
-          </span>
-        ))}
-        {unter.length > 0 && (
-          <button type="button" onClick={() => setOffen((x) => !x)} aria-expanded={offen} aria-label="Unterordner zeigen"
-            className="ml-1 flex items-center gap-1 rounded-md border px-2 py-1 text-xs text-muted-foreground hover:bg-muted">
-            {unter.length} Ordner <ChevronDown className="size-3.5" aria-hidden />
-          </button>
-        )}
-      </nav>
-      {ort && (
-        <label className="flex items-center gap-2 text-xs text-muted-foreground">
-          <input type="checkbox" checked={rekursiv} onChange={(e) => t.setRekursiv(e.target.checked)} /> mit Unterordnern
-        </label>
-      )}
-      </>)}
-      {t.s.quelle === "ordner" && offen && (
-        <ul role="menu" aria-label="Unterordner" className="absolute left-4 right-4 top-full z-20 mt-1 max-h-80 overflow-y-auto rounded-xl border bg-popover p-1 shadow-xl sm:right-auto sm:w-96">
-          {unter.map((u) => (
-            <li key={u.pfad} role="none">
-              <button type="button" role="menuitem" onClick={() => gehe(u.pfad)}
-                className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-muted">
-                {ort ? <Folder className={`size-4 shrink-0 ${istErgebnisOrdner(u.pfad) ? "text-primary" : "text-muted-foreground"}`} aria-hidden /> : <HardDrive className="size-4 shrink-0 text-muted-foreground" aria-hidden />}
-                <span className="truncate">{u.name}</span>
-                {u.tracks > 0 && <span className="ml-auto shrink-0 text-xs tabular-nums text-muted-foreground">{u.tracks}</span>}
+            {pfadStuecke(ort).map((st, i, alle) => (
+              <span key={st.pfad} className="flex shrink-0 items-center gap-0.5">
+                <ChevronRight className="size-3.5 text-muted-foreground" aria-hidden />
+                <button type="button" onClick={() => gehe(st.pfad)} aria-current={i === alle.length - 1 ? "location" : undefined}
+                  className={`max-w-56 truncate rounded-md px-1.5 py-1 hover:bg-muted ${i === alle.length - 1 ? "font-semibold" : "text-muted-foreground"}`}>
+                  {st.name}
+                </button>
+              </span>
+            ))}
+            {unter.length > 0 && (
+              <button type="button" onClick={() => setOffen((x) => !x)} aria-expanded={offen} aria-label="Unterordner zeigen"
+                className="ml-auto flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-muted">
+                {unter.length} Ordner <ChevronDown className="size-3.5" aria-hidden />
               </button>
-            </li>
-          ))}
-        </ul>
+            )}
+          </nav>
+          {ort && (
+            <label className="flex shrink-0 items-center gap-2 text-sm text-muted-foreground">
+              <input type="checkbox" checked={rekursiv} onChange={(e) => t.setRekursiv(e.target.checked)} /> mit Unterordnern
+            </label>
+          )}
+          {offen && (
+            <ul role="menu" aria-label="Unterordner" className="absolute left-4 right-4 top-full z-30 mt-1 max-h-96 overflow-y-auto rounded-xl border bg-popover p-1 shadow-xl sm:left-auto sm:w-[26rem]">
+              {unter.map((u) => (
+                <li key={u.pfad} role="none">
+                  <button type="button" role="menuitem" onClick={() => gehe(u.pfad)} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm hover:bg-muted">
+                    {ort ? <Folder className={`size-4 shrink-0 ${istErgebnisOrdner(u.pfad) ? "text-primary" : "text-muted-foreground"}`} aria-hidden /> : <HardDrive className="size-4 shrink-0 text-muted-foreground" aria-hidden />}
+                    <span className="truncate">{u.name}</span>
+                    {u.tracks > 0 && <span className="ml-auto shrink-0 text-xs tabular-nums text-muted-foreground">{u.tracks}</span>}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
       )}
     </div>
   )
 }
 
-function RezeptBereich({ t }: { t: TrackForgeSteuerung }) {
+/** Die Rezeptleiste: je Teil ein Schalter mit einem Wort, Erklärung im Tooltip; am Handy ein Blatt von unten. */
+function RezeptLeiste({ t, onEinstellungen }: { t: TrackForgeSteuerung; onEinstellungen: () => void }) {
+  const [blatt, setBlatt] = useState(false)
   const teile = t.s.zustand?.rezept ?? []
   const r = t.s.rezept
+  const gesperrt = t.s.phase === "laeuft" || (t.s.quelle === "ordner" && istErgebnisOrdner(t.s.ort))
   const aktiv = aktiveVorlage(teile, r)
-  const gesperrt = t.s.phase === "laeuft" || istErgebnisOrdner(t.s.ort)
+  const fest = teile.filter((x) => x.immer)
+  const wahl = teile.filter((x) => !x.immer)
+  const zahl = wahl.filter((x) => r[x.id] && !(x.id === "bpm" && !t.s.zustand?.bpm_messung)).length
+  const ziel = t.s.quelle === "ordner" && t.s.ort && !istErgebnisOrdner(t.s.ort) ? zielName(t.s.ort, r) : ""
+  const punkt = fehltEtwas(t.s.zustand, t.s.quelle !== "ordner")
+
+  const chips = (
+    <>
+      {fest.length > 0 && <Chip an fest titel={fest.map((x) => x.titel.replace(" säubern", "")).join(" · ")} satz={fest.map((x) => `${x.titel}: ${x.satz}`).join(" ")} />}
+      {wahl.map((x) => {
+        const ohne = x.id === "bpm" && !t.s.zustand?.bpm_messung
+        return (
+          <Chip key={x.id} an={Boolean(r[x.id]) && !ohne} disabled={gesperrt || ohne} titel={x.titel}
+            satz={ohne ? "Die BPM-Messung ist in dieser Werkstatt nicht dabei." : x.satz}
+            onClick={() => t.setRezept({ ...r, [x.id]: !r[x.id] })} />
+        )
+      })}
+    </>
+  )
+  const vorlage = (
+    <select aria-label="Vorlage" value={aktiv ?? ""} disabled={gesperrt} onChange={(e) => { const v = VORLAGEN.find((x) => x.id === e.target.value); if (v) t.setRezept(mitVorlage(teile, v)) }}
+      className="h-8 rounded-lg border bg-background px-2 text-[13px]">
+      {!aktiv && <option value="">Eigene Auswahl</option>}
+      {VORLAGEN.map((v) => <option key={v.id} value={v.id}>Vorlage: {v.label}</option>)}
+    </select>
+  )
+
   return (
-    <section aria-label="Rezept" className="space-y-3 px-4 pb-4 lg:pt-4">
-      <h3 className="hidden text-xs font-semibold uppercase tracking-wide text-muted-foreground lg:block">Rezept</h3>
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Vorlagen">
-        {VORLAGEN.map((v) => (
-          <button key={v.id} type="button" disabled={gesperrt} aria-pressed={aktiv === v.id} onClick={() => t.setRezept(mitVorlage(teile, v))}
-            className={`rounded-full border px-2.5 py-1 text-xs disabled:opacity-50 ${aktiv === v.id ? "border-primary bg-primary/10 text-foreground" : "text-muted-foreground hover:bg-muted"}`}>
-            {v.label}
-          </button>
-        ))}
+    <section aria-label="Rezept" className="flex flex-none items-center gap-2 border-b bg-background px-4 py-2">
+      <span className="hidden shrink-0 text-xs font-semibold uppercase tracking-wide text-muted-foreground md:inline">Rezept</span>
+      <div className="hidden min-w-0 flex-1 items-center gap-1.5 overflow-x-auto md:flex">
+        {chips}
+        <span className="mx-1 h-6 w-px shrink-0 bg-border" />
+        {vorlage}
       </div>
-      <ul className="space-y-1">
-        {teile.map((x) => {
-          const ohneMessung = x.id === "bpm" && t.s.zustand && !t.s.zustand.bpm_messung
-          const an = x.immer ? true : Boolean(r[x.id])
-          return (
-            <li key={x.id}>
-              <label className={`flex gap-2.5 rounded-lg px-2 py-1.5 ${x.immer || ohneMessung || gesperrt ? "" : "cursor-pointer hover:bg-muted"}`}>
-                <input type="checkbox" className="mt-0.5" checked={an && !ohneMessung} disabled={x.immer || Boolean(ohneMessung) || gesperrt}
-                  onChange={(e) => t.setRezept({ ...r, [x.id]: e.target.checked })} />
-                <span className="min-w-0">
-                  <span className="block text-sm font-medium">{x.titel}{x.immer && <span className="ml-1.5 text-xs font-normal text-muted-foreground">immer</span>}</span>
-                  <span className="block text-xs text-muted-foreground">{ohneMessung ? "Die BPM-Messung fehlt auf diesem Rechner (librosa)." : x.satz}</span>
-                </span>
-              </label>
-            </li>
-          )
-        })}
-      </ul>
-      {t.s.quelle === "ordner" && t.s.ort && !istErgebnisOrdner(t.s.ort) && (
-        <p className="rounded-lg bg-muted/60 px-3 py-2 text-xs">
-          <span className="text-muted-foreground">Ziel, neben dem Original: </span>
-          <span className="font-medium">{zielName(t.s.ort, r)}</span>
-        </p>
+      <button type="button" onClick={() => setBlatt(true)} className="h-9 rounded-lg border border-primary bg-primary/10 px-3 text-sm font-medium md:hidden">
+        Rezept · {zahl} an
+      </button>
+      {ziel && <span className="ml-auto hidden shrink-0 text-[13px] text-muted-foreground lg:inline">Ziel <strong className="font-semibold text-foreground">{ziel}</strong></span>}
+      <button type="button" onClick={onEinstellungen} aria-label="Werkstatt-Einstellungen" title="Werkstatt-Einstellungen"
+        className={`relative ml-auto flex size-9 shrink-0 items-center justify-center rounded-lg border hover:bg-muted ${ziel ? "lg:ml-0" : ""}`}>
+        <Settings className="size-[18px]" aria-hidden />
+        {punkt && <span className="absolute right-1 top-1 size-2 rounded-full bg-red-500 ring-2 ring-background" aria-label="Es fehlt etwas" />}
+      </button>
+      {blatt && (
+        <>
+          <button type="button" aria-label="Rezept schließen" onClick={() => setBlatt(false)} className="fixed inset-0 z-40 bg-black/30 md:hidden" />
+          <div role="dialog" aria-label="Rezept" className="fixed inset-x-0 bottom-0 z-50 space-y-4 rounded-t-2xl bg-background p-5 shadow-2xl md:hidden">
+            <div className="mx-auto h-1 w-10 rounded-full bg-muted" />
+            <div className="flex flex-wrap gap-2">{chips}</div>
+            {vorlage}
+            {ziel && <p className="text-sm text-muted-foreground">Ziel <strong className="text-foreground">{ziel}</strong></p>}
+            <Hauptknopf className="w-full justify-center" onClick={() => setBlatt(false)}>Fertig</Hauptknopf>
+          </div>
+        </>
       )}
     </section>
   )
 }
 
-function Punkt({ an, children }: { an: boolean; children: ReactNode }) {
-  return (
-    <li className="flex items-start gap-2">
-      <span className={`mt-1.5 size-2 shrink-0 rounded-full ${an ? "bg-emerald-500" : "bg-muted-foreground/40"}`} aria-hidden />
-      <span className="min-w-0 flex-1">{children}</span>
-    </li>
-  )
-}
-
-/** Alles, was die Werkstatt hält, sichtbar an einer Stelle: Zustand und Einstellungen. */
-function WerkstattBereich({ zustand, adresse, onAdresse, onEinstellen, t }: {
-  zustand: Zustand; adresse: string; onAdresse?: (a: string) => void; t: TrackForgeSteuerung
-  onEinstellen: (e: { korrekturliste?: string; musikordner?: string; discogs_schluessel?: string }) => Promise<void>
-}) {
-  const [aendern, setAendern] = useState<"" | "discogs" | "liste" | "adresse" | "musik" | "soulseek">("")
-  const [wert, setWert] = useState("")
-  const start = (was: typeof aendern, vorher = "") => { setAendern(was); setWert(vorher) }
-  const speichern = async () => {
-    if (aendern === "discogs") await onEinstellen({ discogs_schluessel: wert })
-    if (aendern === "liste") await onEinstellen({ korrekturliste: wert })
-    if (aendern === "musik") await onEinstellen({ musikordner: wert })
-    setAendern("")
-  }
-  // Als Aufruf, nicht als Komponente: sonst entstünde das Feld bei jedem Tastendruck neu.
-  const feld = (label: string) => (
-    <form className="mt-1 flex gap-1.5" onSubmit={(e) => { e.preventDefault(); void speichern() }}>
-      <input aria-label={label} value={wert} onChange={(e) => setWert(e.target.value)} autoFocus
-        type={aendern === "discogs" ? "password" : "text"} className="min-w-0 flex-1 rounded-md border bg-background px-2 py-1 text-xs" />
-      <button type="submit" className="rounded-md border px-2 py-1 text-xs hover:bg-muted">Merken</button>
-    </form>
-  )
-  const link = (onClick: () => void, children: ReactNode) =>
-    <button type="button" onClick={onClick} className="ml-1 text-xs underline underline-offset-2 hover:text-foreground">{children}</button>
-  return (
-    <section aria-label="Werkstatt" className="space-y-2 border-t px-4 py-4 text-xs text-muted-foreground">
-      <h3 className="font-semibold uppercase tracking-wide">Werkstatt</h3>
-      <ul className="space-y-1.5">
-        <Punkt an>
-          Dienst {zustand.version} · <span className="break-all">{adresse}</span>
-          {onAdresse && link(() => start("adresse"), "ändern")}
-          {aendern === "adresse" && onAdresse && <div className="mt-1"><AdresseAendern adresse={adresse} onAdresse={onAdresse} /></div>}
-        </Punkt>
-        <Punkt an={zustand.discogs}>
-          Discogs-Schlüssel {zustand.discogs ? "hinterlegt" : "fehlt"}
-          {link(() => start("discogs"), zustand.discogs ? "neu setzen" : "eintragen")}
-          {aendern === "discogs" && feld("Discogs-Schlüssel")}
-        </Punkt>
-        <Punkt an={zustand.ffmpeg}>ffmpeg {zustand.ffmpeg ? "bereit" : "fehlt (für 432 Hz)"}</Punkt>
-        <Punkt an={zustand.bpm_messung}>BPM-Messung {zustand.bpm_messung ? "bereit" : "fehlt"}</Punkt>
-        <Punkt an={zustand.soulseek}>
-          Soulseek {zustand.soulseek ? "eingerichtet" : "nicht eingerichtet"}
-          {link(() => start(aendern === "soulseek" ? "" : "soulseek"), zustand.soulseek ? "ändern" : "einrichten")}
-          {aendern === "soulseek" && <SoulseekForm t={t} onFertig={() => setAendern("")} />}
-        </Punkt>
-        <Punkt an>
-          Musikordner <span className="break-all">{zustand.musikordner}</span>
-          {link(() => start("musik", zustand.musikordner), "ändern")}
-          {aendern === "musik" && feld("Musikordner")}
-        </Punkt>
-        <Punkt an>
-          Korrekturliste <span className="break-all">{zustand.korrekturliste}</span>
-          {link(() => start("liste", zustand.korrekturliste), "ändern")}
-          {aendern === "liste" && feld("Korrekturliste")}
-        </Punkt>
-      </ul>
-    </section>
-  )
-}
-
 const ZUSTAND_ZEICHEN: Record<ZeilenZustand, { Zeichen: typeof Circle; farbe: string; text: string }> = {
-  wartet: { Zeichen: Circle, farbe: "text-muted-foreground/50", text: "wartet" },
+  wartet: { Zeichen: Circle, farbe: "text-muted-foreground/40", text: "wartet" },
   laeuft: { Zeichen: Loader2, farbe: "animate-spin text-primary", text: "läuft" },
   fertig: { Zeichen: CheckCircle2, farbe: "text-emerald-600", text: "fertig" },
   blick: { Zeichen: AlertTriangle, farbe: "text-amber-600", text: "fertig, mit Lücke" },
   fehler: { Zeichen: XCircle, farbe: "text-destructive", text: "Fehler" },
 }
 
-function Liste({ t }: { t: TrackForgeSteuerung }) {
+/** Ordner: Filter, die Tabelle als einzige Scrollfläche, der Inspektor daneben, unten der Knopf. */
+function OrdnerFlaeche({ t }: { t: TrackForgeSteuerung }) {
   const { zeilen, filter, geladen, ordner, ort, auswahl, vorschauLaeuft } = t.s
+  const [angeheftet, setAngeheftet] = useState(false)
   const zahlen = useMemo(() => filterZahlen(zeilen), [zeilen])
   const sichtbar = useMemo(() => zeilen.filter((z) => passt(z, filter)), [zeilen, filter])
+  const gewaehlt = zeilen.find((z) => z.id === auswahl) ?? null
 
-  if (!ort || (geladen === "nichts" && ordner)) {
-    const unter = ordner?.unterordner ?? []
-    return (
-      <div className="overflow-y-auto p-4">
-        <p className="mb-3 text-sm text-muted-foreground">{ort ? "Hier liegen Ordner. Wähle einen, oder lade alles darin." : "Wähle ein Laufwerk."}</p>
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-2">
-          {unter.map((u) => (
-            <button key={u.pfad} type="button" onClick={() => void t.oeffnen(u.pfad)}
-              className="flex items-center gap-2 rounded-xl border bg-card px-3 py-2.5 text-left text-sm hover:bg-muted">
-              {ort ? <FolderOpen className={`size-4 shrink-0 ${istErgebnisOrdner(u.pfad) ? "text-primary" : "text-muted-foreground"}`} aria-hidden /> : <HardDrive className="size-4 shrink-0" aria-hidden />}
-              <span className="min-w-0 flex-1 truncate">{u.name}</span>
-              {u.tracks > 0 && <span className="text-xs tabular-nums text-muted-foreground">{u.tracks}</span>}
-            </button>
-          ))}
-        </div>
-        {ort && (
-          <div className="mt-4 flex flex-wrap gap-2">
-            <button type="button" onClick={() => t.ladenMit(true)} className="rounded-lg border px-3 py-2 text-sm hover:bg-muted">Alles darin laden</button>
-            {(ordner?.tracks ?? 0) > 0 && (
-              <button type="button" onClick={() => t.ladenMit(false)} className="rounded-lg border px-3 py-2 text-sm hover:bg-muted">
-                Nur die {ordner!.tracks} Tracks hier
-              </button>
-            )}
-          </div>
-        )}
-      </div>
-    )
-  }
-  if (geladen !== "ja") return <Mitte><Laedt text="Lese die Tracks …" /></Mitte>
-  if (!zeilen.length) return <Mitte><p className="text-sm text-muted-foreground">In diesem Ordner liegen keine Tracks.</p></Mitte>
+  const blaettern = useCallback((richtung: 1 | -1, nurOhneCover = false) => {
+    if (!sichtbar.length) return
+    const i = sichtbar.findIndex((z) => z.id === auswahl)
+    for (let n = i + richtung; n >= 0 && n < sichtbar.length; n += richtung) {
+      if (!nurOhneCover || !sichtbar[n].coverPx) { t.waehlen(sichtbar[n].id); return }
+    }
+    if (i < 0) t.waehlen(sichtbar[0].id)
+  }, [sichtbar, auswahl, t])
 
+  // Angeheftet bleibt der Inspektor offen; ohne Wahl nimmt er die erste Zeile.
+  useEffect(() => {
+    if (angeheftet && !auswahl && sichtbar.length) t.waehlen(sichtbar[0].id)
+  }, [angeheftet, auswahl, sichtbar, t])
+
+  // ↑ ↓ blättert, Esc schließt (wie Linear Peek); in Eingabefeldern bleibt die Taste beim Feld.
+  useEffect(() => {
+    if (!auswahl) return
+    const taste = (e: KeyboardEvent) => {
+      const ziel = e.target as HTMLElement | null
+      if (ziel && /^(INPUT|TEXTAREA|SELECT)$/.test(ziel.tagName)) return
+      if (e.key === "ArrowDown") { e.preventDefault(); blaettern(1) }
+      else if (e.key === "ArrowUp") { e.preventDefault(); blaettern(-1) }
+      else if (e.key === "Escape") { setAngeheftet(false); t.waehlen(null) }
+    }
+    window.addEventListener("keydown", taste)
+    return () => window.removeEventListener("keydown", taste)
+  }, [auswahl, blaettern, t])
+
+  const kacheln = !ort || (geladen === "nichts" && ordner)
   return (
     <>
-      <div className="flex flex-wrap items-center gap-1.5 border-b px-4 py-2" role="group" aria-label="Filter">
-        {FILTER.map((f) => (
-          <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => t.setFilter(f.id)}
-            className={`rounded-full border px-2.5 py-1 text-xs ${filter === f.id ? "border-foreground bg-foreground text-background" : f.id !== "alle" && zahlen[f.id] ? "border-destructive/40 text-destructive" : "text-muted-foreground hover:bg-muted"}`}>
-            {f.label} <span className="tabular-nums">{zahlen[f.id]}</span>
-          </button>
-        ))}
-        {vorschauLaeuft && <span className="ml-auto"><Laedt text="Plane die neuen Namen …" /></span>}
+      {!kacheln && geladen === "ja" && zeilen.length > 0 && (
+        <div role="group" aria-label="Filter" className="flex flex-none flex-wrap items-center gap-1.5 border-b bg-background px-4 py-2">
+          {FILTER.map((f) => (
+            <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => t.setFilter(f.id)}
+              className={`h-7 rounded-full border px-3 text-[13px] ${filter === f.id ? "border-foreground bg-foreground text-background"
+                : f.id !== "alle" && zahlen[f.id] ? "border-destructive/30 bg-destructive/5 text-destructive" : "text-muted-foreground hover:bg-muted"}`}>
+              {f.label} <span className="tabular-nums">{zahlen[f.id]}</span>
+            </button>
+          ))}
+          {vorschauLaeuft && <span className="ml-2"><Laedt text="Plane die neuen Namen …" /></span>}
+          <label className="ml-auto hidden items-center gap-2 text-[13px] text-muted-foreground md:flex" title="Der Inspektor bleibt offen; ein gewähltes Cover springt zum nächsten Track ohne Cover.">
+            <input type="checkbox" checked={angeheftet} onChange={(e) => setAngeheftet(e.target.checked)} /> Inspektor anheften
+          </label>
+        </div>
+      )}
+      <div className="flex min-h-0 flex-1">
+        <main className="min-w-0 flex-1 overflow-y-auto bg-background">
+          {kacheln ? <Kacheln t={t} />
+            : geladen !== "ja" ? <Mitte><Laedt text="Lese die Tracks …" /></Mitte>
+              : !zeilen.length ? <Mitte><p className="text-sm text-muted-foreground">In diesem Ordner liegen keine Tracks.</p></Mitte>
+                : <Tabelle zeilen={sichtbar} auswahl={auswahl} schmal={Boolean(gewaehlt)} onWahl={(id) => t.waehlen(auswahl === id && !angeheftet ? null : id)} />}
+        </main>
+        {gewaehlt && <Inspektor key={gewaehlt.id} t={t} z={gewaehlt} angeheftet={angeheftet} onAnheften={setAngeheftet} onBlaettern={blaettern} />}
       </div>
-      <ul className="min-h-0 flex-1 divide-y overflow-y-auto" aria-label="Tracks">
-        {sichtbar.map((z) => <ZeilenEintrag key={z.id} z={z} gewaehlt={auswahl === z.id} onWahl={() => t.waehlen(auswahl === z.id ? null : z.id)} />)}
-      </ul>
+      <Handeln t={t} />
     </>
   )
 }
 
-function ZeilenEintrag({ z, gewaehlt, onWahl }: { z: Zeile; gewaehlt: boolean; onWahl: () => void }) {
+function Kacheln({ t }: { t: TrackForgeSteuerung }) {
+  const { ort, ordner } = t.s
+  const unter = ordner?.unterordner ?? []
+  return (
+    <div className="space-y-4 p-4 md:p-6">
+      <p className="text-sm text-muted-foreground">{ort ? "Hier liegen Ordner. Wähle einen, oder lade alles darin." : "Wähle, wo deine Musik liegt."}</p>
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-2">
+        {unter.map((u) => (
+          <button key={u.pfad} type="button" onClick={() => void t.oeffnen(u.pfad)}
+            className="flex h-14 items-center gap-3 rounded-xl border bg-card px-4 text-left text-sm hover:border-primary/50 hover:bg-muted">
+            {ort ? <FolderOpen className={`size-5 shrink-0 ${istErgebnisOrdner(u.pfad) ? "text-primary" : "text-muted-foreground"}`} aria-hidden /> : <HardDrive className="size-5 shrink-0 text-muted-foreground" aria-hidden />}
+            <span className="min-w-0 flex-1 truncate font-medium">{u.name}</span>
+            {u.tracks > 0 && <span className="text-xs tabular-nums text-muted-foreground">{u.tracks}</span>}
+          </button>
+        ))}
+      </div>
+      {ort && (
+        <div className="flex flex-wrap gap-2">
+          <Knopf onClick={() => t.ladenMit(true)}>Alles darin laden</Knopf>
+          {(ordner?.tracks ?? 0) > 0 && <Knopf onClick={() => t.ladenMit(false)}>Nur die {ordner!.tracks} Tracks hier</Knopf>}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function Tabelle({ zeilen, auswahl, schmal, onWahl }: { zeilen: Zeile[]; auswahl: string | null; schmal: boolean; onWahl: (id: string) => void }) {
+  const spalten = schmal
+    ? "md:grid-cols-[1.25rem_minmax(0,1fr)_3rem_minmax(0,9rem)_3.75rem]"
+    : "md:grid-cols-[1.25rem_minmax(0,1.5fr)_minmax(0,1fr)_3rem_minmax(0,11rem)_3.75rem]"
+  return (
+    <div>
+      <div className={`sticky top-0 z-10 hidden h-9 items-center gap-3 border-b bg-muted/60 px-4 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground backdrop-blur md:grid ${spalten}`}>
+        <span /><span>Neuer Name</span>{!schmal && <span>Heute</span>}<span>Jahr</span><span>Stil</span><span className="text-right">Cover</span>
+      </div>
+      <ul aria-label="Tracks">
+        {zeilen.map((z) => <ZeilenEintrag key={z.id} z={z} gewaehlt={auswahl === z.id} schmal={schmal} spalten={spalten} onWahl={() => onWahl(z.id)} />)}
+      </ul>
+    </div>
+  )
+}
+
+function ZeilenEintrag({ z, gewaehlt, schmal, spalten, onWahl }: { z: Zeile; gewaehlt: boolean; schmal: boolean; spalten: string; onWahl: () => void }) {
   const { Zeichen, farbe, text } = ZUSTAND_ZEICHEN[z.zustand]
   const name = z.neu || z.alt
+  const marken = [z.album && "Album", z.doppelVon && "Doppel", z.logoCover && "Logo-Cover"].filter(Boolean) as string[]
   return (
     <li>
       <button type="button" onClick={onWahl} aria-pressed={gewaehlt}
-        className={`grid w-full grid-cols-[1.25rem_minmax(0,1fr)_3rem_2.75rem] items-center gap-3 px-4 py-2 text-left text-sm sm:grid-cols-[1.25rem_minmax(0,1fr)_3rem_minmax(0,11rem)_2.75rem] ${gewaehlt ? "bg-primary/10" : "hover:bg-muted/60"}`}>
+        className={`grid w-full grid-cols-[1.25rem_minmax(0,1fr)] items-center gap-x-3 border-b border-border/60 px-4 py-2 text-left text-sm md:h-10 md:py-0 ${spalten} ${gewaehlt ? "bg-primary/10" : "hover:bg-muted/50"}`}>
         <Zeichen className={`size-4 ${farbe}`} aria-label={text} />
         <span className="min-w-0">
-          <span className={`block truncate ${z.doppelVon ? "text-muted-foreground line-through" : "font-medium"}`}>
-            {z.ordner ? <span className="text-muted-foreground">{z.ordner} / </span> : null}{name}
+          <span className={`flex min-w-0 items-center gap-1.5 ${z.doppelVon ? "text-muted-foreground line-through" : "font-medium"}`}>
+            <span className="truncate">{z.ordner ? <span className="text-muted-foreground">{z.ordner} / </span> : null}{name}</span>
+            {marken.map((m) => <span key={m} className="shrink-0 rounded-full bg-muted px-1.5 text-[10px] font-normal text-muted-foreground no-underline">{m}</span>)}
           </span>
-          <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-            {z.neu && z.neu !== z.alt && <span className="truncate">aus {z.alt}</span>}
-            {z.album && <Marke>Album</Marke>}
-            {z.doppelVon && <Marke>Doppel</Marke>}
-            {z.logoCover && <Marke>Logo-Cover</Marke>}
-            {z.meldung && z.zustand !== "wartet" && <span className="truncate">· {z.meldung}</span>}
+          <span className="block truncate text-xs text-muted-foreground md:hidden">
+            <span className={z.jahr ? "" : "text-destructive"}>{z.jahr || "Jahr fehlt"}</span> · <span className={z.stil ? "" : "text-destructive"}>{z.stil || "Stil fehlt"}</span>
+            {!z.coverPx && <span className="text-destructive"> · Cover fehlt</span>}
           </span>
         </span>
-        <span className={`tabular-nums ${z.jahr ? "" : "text-destructive"}`}>{z.jahr || "–"}</span>
-        <span className={`hidden truncate sm:block ${z.stil ? "" : "text-destructive"}`}>{z.stil || "ohne Stil"}</span>
-        <span className={`flex size-9 items-center justify-center rounded-md text-[10px] tabular-nums ${z.coverPx ? "bg-muted" : "border border-dashed border-destructive/60 text-destructive"}`}
-          title={z.coverPx ? `Cover ${z.coverPx} px` : "ohne Cover"}>
-          {z.coverPx ? z.coverPx : "–"}
-        </span>
+        {!schmal && <span className="hidden truncate text-[13px] text-muted-foreground md:block" title={z.alt}>{z.neu && z.neu !== z.alt ? z.alt : ""}{z.meldung && z.zustand !== "wartet" ? ` ${z.meldung}` : ""}</span>}
+        <span className={`hidden tabular-nums md:block ${z.jahr ? "" : "text-destructive"}`}>{z.jahr || "–"}</span>
+        <span className={`hidden truncate text-[13px] md:block ${z.stil ? "" : "text-destructive"}`}>{z.stil || "fehlt"}</span>
+        <span className={`hidden text-right text-xs tabular-nums md:block ${z.coverPx ? "text-muted-foreground" : "text-destructive"}`}>{z.coverPx ? `${z.coverPx} px` : "fehlt"}</span>
       </button>
     </li>
   )
 }
 
-function Marke({ children }: { children: ReactNode }) {
-  return <span className="shrink-0 rounded-full bg-muted px-1.5 py-px text-[10px] text-muted-foreground">{children}</span>
-}
-
-/** Der Inspektor: die gewählte Zeile im Einzelnen, Name berichtigen. Auf dem Handy als Vollbild. */
-function Inspektor({ t }: { t: TrackForgeSteuerung }) {
-  const z = t.s.zeilen.find((x) => x.id === t.s.auswahl)
-  const [interpret, setInterpret] = useState(z?.interpret ?? "")
-  const [titel, setTitel] = useState(z?.titel ?? "")
-  const [gemerkt, setGemerkt] = useState(false)
-  if (!z) return null
-  const fertig = istErgebnisOrdner(t.s.ort)
-  const zeilen: [string, ReactNode, boolean][] = [
-    ["Name", z.neu || z.alt, false],
-    ["Interpret", z.interpret || "–", !z.interpret],
-    ["Titel", z.titel || "–", !z.titel],
-    ["Jahr", z.jahr || "fehlt", !z.jahr],
-    ["Stil", z.stil || "fehlt", !z.stil],
-    ["BPM", z.bpm || "–", false],
-    ["Cover", z.coverPx ? `${z.coverPx} px` : "fehlt", !z.coverPx],
-  ]
-  return (
-    <aside aria-label="Inspektor" className="fixed inset-0 z-40 flex flex-col overflow-y-auto bg-background lg:static lg:z-auto lg:w-80 lg:shrink-0 lg:border-l">
-      <header className="flex items-start gap-2 border-b px-4 py-3">
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold">{z.neu || z.alt}</p>
-          {z.neu && z.neu !== z.alt && <p className="truncate text-xs text-muted-foreground">aus {z.alt}</p>}
-        </div>
-        <button type="button" onClick={() => t.waehlen(null)} aria-label="Inspektor schließen" className="rounded-lg p-1.5 hover:bg-muted"><X className="size-4" /></button>
-      </header>
-      <dl className="divide-y text-sm">
-        {zeilen.map(([feld, wert, luecke]) => (
-          <div key={feld} className="grid grid-cols-[5.5rem_1fr] gap-2 px-4 py-2">
-            <dt className="text-muted-foreground">{feld}</dt>
-            <dd className={`min-w-0 break-words ${luecke ? "text-destructive" : ""}`}>{wert}</dd>
-          </div>
-        ))}
-      </dl>
-      {z.pfad && liegtImErgebnis(z.pfad)
-        ? <CoverWahl t={t} z={z} />
-        : <p className="border-t px-4 py-3 text-xs text-muted-foreground">Nach dem Schreiben wählst du hier das Cover: Kandidaten von Beatport, iTunes und Discogs oder ein eigenes Bild.</p>}
-      {!fertig && (
-        <form className="space-y-2 border-t px-4 py-3" onSubmit={async (e) => { e.preventDefault(); await t.korrigieren(z.alt, interpret.trim(), titel.trim()); setGemerkt(true) }}>
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Name berichtigen</p>
-          <input aria-label="Interpret" placeholder="Interpret" value={interpret} onChange={(e) => { setInterpret(e.target.value); setGemerkt(false) }} className="w-full rounded-md border bg-background px-2 py-1.5 text-sm" />
-          <input aria-label="Titel" placeholder="Titel" value={titel} onChange={(e) => { setTitel(e.target.value); setGemerkt(false) }} className="w-full rounded-md border bg-background px-2 py-1.5 text-sm" />
-          <button type="submit" disabled={!interpret.trim() || !titel.trim()} className="rounded-md bg-primary px-3 py-1.5 text-sm text-primary-foreground disabled:opacity-50">Merken</button>
-          {gemerkt && <p className="text-xs text-emerald-700 dark:text-emerald-400">Gemerkt in der Korrekturliste. Die Vorschau ist neu geplant.</p>}
-        </form>
-      )}
-    </aside>
-  )
-}
-
-/**
- * Das Cover wählen (15.2, Phase 3): das heutige Cover, darunter Kandidaten von Beatport, iTunes
- * und Discogs in der Reihenfolge der Regel, dazu ein eigenes Bild. Nur in fertigen Ordnern.
- */
-function CoverWahl({ t, z }: { t: TrackForgeSteuerung; z: Zeile }) {
-  const [jetzt, setJetzt] = useState<CoverBild | null>(null)
-  const [wahl, setWahl] = useState<CoverKandidaten | null>(null)
-  const [setzt, setSetzt] = useState("")
-  const [meldung, setMeldung] = useState("")
-  const [ziehen, setZiehen] = useState(false)
-  useEffect(() => {
-    let aktiv = true
-    t.dienst.coverBild(z.pfad).then((b) => aktiv && setJetzt(b)).catch(() => undefined)
-    t.dienst.coverKandidaten(z.pfad).then((k) => aktiv && setWahl(k))
-      .catch((e) => aktiv && setWahl({ datei: z.pfad, kandidaten: [], grund: String((e as Error).message ?? e) }))
-    return () => { aktiv = false }
-  }, [t.dienst, z.pfad])
-
-  const setzen = async (quelle: { url: string } | { bild: string }, kennung: string) => {
-    setSetzt(kennung)
-    setMeldung("")
-    try {
-      const r = await t.coverSetzen(z.id, quelle)
-      if (r.gesetzt) {
-        setMeldung(`Cover gesetzt, ${r.px} px.`)
-        setJetzt(await t.dienst.coverBild(z.pfad))
-      } else setMeldung(String(r.grund ?? "Das Cover ließ sich nicht setzen."))
-    } catch (e) {
-      setMeldung(String((e as Error).message ?? e))
-    } finally {
-      setSetzt("")
-    }
-  }
-  const eigenesBild = (datei: File | undefined) => {
-    if (!datei) return
-    const leser = new FileReader()
-    leser.onload = () => void setzen({ bild: String(leser.result) }, "eigen")
-    leser.readAsDataURL(datei)
-  }
-
-  return (
-    <section aria-label="Cover" className="space-y-3 border-t px-4 py-3">
-      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Cover</p>
-      <div className="flex items-center gap-3">
-        {jetzt?.bild
-          ? <img src={jetzt.bild} alt="Heutiges Cover" className="size-20 rounded-lg object-cover" />
-          : <span className="flex size-20 items-center justify-center rounded-lg border border-dashed border-destructive/60 text-xs text-destructive">kein Cover</span>}
-        <p className="text-sm">{jetzt ? (jetzt.px ? `${jetzt.px} px` : "Diese Datei trägt kein Cover.") : "…"}</p>
-      </div>
-      {!wahl && <Laedt text="Suche bei Beatport, iTunes und Discogs …" />}
-      {wahl?.grund && <p className="text-xs text-muted-foreground">{wahl.grund}</p>}
-      {wahl && !wahl.grund && !wahl.kandidaten.length && <p className="text-xs text-muted-foreground">Keine Quelle kennt diesen Track. Ein eigenes Bild geht immer.</p>}
-      {wahl && wahl.kandidaten.length > 0 && (
-        <ul className="grid grid-cols-3 gap-2" aria-label="Kandidaten">
-          {wahl.kandidaten.map((k) => (
-            <li key={k.url}>
-              <button type="button" disabled={Boolean(setzt)} onClick={() => void setzen({ url: k.url }, k.url)}
-                aria-label={`Cover von ${k.quelle} setzen: ${k.release}${k.jahr ? `, ${k.jahr}` : ""}`} title={k.release}
-                className="group relative block w-full overflow-hidden rounded-lg ring-1 ring-border hover:ring-2 hover:ring-primary disabled:opacity-60">
-                <img src={k.vorschau} alt="" loading="lazy" className="aspect-square w-full object-cover" />
-                <span className="absolute inset-x-0 bottom-0 truncate bg-black/60 px-1 py-0.5 text-[10px] text-white">{k.quelle}{k.jahr ? ` · ${k.jahr}` : ""}</span>
-                {setzt === k.url && <span className="absolute inset-0 flex items-center justify-center bg-background/60"><Loader2 className="size-5 animate-spin" aria-hidden /></span>}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <label onDragOver={(e) => { e.preventDefault(); setZiehen(true) }} onDragLeave={() => setZiehen(false)}
-        onDrop={(e) => { e.preventDefault(); setZiehen(false); eigenesBild(e.dataTransfer.files[0]) }}
-        className={`flex cursor-pointer items-center gap-2 rounded-lg border border-dashed px-3 py-2.5 text-sm ${ziehen ? "border-primary bg-primary/5" : "text-muted-foreground hover:bg-muted"}`}>
-        {setzt === "eigen" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <ImagePlus className="size-4" aria-hidden />}
-        Eigenes Bild wählen oder hierher ziehen
-        <input type="file" accept="image/*" className="sr-only" aria-label="Eigenes Cover" onChange={(e) => eigenesBild(e.target.files?.[0])} />
-      </label>
-      {meldung && <p role="status" className="text-xs">{meldung}</p>}
-    </section>
-  )
-}
-
-/** Soulseek-Zugang und Suche, sichtbar bearbeitbar; das Passwort geht hinein und kommt nie zurück. */
-function SoulseekForm({ t, onFertig }: { t: TrackForgeSteuerung; onFertig: () => void }) {
-  const [werte, setWerte] = useState<Record<string, string>>({ benutzer: "", passwort: "", min_bitrate: "", pref_format: "", concurrent_downloads: "" })
-  useEffect(() => {
-    void t.dienst.soulseek().then((s) => setWerte((w) => ({
-      ...w, benutzer: s.benutzer, min_bitrate: String(s.suche.min_bitrate ?? ""), pref_format: String(s.suche.pref_format ?? ""),
-      concurrent_downloads: String(s.suche.concurrent_downloads ?? ""),
-    })))
-  }, [t.dienst])
-  const feld = (k: string, label: string, art = "text") => (
-    <label className="grid grid-cols-[6.5rem_1fr] items-center gap-2">
-      <span>{label}</span>
-      <input aria-label={`Soulseek ${label}`} type={art} value={werte[k]} onChange={(e) => setWerte((w) => ({ ...w, [k]: e.target.value }))}
-        className="min-w-0 rounded-md border bg-background px-2 py-1 text-xs text-foreground" />
-    </label>
-  )
-  const speichern = async () => {
-    const aus: Record<string, unknown> = {}
-    for (const [k, v] of Object.entries(werte)) if (v.trim()) aus[k] = v.trim()
-    await t.soulseekSetzen(aus)
-    onFertig()
-  }
-  return (
-    <form className="mt-1.5 space-y-1.5" onSubmit={(e) => { e.preventDefault(); void speichern() }}>
-      {feld("benutzer", "Benutzer")}
-      {feld("passwort", "Passwort", "password")}
-      {feld("min_bitrate", "Mind. kbit/s")}
-      {feld("pref_format", "Formate")}
-      {feld("concurrent_downloads", "Gleichzeitig")}
-      <button type="submit" className="rounded-md border px-2 py-1 text-xs hover:bg-muted">Merken</button>
-    </form>
-  )
-}
-
-/** Unten der eine Knopf, der mit dem Zustand wechselt; daneben das Original löschen, mit Nachfrage. */
+/** Unten der eine Knopf, der mit dem Zustand wechselt; daneben, wo es passt, das Original löschen. */
 function Handeln({ t }: { t: TrackForgeSteuerung }) {
   const { zeilen, phase, lauf, ort, ziel, vorschauLaeuft, geladen, fehler } = t.s
   const [antwort, setAntwort] = useState<Record<string, unknown> | null>(null)
@@ -567,49 +397,44 @@ function Handeln({ t }: { t: TrackForgeSteuerung }) {
   const loeschen = async (bestaetigt: boolean) => setAntwort(await t.originalLoeschen(bestaetigt))
   if (!ort || geladen !== "ja" || !zeilen.length) return null
   return (
-    <footer className="space-y-2 border-t bg-background px-4 py-3">
+    <footer className="flex-none space-y-2 border-t bg-background px-4 py-3">
       {fehler && <p role="alert" className="flex items-center gap-2 text-sm text-destructive"><AlertTriangle className="size-4" aria-hidden /> {fehler}</p>}
       <div className="flex flex-wrap items-center gap-3">
-        <p className="min-w-0 flex-1 text-sm text-muted-foreground">
-          {zeilen.length} Tracks{zahlen.luecken ? ` · ${zahlen.luecken} mit Lücke` : ""}{zahlen.doppel ? ` · ${zahlen.doppel} Doppel` : ""}
-          {fertigerOrdner && " · fertiger Ordner"}
+        <p className="min-w-0 flex-1 text-sm">
+          <strong>{zeilen.length} Tracks</strong>
+          <span className="text-muted-foreground">{zahlen.luecken ? ` · ${zahlen.luecken} mit Lücke` : ""}{zahlen.doppel ? ` · ${zahlen.doppel} Doppel` : ""}{fertigerOrdner ? " · fertiger Ordner" : ""}</span>
         </p>
         {phase === "laeuft" ? (
-          <div className="flex w-full items-center gap-3 sm:w-auto sm:min-w-80">
+          <div className="flex w-full items-center gap-3 sm:w-auto sm:min-w-[24rem]">
             <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={prozent} aria-valuemin={0} aria-valuemax={100} aria-label="Fortschritt">
               <div className="h-full bg-primary transition-all" style={{ width: `${prozent}%` }} />
             </div>
             <span className="text-xs tabular-nums text-muted-foreground">{lauf.nr}/{lauf.gesamt}</span>
-            <button type="button" onClick={t.anhalten} className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm"><Square className="size-3.5" aria-hidden /> Anhalten</button>
+            <Knopf onClick={t.anhalten}><Square className="size-3.5" aria-hidden /> Anhalten</Knopf>
           </div>
         ) : phase === "fertig" && !fertigerOrdner ? (
           <>
-            <button type="button" onClick={() => void loeschen(false)} className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm text-muted-foreground hover:text-foreground">
-              <Trash2 className="size-4" aria-hidden /> Original in den Papierkorb …
-            </button>
-            <button type="button" onClick={() => void t.oeffnen(ziel)} className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">
-              <FolderOpen className="size-4" aria-hidden /> Ergebnis öffnen
-            </button>
+            <Knopf onClick={() => void loeschen(false)}><Trash2 className="size-4" aria-hidden /> Original in den Papierkorb …</Knopf>
+            <Hauptknopf onClick={() => void t.oeffnen(ziel)}><FolderOpen className="size-4" aria-hidden /> Ergebnis öffnen</Hauptknopf>
           </>
         ) : fertigerOrdner ? (
           <>
-            <button type="button" onClick={() => void t.nachziehen("stil_jahr")} className="rounded-lg border px-3 py-2 text-sm hover:bg-muted">Stil und Jahr neu</button>
-            <button type="button" onClick={() => void t.nachziehen("cover")} className="rounded-lg border px-3 py-2 text-sm hover:bg-muted">Cover neu prüfen</button>
+            <Knopf onClick={() => void t.nachziehen("stil_jahr")}><SlidersHorizontal className="size-4" aria-hidden /> Stil und Jahr neu</Knopf>
+            <Knopf onClick={() => void t.nachziehen("cover")}>Cover neu prüfen</Knopf>
           </>
-        ) : !fertigerOrdner ? (
-          <button type="button" onClick={() => void t.schreiben()} disabled={vorschauLaeuft || !zeilen.length}
-            className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50">
+        ) : (
+          <Hauptknopf onClick={() => void t.schreiben()} disabled={vorschauLaeuft}>
             {vorschauLaeuft ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Play className="size-4" aria-hidden />}
             {zeilen.length} Tracks schreiben
-          </button>
-        ) : null}
+          </Hauptknopf>
+        )}
       </div>
       {antwort?.grund ? <p className="text-sm text-muted-foreground">{String(antwort.grund)}</p> : null}
       {antwort?.frage ? (
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <span>{String(antwort.frage)}</span>
-          <button type="button" onClick={() => void loeschen(true)} className="rounded-lg bg-destructive px-3 py-1.5 text-white">Ja, in den Papierkorb</button>
-          <button type="button" onClick={() => setAntwort(null)} className="rounded-lg border px-3 py-1.5">Nein</button>
+          <button type="button" onClick={() => void loeschen(true)} className="h-9 rounded-lg bg-destructive px-3 text-white">Ja, in den Papierkorb</button>
+          <Knopf onClick={() => setAntwort(null)}>Nein</Knopf>
         </div>
       ) : null}
     </footer>

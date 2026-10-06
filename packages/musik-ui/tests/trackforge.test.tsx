@@ -122,23 +122,74 @@ describe("TrackForge", () => {
     const ort = await zeigen(werkstatt("http://127.0.0.1:8765", holen as unknown as typeof fetch))
     expect(ort.textContent).toContain("TrackForge läuft auf deinem Rechner")
     expect(ort.textContent).toContain("python forge.py --werkstatt")
+    const links = [...ort.querySelectorAll("a")].map((x) => x.getAttribute("href"))
+    expect(links).toContain("https://trustdonation.org/downloads/trackforge-werkstatt-windows.exe")
+    expect(links).toContain("https://trustdonation.org/downloads/trackforge-werkstatt-linux-x64.tar.gz")
+  })
+
+  it("ein roter Punkt am Zahnrad zeigt, wenn ein Werkzeug fehlt", async () => {
+    const { dienst, holen } = dienstNachbau()
+    const echt = holen.getMockImplementation()!
+    holen.mockImplementation(async (url, init) => {
+      const r = await echt(url, init)
+      if (!String(url).endsWith("/werkzeug/zustand")) return r
+      return antwort({ ...(await r.json()), ffmpeg: false, werkzeuge: { ffmpeg: false, sldl: true, yt_dlp: true } })
+    })
+    const ort = await zeigen(dienst)
+    expect(ort.querySelector('[aria-label="Es fehlt etwas"]')).not.toBeNull()
+    await klicken(ort, "Werkstatt-Einstellungen")
+    expect(ort.textContent).toContain("ffmpeg fehlt")
+    expect(ort.textContent).toContain("Fehlende Werkzeuge nachladen")
+  })
+
+  it("im Inspektor blättert ↓, Esc schließt; angeheftet springt ein Cover zum nächsten Track ohne Cover", async () => {
+    const { dienst, holen } = dienstNachbau()
+    const ort = await zeigen(dienst, { anfangsOrt: String.raw`D:\Music\Beat (432 Hz)` })
+    await klicken(ort, "Moby - Porcelain.mp3")
+    const titel = () => ort.querySelector('[aria-label="Inspektor"] header p')?.textContent
+    expect(titel()).toBe("Moby - Porcelain.mp3")
+    await act(async () => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown" })) })
+    await ruhe()
+    expect(titel()).toBe("Air - La Femme.mp3")
+    await act(async () => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })) })
+    await ruhe()
+    expect(ort.querySelector('[aria-label="Inspektor"]')).toBeNull()
+
+    // Angeheftet: der Inspektor öffnet mit der ersten Zeile und springt nach dem Setzen weiter.
+    const anheften = [...ort.querySelectorAll("label")].find((l) => l.textContent?.includes("Inspektor anheften"))!.querySelector("input")!
+    await act(async () => { anheften.click() })
+    await ruhe()
+    expect(titel()).toBe("Moby - Porcelain.mp3")
+    await act(async () => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown" })) })
+    await ruhe()
+    const inspektor = ort.querySelector('[aria-label="Inspektor"]') as HTMLElement
+    await klicken(inspektor, "Cover von Discogs setzen: Moon Safari, 1998")
+    expect(koerper(holen, "/werkzeug/cover_setzen")).toHaveLength(1)
+    expect(ort.querySelector('[aria-label="Inspektor"]')).not.toBeNull()
   })
 
   it("öffnet den Musikordner, zeigt Rezept und alt → neu und schreibt mit dem gewählten Rezept", async () => {
     const { dienst, holen } = dienstNachbau()
     const ort = await zeigen(dienst)
     expect(ort.querySelector('[aria-current="location"]')?.textContent).toBe("Beat")
-    expect(ort.textContent).toContain("Klarnamen")
-    expect(ort.textContent).toContain("immer")
+    // Die Rezeptleiste: je Teil ein Schalter mit einem Wort, die Erklärung im Tooltip.
+    const rezept = ort.querySelector('[aria-label="Rezept"]') as HTMLElement
+    expect(rezept.textContent).toContain("Klarnamen")
+    expect(knopf(rezept, "BPM").getAttribute("aria-pressed")).toBe("false")
+    expect(knopf(rezept, "432 Hz").getAttribute("title")).toBe("Tonhöhe auf 432.")
     expect(ort.textContent).toContain("Moby - Porcelain.mp3")
-    expect(ort.textContent).toContain("aus 01_moby.mp3")
+    expect(ort.textContent).toContain("01_moby.mp3")
     expect(ort.textContent).toContain("Beat (432 Hz)")
-    expect(ort.textContent).toContain("Discogs-Schlüssel hinterlegt")
-    expect(ort.textContent).toContain("Soulseek nicht eingerichtet")
+    // Einstellungen liegen in der Schublade hinter dem Zahnrad; der rote Punkt fehlt, weil nichts fehlt.
+    expect(ort.textContent).not.toContain("Discogs-Schlüssel hinterlegt")
+    await klicken(ort, "Werkstatt-Einstellungen")
+    const schublade = ort.querySelector('[aria-label="Werkstatt-Einstellungen"][class*="fixed"]') as HTMLElement
+    expect(schublade.textContent).toContain("Discogs-Schlüssel hinterlegt")
+    expect(schublade.textContent).toContain("Soulseek nicht eingerichtet")
+    await klicken(schublade, "Schließen")
 
     // BPM dazunehmen: die Vorschau plant neu, der Lauf trägt das Rezept.
-    const bpm = [...ort.querySelectorAll("label")].find((l) => l.textContent?.startsWith("BPM"))!.querySelector("input")!
-    await act(async () => { bpm.click() })
+    await act(async () => { knopf(rezept, "BPM").click() })
     await act(async () => { await new Promise((r) => setTimeout(r, 400)) })
     await ruhe()
     expect(koerper(holen, "/werkzeug/vorschau").at(-1)).toMatchObject({ rezept: { bpm: true, hz432: true } })
@@ -166,6 +217,7 @@ describe("TrackForge", () => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(f, wert)
       f.dispatchEvent(new Event("input", { bubbles: true }))
     }
+    await klicken(inspektor, "Name berichtigen")
     await act(async () => { setze("Interpret", "Moby"); setze("Titel", "Porcelain (Radio Edit)") })
     await klicken(inspektor, "Merken")
     expect(koerper(holen, "/werkzeug/korrektur")[0]).toEqual({ datei: "01_moby.mp3", interpret: "Moby", titel: "Porcelain (Radio Edit)" })
@@ -221,6 +273,7 @@ describe("TrackForge", () => {
     const ohne = dienstNachbau()
     let ort = await zeigen(ohne.dienst)
     await klicken(ort, "Liste")
+    await klicken(ort, "Liste einfügen")
     await act(async () => { setze(ort.querySelector<HTMLTextAreaElement>('textarea[aria-label="Trackliste"]')!, ["Moby - Porcelain", "Air - Unbekannt"].join(NL)) })
     await klicken(ort, "Liste lesen")
     expect(ort.textContent).toContain("Soulseek-Zugang")
@@ -231,6 +284,7 @@ describe("TrackForge", () => {
     const mit = dienstNachbau({ soulseek: true })
     ort = await zeigen(mit.dienst)
     await klicken(ort, "Liste")
+    await klicken(ort, "Liste einfügen")
     await act(async () => { setze(ort.querySelector<HTMLTextAreaElement>('textarea[aria-label="Trackliste"]')!, ["Moby - Porcelain", "Air - Unbekannt"].join(NL)) })
     await klicken(ort, "Liste lesen")
     await act(async () => { setze(ort.querySelector<HTMLInputElement>('input[aria-label="Name des Ordners"]')!, "Mein Set") })
@@ -287,8 +341,8 @@ describe("TrackForge", () => {
     const ort = await zeigen(dienst)
     const fuerBeat = () => koerper(holen, "/werkzeug/vorschau").filter((k) => k.pfad === String.raw`D:\Music\Beat`).length
     const vorher = fuerBeat()
-    const bpm = [...ort.querySelectorAll("label")].find((l) => l.textContent?.startsWith("BPM"))!.querySelector("input")!
-    await act(async () => { bpm.click() })
+    const rezept = ort.querySelector('[aria-label="Rezept"]') as HTMLElement
+    await act(async () => { knopf(rezept, "BPM").click() })
     const quelle = ort.querySelector('[aria-label="Quelle"]') as HTMLElement
     await klicken(quelle, "Music")
     await act(async () => { await new Promise((r) => setTimeout(r, 450)) })
@@ -301,7 +355,12 @@ describe("TrackForge", () => {
     const { dienst } = dienstNachbau()
     const onRezept = vi.fn()
     const ort = await zeigen(dienst, { onRezept })
-    await klicken(ort, "Nur Tags")
+    const vorlage = ort.querySelector<HTMLSelectElement>('select[aria-label="Vorlage"]')!
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!.call(vorlage, "tags")
+      vorlage.dispatchEvent(new Event("change", { bubbles: true }))
+    })
+    await ruhe()
     expect(onRezept).toHaveBeenLastCalledWith({ hz432: false, cover: true, stil_jahr: true, bpm: false })
     expect(ort.textContent).toContain("Beat (Klartext)")
   })
