@@ -1,0 +1,102 @@
+/**
+ * Die Listen der Maske (DEFINITION 15.2, zweite Fassung): Zeilen aus Prüfung und Vorschau, ihr
+ * Zustand im Lauf, Filter, Vorlagen, Adresszeile.
+ */
+import { describe, expect, it } from "vitest"
+import type { Pruefung, RezeptTeil, Vorschau } from "@musik/core"
+import {
+  aktiveVorlage, filterZahlen, mitErgebnis, mitMeldung, mitVorlage, mitVorschau, pfadStuecke, VORLAGEN, zeilenAusPruefung, zielName,
+} from "../src/trackforge-logik"
+
+const PRUEFUNG: Pruefung = {
+  pfad: "D:\\Music\\Beat",
+  tracks: [
+    { datei: "01_moby_porcelain.mp3", interpret: "", titel: "", jahr: 0, stil: "", cover_px: 0, in_432: false },
+    { datei: "bonobo-kerala.flac", interpret: "Bonobo", titel: "Kerala", jahr: 2016, stil: "Downtempo", cover_px: 600, in_432: false },
+  ],
+  luecken: {},
+}
+
+const VORSCHAU: Vorschau = {
+  pfad: "D:\\Music\\Beat", ziel: "D:\\Music\\Beat (432 Hz)",
+  tracks: [
+    { alt: "01_moby_porcelain.mp3", neu: "Moby - Porcelain.mp3", ordner: ".", interpret: "Moby", titel: "Porcelain", album: false, laenge: 240, doppel_von: "", cover_schrott: true },
+    { alt: "bonobo-kerala.flac", neu: "Bonobo - Kerala.flac", ordner: ".", interpret: "Bonobo", titel: "Kerala", album: false, laenge: 300, doppel_von: "", cover_schrott: false },
+    { alt: "bonobo-kerala (1).mp3", neu: "Bonobo - Kerala.mp3", ordner: ".", interpret: "Bonobo", titel: "Kerala", album: false, laenge: 300, doppel_von: "bonobo-kerala.flac", cover_schrott: false },
+  ],
+}
+
+const TEILE: RezeptTeil[] = [
+  { id: "klarnamen", titel: "Klarnamen", satz: "x", immer: true },
+  { id: "hz432", titel: "432 Hz", satz: "x", vorgabe: true },
+  { id: "cover", titel: "Cover", satz: "x", vorgabe: true },
+  { id: "stil_jahr", titel: "Stil und Jahr", satz: "x", vorgabe: true },
+  { id: "bpm", titel: "BPM", satz: "x", vorgabe: false },
+  { id: "doppel_beste", titel: "Doppel", satz: "x", vorgabe: true },
+  { id: "flach", titel: "Flach", satz: "x", vorgabe: false },
+]
+
+describe("Zeilen", () => {
+  it("die Vorschau legt neuen Namen und Marken über die Prüfung und bringt neue Tracks mit", () => {
+    const z = mitVorschau(zeilenAusPruefung(PRUEFUNG), VORSCHAU)
+    expect(z.map((x) => [x.alt, x.neu, x.zustand])).toEqual([
+      ["01_moby_porcelain.mp3", "Moby - Porcelain.mp3", "wartet"],
+      ["bonobo-kerala.flac", "Bonobo - Kerala.flac", "wartet"],
+      ["bonobo-kerala (1).mp3", "Bonobo - Kerala.mp3", "wartet"],
+    ])
+    expect(z[0].logoCover).toBe(true)
+    expect(z[1]).toMatchObject({ jahr: 2016, stil: "Downtempo", coverPx: 600 })
+    expect(z[2].doppelVon).toBe("bonobo-kerala.flac")
+  })
+
+  it("ein fertiger Ordner zeigt seine Dateien als fertig oder mit Lücke", () => {
+    expect(zeilenAusPruefung(PRUEFUNG, true).map((z) => z.zustand)).toEqual(["blick", "fertig"])
+  })
+
+  it("der Lauf führt jede Zeile über ihren neuen Namen fort und endet mit der Prüfung des Ziels", () => {
+    let z = mitVorschau(zeilenAusPruefung(PRUEFUNG), VORSCHAU)
+    z = mitMeldung(z, { art: "fortschritt", schritt: "klartext", nr: 1, gesamt: 3, datei: "Moby - Porcelain.mp3", mehr: { status: "ok", cover: "Discogs" } })
+    expect(z[0]).toMatchObject({ zustand: "laeuft", meldung: "Discogs" })
+    z = mitMeldung(z, { art: "fortschritt", schritt: "stil_jahr", nr: 1, gesamt: 2, datei: "Moby - Porcelain.mp3", mehr: { stil: "Downtempo / Ambient", jahr: 1999 } })
+    expect(z[0]).toMatchObject({ stil: "Downtempo / Ambient", jahr: 1999 })
+    z = mitErgebnis(z, {
+      pfad: "x", luecken: {},
+      tracks: [
+        { datei: "Moby - Porcelain.mp3", interpret: "Moby", titel: "Porcelain", jahr: 1999, stil: "Downtempo / Ambient", cover_px: 1400, in_432: true },
+        { datei: "Bonobo - Kerala.flac", interpret: "Bonobo", titel: "Kerala", jahr: 2016, stil: "Downtempo", cover_px: 0, in_432: true },
+      ],
+    })
+    expect(z.map((x) => x.zustand)).toEqual(["fertig", "blick", "fertig"])
+    expect(z[2].meldung).toContain("Doppel")
+  })
+
+  it("die Filter zählen Lücken, Doppel und Fehler", () => {
+    const z = mitVorschau(zeilenAusPruefung(PRUEFUNG), VORSCHAU)
+    expect(filterZahlen(z)).toEqual({ alle: 3, luecken: 2, doppel: 1, fehler: 0 })
+  })
+})
+
+describe("Rezept", () => {
+  it("eine Vorlage setzt ihre Häkchen, der Rest folgt der Vorgabe", () => {
+    const tags = VORLAGEN.find((v) => v.id === "tags")!
+    expect(mitVorlage(TEILE, tags)).toEqual({ hz432: false, cover: true, stil_jahr: true, bpm: false, doppel_beste: true, flach: false })
+    expect(aktiveVorlage(TEILE, mitVorlage(TEILE, tags))).toBe("tags")
+    expect(aktiveVorlage(TEILE, { ...mitVorlage(TEILE, tags), flach: true })).toBeNull()
+  })
+
+  it("ohne 432 Hz heißt das Ziel „(Klartext)“", () => {
+    expect(zielName("D:\\Music\\Beat", { hz432: true })).toBe("Beat (432 Hz)")
+    expect(zielName("D:\\Music\\Beat", { hz432: false })).toBe("Beat (Klartext)")
+  })
+})
+
+describe("Adresszeile", () => {
+  it("zerlegt einen Windows-Pfad in anklickbare Stücke", () => {
+    expect(pfadStuecke("D:\\Music\\Downtempo")).toEqual([
+      { name: "D:\\", pfad: "D:\\" },
+      { name: "Music", pfad: "D:\\Music" },
+      { name: "Downtempo", pfad: "D:\\Music\\Downtempo" },
+    ])
+    expect(pfadStuecke("")).toEqual([])
+  })
+})

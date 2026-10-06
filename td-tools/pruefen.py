@@ -48,7 +48,7 @@ UNSERE_PFADE = [
     "packages/kreis-livekit",
     "packages/musik-core",
     "packages/musik-ui",
-    "apps/reference/src/views/musik-werkstatt-view.tsx",
+    "apps/reference/src/views/trackforge-view.tsx",
     "apps/reference/src/module-register.tsx",
     "apps/reference/src/views/profil-view.tsx",
     "apps/reference/src/views/companion-view.tsx"

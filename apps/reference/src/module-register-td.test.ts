@@ -57,18 +57,18 @@ describe("Die Schicht trustdonation", () => {
   })
 
   /**
-   * Die Musik-Werkstatt (DEFINITION 15.1): randlos, nicht von selbst an,
+   * TrackForge (DEFINITION 15.1, Name von Timo am 05.10.2026): randlos, nicht von selbst an,
    * ohne `presents` (sie ist keine Sicht auf Items), mit Fläche.
    */
-  it("bringt die Musik-Werkstatt mit: randlos, nicht von selbst an, ohne presents, mit Fläche", () => {
-    const werkstatt = getModules().find((m) => m.id === "musik-werkstatt")
-    expect(werkstatt, "das Modul musik-werkstatt fehlt im Register").toBeTruthy()
-    expect(werkstatt?.label).toBe("Musik-Werkstatt")
+  it("bringt TrackForge mit: randlos, nicht von selbst an, ohne presents, mit Fläche", () => {
+    const werkstatt = getModules().find((m) => m.id === "trackforge")
+    expect(werkstatt, "das Modul trackforge fehlt im Register").toBeTruthy()
+    expect(werkstatt?.label).toBe("TrackForge")
     expect(werkstatt?.enabledByDefault ?? false).toBe(false)
     expect(werkstatt?.fill).toBe("bleed")
     expect(werkstatt?.presents ?? []).toEqual([])
     expect(werkstatt?.view).toBeTruthy()
-    expect(defaultModuleIds()).not.toContain("musik-werkstatt")
+    expect(defaultModuleIds()).not.toContain("trackforge")
   })
 
   /**

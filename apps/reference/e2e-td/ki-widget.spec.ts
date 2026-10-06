@@ -1,4 +1,4 @@
-// Die KI als Widget (DEFINITION 13.11, docs/TESTPLAN.md F7): über der Musik-Werkstatt
+// Die KI als Widget (DEFINITION 13.11, docs/TESTPLAN.md F7): über TrackForge
 // geöffnet, arbeitet sie mit deren Werkzeugen. Der Browser führt sie aus; vor dem
 // Aufräumen fragt das Fenster. KI-Dienst und Werkstatt sind nachgebildet.
 import { test, expect, type Page } from "@playwright/test"
@@ -21,7 +21,7 @@ async function dazunehmen(page: Page, reiter: "Module" | "Widgets", name: string
 const zeile = (e: unknown) => `data: ${JSON.stringify(e)}\n\n`
 
 test.describe("F7. Die KI als Widget", () => {
-  test("arbeitet mit den Werkzeugen der Musik-Werkstatt und fragt vor dem Aufräumen", async ({ page }) => {
+  test("arbeitet mit den Werkzeugen von TrackForge und fragt vor dem Aufräumen", async ({ page }) => {
     const ergebnisse: Record<string, unknown>[] = []
     let laufGestartet = ""
     let angebot: { modul?: string; werkzeuge?: { name: string }[] } = {}
@@ -67,13 +67,13 @@ test.describe("F7. Die KI als Widget", () => {
     await page.evaluate(() => localStorage.setItem("td-ki-zugang", "probe"))
     const beispiele = page.getByRole("complementary", { name: "Beispielwelt" }).getByRole("button", { name: "Beispiele ansehen" })
     await beispiele.waitFor({ state: "visible", timeout: 5_000 }).then(() => beispiele.click(), () => undefined)
-    await dazunehmen(page, "Module", "Musik-Werkstatt")
+    await dazunehmen(page, "Module", "TrackForge")
     await dazunehmen(page, "Widgets", "KI")
 
-    await page.goto(`/${NETZ}/musik-werkstatt?connector=local`)
+    await page.goto(`/${NETZ}/trackforge?connector=local`)
     await page.getByRole("button", { name: "KI öffnen" }).click()
     const fenster = page.getByRole("region", { name: "KI" })
-    await expect(fenster.getByText("Arbeitet mit: Musik-Werkstatt")).toBeVisible()
+    await expect(fenster.getByText("Arbeitet mit: TrackForge")).toBeVisible()
     await fenster.getByRole("textbox", { name: "Nachricht an die KI" }).fill("Räum mir Beat auf.")
     await fenster.getByRole("button", { name: "Senden" }).click()
 
@@ -83,7 +83,7 @@ test.describe("F7. Die KI als Widget", () => {
     await frage.getByRole("button", { name: "Erlauben" }).click()
     await expect(fenster.getByText("Beat hat 55 Tracks, zwei ohne Cover.")).toBeVisible()
 
-    expect(angebot.modul).toBe("Musik-Werkstatt")
+    expect(angebot.modul).toBe("TrackForge")
     expect(angebot.werkzeuge?.map((w) => w.name)).toContain("lauf")
     expect(ergebnisse[0]).toEqual({ gespraech: "g1", id: "a1", ergebnis: { pfad: "D:\\Beat", tracks: 55, ohne_cover: 2 } })
     expect(ergebnisse[1]).toEqual({ gespraech: "g1", id: "a2", ergebnis: { gestartet: "D:\\Beat" } })

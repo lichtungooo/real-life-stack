@@ -32,7 +32,7 @@ COPY packages/td-ui/package.json packages/td-ui/
 COPY packages/kreis-core/package.json packages/kreis-core/
 COPY packages/kreis-ui/package.json packages/kreis-ui/
 COPY packages/kreis-livekit/package.json packages/kreis-livekit/
-# Die Musik-Werkstatt (DEFINITION Teil 15): Kern und Fläche.
+# TrackForge (DEFINITION Teil 15): Kern und Fläche.
 COPY packages/musik-core/package.json packages/musik-core/
 COPY packages/musik-ui/package.json packages/musik-ui/
 COPY apps/reference/package.json apps/reference/

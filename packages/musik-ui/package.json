@@ -2,7 +2,7 @@
   "name": "@musik/ui",
   "version": "0.1.0",
   "private": true,
-  "description": "Musik-Werkstatt: die Flaeche im Space (Ordnerbaum, Bestand, Vorschau, Lauf, Pruefung). Definition: docs/DEFINITION.md Teil 15",
+  "description": "TrackForge: eine Maske im Space (Quelle, Rezept, Liste, Inspektor). Definition: docs/DEFINITION.md Teil 15",
   "license": "MIT",
   "type": "module",
   "sideEffects": false,

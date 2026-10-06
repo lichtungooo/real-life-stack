@@ -33,9 +33,9 @@ const KiModul = () => <Suspense fallback={laedt}><KiViewLazy /></Suspense>
 // Spielstand, Reihen und Erfolge.
 const GamificationDashboardLazy = lazy(() => import("./views/gamification-dashboard-view"))
 const GamificationDashboardModul = () => <Suspense fallback={laedt}><GamificationDashboardLazy /></Suspense>
-// Die Musik-Werkstatt (DEFINITION Teil 15): nachgeladen; die Arbeit macht der Dienst auf dem eigenen Rechner.
-const MusikWerkstattLazy = lazy(() => import("./views/musik-werkstatt-view"))
-const MusikWerkstattModul = () => <Suspense fallback={laedt}><MusikWerkstattLazy /></Suspense>
+// TrackForge (DEFINITION Teil 15): nachgeladen; die Arbeit macht der Dienst auf dem eigenen Rechner.
+const TrackForgeLazy = lazy(() => import("./views/trackforge-view"))
+const TrackForgeModul = () => <Suspense fallback={laedt}><TrackForgeLazy /></Suspense>
 const VideoModul = (p: ModuleViewProps) => <Suspense fallback={laedt}><VideoLazy {...p} einladungsLink={einladungsLink} /></Suspense>
 
 // Einmal komponiert, einmal gebunden, danach unveraenderlich (Spec 01, Regel 3).
@@ -61,8 +61,8 @@ export const MODULE_REGISTRY = composeModules([
     { id: "ki", label: "KI", icon: Bot, fill: "bleed", frame: "bare", view: KiModul },
     // Es gibt verschiedene Dashboards; dieses ist das Gamification Dashboard (Timo, 04.10.2026).
     { id: "gamification-dashboard", label: "Gamification Dashboard", icon: LayoutDashboard, maxWidth: "max-w-5xl", view: GamificationDashboardModul },
-    // Ohne `presents`: Die Werkstatt ist keine Sicht auf Items (15.1).
-    { id: "musik-werkstatt", label: "Musik-Werkstatt", icon: Music, enabledByDefault: false, fill: "bleed", frame: "bare", view: MusikWerkstattModul },
+    // Ohne `presents`: TrackForge ist keine Sicht auf Items (15.1). Name von Timo (05.10.2026).
+    { id: "trackforge", label: "TrackForge", icon: Music, enabledByDefault: false, fill: "bleed", frame: "bare", view: TrackForgeModul },
   ] },
   // Das Video (docs/spec/modules/video.md), eine eigene Schicht, damit es
   // ohne trustdonation zu Anton hinuebergehen kann. Der Kreis mit Redestab

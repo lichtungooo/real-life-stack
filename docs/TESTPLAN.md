@@ -191,18 +191,20 @@ Jede Zeile ist eine Handlung mit einer Erwartung. Was abweicht, kommt in die Fun
 | **Anpassen**, **Zurücksetzen** | Alle Karten stehen wieder in der Reihenfolge der Liste. |
 | Die Quest in der Rangliste antippen | Die Quest öffnet sich. |
 
-### F6. Die Musik-Werkstatt (DEFINITION Teil 15)
+### F6. TrackForge (DEFINITION Teil 15, Maske nach 15.2)
 
-*Prüft sich selbst (`e2e-td/musik-werkstatt.spec.ts`, der Dienst nachgebildet). Was bleibt: mit laufendem `python forge.py --werkstatt` einen eigenen Ordner aufräumen.*
+*Prüft sich selbst (`e2e-td/trackforge.spec.ts`, der Dienst nachgebildet). Was bleibt: mit laufendem `python forge.py --werkstatt` einen eigenen Ordner aufräumen, auf dem Handy ansehen.*
 
 | Handlung | Erwartung |
 |---|---|
-| Space bearbeiten, **Erweiterungen**, Reiter **Module**, Beta, **Musik-Werkstatt** dazunehmen | Oben steht der Reiter „Musik-Werkstatt“. |
-| Den Reiter öffnen, ohne laufenden Dienst | „Die Musik-Werkstatt läuft auf deinem Rechner“, die zwei Schritte zum Start und der Knopf **Erneut verbinden**. |
-| Mit laufendem Dienst: links ein Laufwerk, dann einen Ordner wählen | Rechts Bestand: Tracks, in 432 Hz, Lücken bei Jahr, Stil und Cover. |
-| **Vorschau** | Jeder Track alt und neu; Album, Doppel, Logo-Cover markiert. |
-| **Aufräumen starten** | Der Balken läuft, Zeilen laufen ein; am Ende „Fertig.“ und daneben ein Ordner mit „(432 Hz)“. |
-| **Prüfung ansehen** | Jede Datei mit Jahr, Stil und Cover; Lücken rot. |
+| Space bearbeiten, **Erweiterungen**, Reiter **Module**, Beta, **TrackForge** dazunehmen | Oben steht der Reiter „TrackForge“. |
+| Den Reiter öffnen, ohne laufenden Dienst | „TrackForge läuft auf deinem Rechner“, die zwei Schritte zum Start und der Knopf **Erneut verbinden**. |
+| Mit laufendem Dienst | Oben die Adresszeile mit dem Musikordner, links das Rezept als Häkchen mit Vorlagen und darunter die Werkstatt (Dienst, Discogs, ffmpeg, BPM, Soulseek, Korrekturliste), in der Mitte die Tracks alt → neu mit Jahr, Stil, Cover. |
+| Ein Stück der Adresszeile oder „n Ordner“ antippen | Die Maske springt dorthin; ein Ordner nur aus Unterordnern zeigt sie als Kacheln mit „Alles darin laden“. |
+| Ein Häkchen oder eine Vorlage ändern | Die neuen Namen werden neu geplant, das Ziel daneben passt sich an. |
+| Eine Zeile antippen | Rechts (am Handy als Vollbild) der Inspektor mit allen Feldern, Lücken rot, „Name berichtigen“. |
+| **n Tracks schreiben** | Der Balken läuft, die Zeilen bekommen ihren Zustand; am Ende **Ergebnis öffnen** und **Original in den Papierkorb …**. |
+| **Ergebnis öffnen** | Der fertige Ordner, jede Datei mit Jahr, Stil und Cover; Lücken rot. |
 
 ### F7. Die KI als Widget (DEFINITION 13.11)
 
@@ -212,7 +214,7 @@ Jede Zeile ist eine Handlung mit einer Erwartung. Was abweicht, kommt in die Fun
 |---|---|
 | Unter Erweiterungen, Reiter **Widgets**, Beta, **KI** dazunehmen | Unten rechts über dem Erstellen-Knopf steht ein runder Knopf mit Roboter. |
 | In einem Modul ohne Angebot (etwa Feed) den Knopf tippen | Das Fenster sagt „Arbeitet mit: Profile bauen“; die KI baut Profile wie im KI-Modul. |
-| In der Musik-Werkstatt den Knopf tippen | „Arbeitet mit: Musik-Werkstatt“, darunter der Satz, dass Namen und Tags an die KI gehen, Dateien nie. |
+| In TrackForge den Knopf tippen | „Arbeitet mit: TrackForge“, darunter der Satz, dass Namen und Tags an die KI gehen, Dateien nie. |
 | „Räum mir Beat auf.“ | Die Schritte laufen ein; vor dem Aufräumen fragt das Fenster mit **Erlauben** und **Nein**. |
 | **Nein** | Nichts läuft; die KI fragt nach, was du stattdessen willst. |
 | Fenster schließen, während die KI fragt | Am Knopf steht ein roter Punkt. |

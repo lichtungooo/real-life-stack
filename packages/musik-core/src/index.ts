@@ -51,6 +51,7 @@ export type Vorschau = Offen & { pfad: string; ziel: string; tracks: VorschauTra
 
 export type PruefTrack = Offen & {
   datei: string
+  bpm?: number
   interpret: string
   titel: string
   jahr: number
@@ -64,7 +65,28 @@ export type Pruefung = Offen & {
   luecken: Record<string, string[]>
 }
 
-export type LaufErgebnis = Offen & { pfad: string; ziel: string; tracks: number; doppel: number; pruefung: Pruefung }
+export type LaufErgebnis = Offen & { pfad: string; ziel: string; tracks: number; doppel: number; pruefung: Pruefung; rezept?: Rezept }
+
+/** Ein Teil des Rezepts, wie der Dienst ihn nennt (die eine Liste, DEFINITION 15.2). `immer`: gehört zu jedem Lauf. */
+export type RezeptTeil = Offen & { id: string; titel: string; satz: string; immer?: boolean; vorgabe?: boolean }
+/** Die Häkchen eines Laufs: Id des Teils → an oder aus. Unbekannte Ids verwirft der Dienst. */
+export type Rezept = Record<string, boolean>
+
+export type Zustand = Offen & {
+  version: string
+  rezept: RezeptTeil[]
+  discogs: boolean
+  soulseek: boolean
+  ffmpeg: boolean
+  bpm_messung: boolean
+  korrekturliste: string
+  musikordner: string
+}
+
+/** Die Vorgaben eines Rezepts aus den Teilen des Dienstes. */
+export function rezeptVorgabe(teile: readonly RezeptTeil[]): Rezept {
+  return Object.fromEntries(teile.filter((t) => !t.immer).map((t) => [t.id, t.vorgabe !== false]))
+}
 
 /** Eine Zeile aus dem Datenstrom des Laufs: Fortschritt, am Ende Ergebnis oder Fehler. */
 export type LaufMeldung =
@@ -145,16 +167,19 @@ export function werkstatt(basis: string = WERKSTATT_VORGABE, holen: typeof fetch
     },
     ordner: (pfad = "") => rufen<Ordner>("ordner", { pfad }),
     bestand: (pfad: string, rekursiv = true) => rufen<Bestand>("bestand", { pfad, rekursiv }),
-    vorschau: (pfad: string, rekursiv = true) => rufen<Vorschau>("vorschau", { pfad, rekursiv }),
-    pruefung: (pfad: string) => rufen<Pruefung>("pruefung", { pfad }),
+    zustand: () => rufen<Zustand>("zustand"),
+    einstellungen: (e: { korrekturliste?: string; musikordner?: string; discogs_schluessel?: string }) =>
+      rufen<Offen & { korrekturliste: string; musikordner: string; discogs: boolean }>("einstellungen", e),
+    vorschau: (pfad: string, rekursiv = true, rezept?: Rezept) => rufen<Vorschau>("vorschau", { pfad, rekursiv, ...(rezept ? { rezept } : {}) }),
+    pruefung: (pfad: string, rekursiv = true) => rufen<Pruefung>("pruefung", { pfad, rekursiv }),
     korrektur: (datei: string, interpret: string, titel: string) =>
       rufen<Offen>("korrektur", { datei, interpret, titel }),
     aufraeumen: (pfad: string, bestaetigt = false) => rufen<Offen>("aufraeumen", { pfad, bestaetigt }),
-    async *lauf(pfad: string, rekursiv = true, signal?: AbortSignal): AsyncGenerator<LaufMeldung> {
+    async *lauf(pfad: string, rekursiv = true, signal?: AbortSignal, rezept?: Rezept): AsyncGenerator<LaufMeldung> {
       const r = await holen(`${adresse}/werkzeug/lauf/strom`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ pfad, rekursiv }),
+        body: JSON.stringify({ pfad, rekursiv, ...(rezept ? { rezept } : {}) }),
         signal,
       })
       if (!r.ok || !r.body) {
@@ -178,9 +203,9 @@ export function elternPfad(pfad: string): string {
   return /^[A-Za-z]:$/.test(eltern) ? `${eltern}\\` : eltern
 }
 
-/** Ein fertiger Ordner trägt „(432 Hz)“ im Namen; die Werkstatt löscht ihn nie (Regel 15.5.2). */
+/** Ein fertiger Ordner trägt „(432 Hz)“ oder, ohne 432 Hz, „(Klartext)“ im Namen; die Werkstatt löscht ihn nie (Regel 15.5.2). */
 export function istErgebnisOrdner(pfad: string): boolean {
-  return /\(432 Hz\)[\\/]*$/.test(pfad)
+  return /\((432 Hz|Klartext)\)[\\/]*$/.test(pfad)
 }
 
 export { musikKiAngebot, type MusikKiAngebot, type MusikKiWerkzeug } from "./ki-angebot.js"

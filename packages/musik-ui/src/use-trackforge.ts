@@ -1,0 +1,189 @@
+/**
+ * TrackForge, die Steuerung der Maske (DEFINITION 15.2, zweite Fassung): Quelle, Rezept, Zeilen,
+ * Lauf. Jede Antwort des Dienstes trägt die Runde, in der sie bestellt wurde; wechselt der Ordner,
+ * fallen alte Antworten weg.
+ */
+import { useCallback, useEffect, useRef, useState } from "react"
+import { elternPfad, istErgebnisOrdner, rezeptVorgabe, type Ordner, type Rezept, type Werkstatt, type Zustand } from "@musik/core"
+import {
+  mitErgebnis, mitMeldung, mitVorschau, SOFORT_BIS, zeilenAusPruefung, type Filter, type Zeile,
+} from "./trackforge-logik.js"
+
+export type Phase = "bereit" | "laeuft" | "fertig"
+
+export interface TrackForgeStand {
+  verbindung: "pruefe" | "bereit" | "fehlt"
+  zustand: Zustand | null
+  ort: string
+  ordner: Ordner | null
+  rekursiv: boolean
+  rezept: Rezept
+  /** nichts: der Ordner trägt nur Unterordner und wartet auf „Alles darin laden“. */
+  geladen: "nichts" | "laedt" | "ja"
+  zeilen: Zeile[]
+  vorschauLaeuft: boolean
+  ziel: string
+  phase: Phase
+  lauf: { schritt: string; nr: number; gesamt: number }
+  fehler: string
+  auswahl: string | null
+  filter: Filter
+}
+
+const ANFANG: TrackForgeStand = {
+  verbindung: "pruefe", zustand: null, ort: "", ordner: null, rekursiv: true, rezept: {},
+  geladen: "nichts", zeilen: [], vorschauLaeuft: false, ziel: "", phase: "bereit",
+  lauf: { schritt: "", nr: 0, gesamt: 0 }, fehler: "", auswahl: null, filter: "alle",
+}
+
+const text = (e: unknown) => (e instanceof Error ? e.message : String(e))
+
+export function useTrackForge(dienst: Werkstatt, o: { anfangsOrt?: string; anfangsRezept?: Rezept; onOrt?: (p: string) => void; onRezept?: (r: Rezept) => void } = {}) {
+  const [s, setS] = useState<TrackForgeStand>(ANFANG)
+  const runde = useRef(0)
+  const jetzt = useRef(s)
+  jetzt.current = s
+  const abbruch = useRef<AbortController | null>(null)
+  const optionen = useRef(o)
+  optionen.current = o
+
+  const setze = useCallback((teil: Partial<TrackForgeStand> | ((x: TrackForgeStand) => Partial<TrackForgeStand>)) =>
+    setS((x) => ({ ...x, ...(typeof teil === "function" ? teil(x) : teil) })), [])
+
+  /** Die Vorschau zum aktuellen Rezept über die Zeilen legen. */
+  const planen = useCallback(async (ort: string, rekursiv: boolean, rezept: Rezept, r: number) => {
+    setze({ vorschauLaeuft: true })
+    try {
+      const v = await dienst.vorschau(ort, rekursiv, rezept)
+      if (r !== runde.current) return
+      setze((x) => ({ zeilen: mitVorschau(x.zeilen, v), ziel: v.ziel, vorschauLaeuft: false }))
+    } catch (e) {
+      if (r === runde.current) setze({ vorschauLaeuft: false, fehler: text(e) })
+    }
+  }, [dienst, setze])
+
+  const laden = useCallback(async (ort = jetzt.current.ort) => {
+    const r = ++runde.current
+    const { rekursiv, rezept } = jetzt.current
+    const fertig = istErgebnisOrdner(ort)
+    setze({ geladen: "laedt", zeilen: [], ziel: fertig ? ort : "", phase: fertig ? "fertig" : "bereit", fehler: "", auswahl: null, filter: "alle" })
+    try {
+      const p = await dienst.pruefung(ort, rekursiv)
+      if (r !== runde.current) return
+      setze({ zeilen: zeilenAusPruefung(p, fertig), geladen: "ja" })
+      if (!fertig) await planen(ort, rekursiv, rezept, r)
+    } catch (e) {
+      if (r === runde.current) setze({ geladen: "ja", fehler: text(e) })
+    }
+  }, [dienst, planen, setze])
+
+  const oeffnen = useCallback(async (ort: string) => {
+    const r = ++runde.current
+    abbruch.current?.abort()
+    setze({ ort, ordner: null, geladen: "nichts", zeilen: [], ziel: "", phase: "bereit", fehler: "", auswahl: null, filter: "alle" })
+    optionen.current.onOrt?.(ort)
+    try {
+      const ordner = await dienst.ordner(ort)
+      if (r !== runde.current) return
+      setze({ ordner, fehler: ordner.fehler ? String(ordner.fehler) : "" })
+      // Sofort lädt nur ein Ordner ohne Unterordner; einer mit Unterordnern wartet auf den Wunsch,
+      // denn darunter können Tausende Tracks liegen (D:\Music am 05.10.2026).
+      if (ort && !ordner.unterordner.length && ordner.tracks <= SOFORT_BIS) await laden(ort)
+    } catch (e) {
+      if (r === runde.current) setze({ fehler: text(e) })
+    }
+  }, [dienst, laden, setze])
+
+  const verbinden = useCallback(async () => {
+    setze({ verbindung: "pruefe" })
+    try {
+      await dienst.gesundheit()
+      const zustand = await dienst.zustand()
+      const rezept = { ...rezeptVorgabe(zustand.rezept), ...(optionen.current.anfangsRezept ?? {}) }
+      setze({ verbindung: "bereit", zustand, rezept })
+      jetzt.current = { ...jetzt.current, rezept }
+      await oeffnen(optionen.current.anfangsOrt ?? zustand.musikordner ?? "")
+    } catch {
+      setze({ verbindung: "fehlt" })
+    }
+  }, [dienst, oeffnen, setze])
+
+  useEffect(() => {
+    void verbinden()
+    return () => { runde.current++; abbruch.current?.abort() }
+  }, [verbinden])
+
+  // Ändert sich das Rezept, plant die Vorschau neu, kurz verzögert, damit mehrere Häkchen eine Runde sind.
+  const rezeptUhr = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const setRezept = useCallback((rezept: Rezept) => {
+    setze({ rezept })
+    optionen.current.onRezept?.(rezept)
+    const x = jetzt.current
+    if (x.geladen !== "ja" || x.phase !== "bereit" || istErgebnisOrdner(x.ort)) return
+    if (rezeptUhr.current) clearTimeout(rezeptUhr.current)
+    const r = runde.current
+    rezeptUhr.current = setTimeout(() => { void planen(x.ort, x.rekursiv, rezept, r) }, 350)
+  }, [planen, setze])
+
+  const setRekursiv = useCallback((rekursiv: boolean) => {
+    setze({ rekursiv })
+    jetzt.current = { ...jetzt.current, rekursiv }
+    if (jetzt.current.geladen === "ja") void laden()
+  }, [laden, setze])
+
+  /** Aus den Kacheln heraus: alles darunter oder nur die Tracks dieses Ordners laden. */
+  const ladenMit = useCallback((rekursiv: boolean) => {
+    setze({ rekursiv })
+    jetzt.current = { ...jetzt.current, rekursiv }
+    void laden()
+  }, [laden, setze])
+
+  const schreiben = useCallback(async () => {
+    const { ort, rekursiv, rezept } = jetzt.current
+    const r = runde.current
+    abbruch.current = new AbortController()
+    setze((x) => ({ phase: "laeuft", fehler: "", lauf: { schritt: "", nr: 0, gesamt: x.zeilen.length }, zeilen: x.zeilen.map((z) => ({ ...z, zustand: "wartet", meldung: "" })) }))
+    // Das Ende merkt sich der Ablauf selbst: `jetzt` folgt erst mit dem nächsten Zeichnen.
+    let ende = false
+    try {
+      for await (const m of dienst.lauf(ort, rekursiv, abbruch.current.signal, rezept)) {
+        if (r !== runde.current) return
+        if (m.art === "fortschritt") setze((x) => ({ zeilen: mitMeldung(x.zeilen, m), lauf: { schritt: m.schritt, nr: m.nr, gesamt: m.gesamt } }))
+        else if (m.art === "ergebnis") { ende = true; setze((x) => ({ zeilen: mitErgebnis(x.zeilen, m.ergebnis.pruefung), ziel: m.ergebnis.ziel, phase: "fertig" })) }
+        else { ende = true; setze({ fehler: m.text, phase: "bereit" }) }
+      }
+      if (!ende && r === runde.current) setze({ phase: "bereit", fehler: "Der Lauf endete ohne Ergebnis." })
+    } catch (e) {
+      if (r === runde.current) setze({ phase: "bereit", fehler: abbruch.current?.signal.aborted ? "Angehalten. Was schon geschrieben ist, liegt im Ziel." : text(e) })
+    }
+  }, [dienst, setze])
+
+  const anhalten = useCallback(() => abbruch.current?.abort(), [])
+
+  const korrigieren = useCallback(async (alt: string, interpret: string, titel: string) => {
+    await dienst.korrektur(alt, interpret, titel)
+    const x = jetzt.current
+    if (!istErgebnisOrdner(x.ort)) await planen(x.ort, x.rekursiv, x.rezept, runde.current)
+  }, [dienst, planen])
+
+  const originalLoeschen = useCallback(async (bestaetigt: boolean) => {
+    const ort = jetzt.current.ort
+    const a = await dienst.aufraeumen(ort, bestaetigt)
+    if (a.geloescht) await oeffnen(elternPfad(ort))
+    return a
+  }, [dienst, oeffnen])
+
+  const einstellen = useCallback(async (e: { korrekturliste?: string; musikordner?: string; discogs_schluessel?: string }) => {
+    await dienst.einstellungen(e)
+    setze({ zustand: await dienst.zustand() })
+  }, [dienst, setze])
+
+  return {
+    s,
+    verbinden, oeffnen, laden, ladenMit, setRezept, setRekursiv, schreiben, anhalten, korrigieren, originalLoeschen, einstellen,
+    waehlen: (auswahl: string | null) => setze({ auswahl }),
+    setFilter: (filter: Filter) => setze({ filter }),
+  }
+}
+
+export type TrackForgeSteuerung = ReturnType<typeof useTrackForge>

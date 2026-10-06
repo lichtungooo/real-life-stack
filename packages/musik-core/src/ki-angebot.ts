@@ -27,7 +27,7 @@ const PFAD = { pfad: { type: "string", description: "Windows-Pfad, etwa D:\\Musi
 const REKURSIV = { rekursiv: { type: "boolean", description: "Unterordner mitnehmen (Vorgabe: ja)" } }
 const name = (pfad: string) => pfad.split(/[\\/]/).filter(Boolean).pop() ?? pfad
 
-const KONTEXT = `Die Musik-Werkstatt ist Track-Forge auf dem Rechner des Menschen. Sie räumt Musikordner auf: Klarnamen „Interpret - Titel“, 432 Hz, saubere Tags, Cover, Stil im Format „Stil / Stil“, Originaljahr.
+const KONTEXT = `TrackForge läuft auf dem Rechner des Menschen. Sie räumt Musikordner auf: Klarnamen „Interpret - Titel“, 432 Hz, saubere Tags, Cover, Stil im Format „Stil / Stil“, Originaljahr.
 Ein Lauf schreibt nie ins Original, sondern in einen neuen Ordner „<Ordner> (432 Hz)“ daneben. Ordner mit „(432 Hz)“ im Namen sind fertig.
 Kennst du den Ort nicht, beginne mit ordner ohne Pfad (Laufwerke) und geh hinein. Ein Lauf dauert Minuten: Starte ihn und frag den Stand mit lauf_stand nach.
 Das Original löschen kann nur der Mensch selbst in der Werkstatt.`
@@ -53,7 +53,7 @@ export function musikKiAngebot(dienst: Werkstatt): MusikKiAngebot {
   }
 
   return {
-    modul: "Musik-Werkstatt",
+    modul: "TrackForge",
     kontext: KONTEXT,
     beispiele: [
       "Welche meiner Musikordner sind noch nicht in 432 Hz?",
