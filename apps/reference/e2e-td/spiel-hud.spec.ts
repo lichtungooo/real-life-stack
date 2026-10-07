@@ -54,31 +54,46 @@ test.describe("F3. Das HUD", () => {
     const hud = page.getByRole("button", { name: "Spielstand öffnen: Stufe 4" })
     await expect(hud).toBeVisible({ timeout: 10_000 })
     await hud.click()
-    const fenster = page.getByRole("dialog")
-    await expect(fenster.getByRole("heading", { name: "Stufe 4 im Leben" })).toBeVisible()
-    // Der Raum „Ich“ (14.14) öffnet zuerst: die Welt mit den sechs Attributen und den Bereichen.
+    // Die Kapsel öffnet das Blatt „Heute für dich“ mit den fünf Räumen (14.14).
+    const blatt = page.getByRole("dialog", { name: "Heute für dich" })
+    await expect(blatt).toBeVisible()
+    await expect(blatt.getByRole("navigation", { name: "Räume" }).getByRole("button")).toHaveText(["Weg", "Tagebuch", "Ich", "Netz", "Gefährten"])
+    await blatt.getByRole("button", { name: "Ich", exact: true }).click()
+    const fenster = page.getByRole("dialog", { name: "Stufe 4 im Leben" })
+    await expect(fenster).toBeVisible()
+    // Der Raum „Ich“: die Welt mit den sechs Attributen und den Bereichen.
     await expect(fenster.getByRole("button", { name: /^Körper: \S+, Stufe 3,/ })).toBeVisible()
     // Holz trägt die Hälfte: 300 XP, Stufe 3 beginnt erst bei 304.
-    const holz = fenster.getByRole("button", { name: /^Holz, Stufe 2, 300 XP/ })
-    await expect(holz).toBeVisible()
+    await expect(fenster.getByRole("button", { name: /^Holz, Stufe 2, 300 XP/ })).toBeVisible()
     await fenster.getByRole("button", { name: /^Körper: / }).click()
     await expect(fenster.getByRole("complementary")).toContainText("Stufe 4 beginnt bei")
 
-    await fenster.getByRole("tab", { name: "Quest-Log" }).click()
+    // Weg: die Quest und die Erfolge (14.9): erreicht oben, offen darunter mit Weg.
+    await fenster.getByRole("tab", { name: "Weg" }).click()
     await expect(fenster.getByRole("button", { name: new RegExp(titel) })).toBeVisible()
-    // Erfolge (14.9): erreicht oben, offen darunter mit Weg.
     const erster = fenster.getByRole("listitem").filter({ hasText: "Erster Schritt" })
     await expect(erster.getByText("erreicht")).toBeVisible()
     await expect(fenster.getByRole("listitem").filter({ hasText: "Zehn Taten" }).getByText(/von 10/)).toBeVisible()
     // Ein offener Erfolg zeigt schon, welches Item er bringt (14.11).
     await expect(fenster.getByRole("listitem").filter({ hasText: "Bogenschütze" }).getByText("Goldener Bogen")).toBeVisible()
 
-    await fenster.getByRole("tab", { name: "Erfolge" }).click()
-    await expect(fenster.getByRole("progressbar", { name: /^Körper: Stufe 3/ })).toBeVisible()
+    // Tagebuch: die Tat als Seite mit ihrem Rechenweg, Abzeichen und Items.
+    await fenster.getByRole("tab", { name: "Tagebuch" }).click()
+    await fenster.getByRole("button", { name: "600 XP" }).click()
+    await expect(fenster.getByText(/12 h × \(Körper 3 \+ Geist 2/)).toBeVisible()
     await expect(fenster.getByRole("region", { name: "Abzeichen" }).getByText("Erster Schritt")).toBeVisible()
     await expect(fenster.getByRole("region", { name: "Items" }).getByText("Items bringen Erfolge und abgeschlossene Reihen.")).toBeVisible()
 
-    await fenster.getByRole("tab", { name: "Quest-Log" }).click()
+    // Netz: die Bereiche groß, ohne die Attribute.
+    await fenster.getByRole("tab", { name: "Netz" }).click()
+    await expect(fenster.getByRole("button", { name: /^Holz, Stufe 2, 300 XP/ })).toBeVisible()
+    await expect(fenster.getByRole("button", { name: /^Körper: / })).toHaveCount(0)
+
+    // Gefährten: in der Beispielwelt bestätigt die Beispielwelt.
+    await fenster.getByRole("tab", { name: "Gefährten" }).click()
+    await expect(fenster.getByText("Beispielwelt")).toBeVisible()
+
+    await fenster.getByRole("tab", { name: "Weg" }).click()
     await fenster.getByRole("button", { name: new RegExp(titel) }).click()
     await expect(page.getByRole("dialog")).toHaveCount(0)
     await expect(page.locator("article[aria-label^='Quest']").getByText("Bestätigt. Die Erfahrung zählt.")).toBeVisible()

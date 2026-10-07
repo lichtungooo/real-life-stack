@@ -106,9 +106,11 @@ export interface SpielWeltProps {
   paketName: string
   bereiche: readonly Bereich[]
   person?: SpielPerson | null
+  /** Der Raum „Netz“: dieselbe Welt ohne Attribute, die Bereiche groß (14.14). */
+  netz?: boolean
 }
 
-export function SpielWelt({ stand, paketName, bereiche, person }: SpielWeltProps) {
+export function SpielWelt({ stand, paketName, bereiche, person, netz = false }: SpielWeltProps) {
   const haut = useHaut()
   const g = WELT_GRUND[haut]
   const [ref, breite] = useBreite<HTMLDivElement>()
@@ -124,6 +126,9 @@ export function SpielWelt({ stand, paketName, bereiche, person }: SpielWeltProps
   const schmal = breite < 520
 
   const leben = stand.leben
+  // Im Netz fehlen die Attribute; die Ebenen rücken nach innen und haben mehr Platz.
+  const kranzR = (netz ? 0.2 : WELT_RADIUS.kranz) * R
+  const abstand = (k: { ebene: 1 | 2; radius: number }) => (netz ? (k.ebene === 1 ? 0.45 : 0.82) : k.radius) * R
   const summe = leben.attribute.reduce((s, a) => s + a.stand.xp, 0)
   const tiefer = (k: WeltKnoten) => { if (k.tiefer && k.zustand === "gelebt") { setFokus(k.id); setWahl(null) } else setWahl({ art: "bereich", knoten: k }) }
   const taste = (f: () => void) => (e: KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); f() } }
@@ -137,7 +142,7 @@ export function SpielWelt({ stand, paketName, bereiche, person }: SpielWeltProps
   return (
     <div className="flex flex-col gap-4 lg:flex-row">
       <div ref={ref} className="relative mx-auto aspect-square w-full max-w-[640px] overflow-hidden rounded-[2rem]" style={{ background: g.grund }}>
-        <svg viewBox={`${-R} ${-R} ${2 * R} ${2 * R}`} className="h-full w-full" role="group" aria-label={`Deine Welt: ${anordnung.mitte ? anordnung.mitte.name : "dein Leben"}`}>
+        <svg viewBox={`${-R} ${-R} ${2 * R} ${2 * R}`} className="h-full w-full" role="group" aria-label={`${netz ? "Dein Netz" : "Deine Welt"}: ${anordnung.mitte ? anordnung.mitte.name : netz ? paketName : "dein Leben"}`}>
           <defs>
             <radialGradient id={nebelId}>
               <stop offset="0.9" stopColor={g.grund} stopOpacity="0" />
@@ -153,24 +158,24 @@ export function SpielWelt({ stand, paketName, bereiche, person }: SpielWeltProps
             : sterne.map((s, i) => <circle key={i} cx={s[0]} cy={s[1]} r={s[2]} fill="#F3EBDD" opacity={s[3]} />)}
 
           {/* Der Kranz, aus dem die Bereiche wachsen: eine Ranke am Tag, eine Bahn in der Nacht */}
-          {!anordnung.mitte && <circle r={WELT_RADIUS.kranz * R} fill="none" stroke={g.tinte} strokeOpacity={haut === "tag" ? 0.3 : 0.18} strokeWidth={haut === "tag" ? 2.5 : 1.2} strokeDasharray={haut === "tag" ? "18 6 4 6" : "2 8"} />}
+          {!anordnung.mitte && <circle r={kranzR} fill="none" stroke={g.tinte} strokeOpacity={haut === "tag" ? 0.3 : 0.18} strokeWidth={haut === "tag" ? 2.5 : 1.2} strokeDasharray={haut === "tag" ? "18 6 4 6" : "2 8"} />}
 
           {/* Zweige oder Sternketten zu den Bereichen */}
           {anordnung.knoten.map((k) => {
             const elternK = k.eltern ? anordnung.knoten.find((x) => x.id === k.eltern) : null
             // Die erste Ebene wächst aus dem Kranz außerhalb der Blüte, damit kein Zweig durch ein Attribut schneidet.
-            const [x1, y1] = elternK ? punkt(elternK.winkel, elternK.radius * R) : punkt(k.winkel, WELT_RADIUS.kranz * R)
-            const [x2, y2] = punkt(k.winkel, k.radius * R)
+            const [x1, y1] = elternK ? punkt(elternK.winkel, abstand(elternK)) : punkt(k.winkel, kranzR)
+            const [x2, y2] = punkt(k.winkel, abstand(k))
             const dicke = k.zustand === "gelebt" ? 1.5 + Math.sqrt(k.stand.xp) / 9 : 1
             if (haut === "tag") {
-              const [cx, cy] = punkt((elternK?.winkel ?? k.winkel) + (k.winkel - (elternK?.winkel ?? k.winkel)) * 0.2, ((elternK?.radius ?? WELT_RADIUS.kranz) * R + k.radius * R) / 2)
+              const [cx, cy] = punkt((elternK?.winkel ?? k.winkel) + (k.winkel - (elternK?.winkel ?? k.winkel)) * 0.2, ((elternK ? abstand(elternK) : kranzR) + abstand(k)) / 2)
               return <path key={`l-${k.id}`} d={`M${x1},${y1} Q${cx},${cy} ${x2},${y2}`} fill="none" stroke={g.tinte} strokeOpacity={k.zustand === "gelebt" ? 0.55 : 0.25} strokeWidth={dicke} strokeDasharray={k.zustand === "gelebt" ? undefined : "4 6"} strokeLinecap="round" />
             }
             return <line key={`l-${k.id}`} x1={x1} y1={y1} x2={x2} y2={y2} stroke={g.tinte} strokeOpacity={k.zustand === "gelebt" ? 0.4 : 0.15} strokeWidth={Math.min(4, dicke / 2)} strokeDasharray={k.zustand === "gelebt" ? undefined : "3 6"} />
           })}
 
           {/* Die sechs Lebens-Attribute an festen Plätzen: Blütenblätter oder Sternbilder */}
-          {!anordnung.mitte && WELT_ATTRIBUTE.map((w) => {
+          {!anordnung.mitte && !netz && WELT_ATTRIBUTE.map((w) => {
             const a = leben.attribute.find((x) => x.id === w.id)
             const s = a?.stand ?? { stufe: 1, xp: 0 } as StufenStand
             const farbe = w.farbe[haut]
@@ -198,7 +203,7 @@ export function SpielWelt({ stand, paketName, bereiche, person }: SpielWeltProps
 
           {/* Die Bereiche: Knospen und Blätter, oder Sterne */}
           {anordnung.knoten.map((k) => {
-            const [x, y] = punkt(k.winkel, k.radius * R)
+            const [x, y] = punkt(k.winkel, abstand(k))
             const r = k.zustand === "gelebt" ? 7 + Math.min(14, k.stand.stufe * 1.4) : 6
             const gewaehlt = wahl?.art === "bereich" && wahl.knoten.id === k.id
             const zeigeName = k.ebene === 1 || !schmal || gewaehlt
@@ -225,7 +230,15 @@ export function SpielWelt({ stand, paketName, bereiche, person }: SpielWeltProps
           <circle r={R} fill={`url(#${nebelId})`} pointerEvents="none" />
 
           {/* Die Mitte: das Licht des Menschen, oder der Bereich, in dem man steht */}
-          {anordnung.mitte
+          {netz && !anordnung.mitte
+            ? (
+              <g aria-hidden>
+                <circle r={ICH} fill={haut === "tag" ? "#FFFDF7" : "#18263F"} stroke={g.tinte} strokeOpacity={0.4} strokeWidth={2} />
+                <text textAnchor="middle" y={-2} fontSize={schrift * 1.15} fontWeight={600} fill={g.tinte}>{paketName}</text>
+                <text textAnchor="middle" y={schrift * 1.1} fontSize={schrift * 0.85} fill={g.leise}>Stufe {stand.gesamt.stufe}</text>
+              </g>
+            )
+            : anordnung.mitte
             ? (
               <g role="button" tabIndex={0} aria-label={`Zurück aus ${anordnung.mitte.name}`} onClick={zurueck} onKeyDown={taste(zurueck)} className="cursor-pointer outline-none">
                 <circle r={ICH} fill={haut === "tag" ? "#FFFDF7" : "#18263F"} stroke={g.tinte} strokeOpacity={0.4} strokeWidth={2} />

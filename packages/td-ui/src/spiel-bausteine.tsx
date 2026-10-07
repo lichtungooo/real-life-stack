@@ -161,9 +161,6 @@ function Avatar({ person }: { person: SpielPerson }) {
 
 /** Der Charakter: Bild, Name, Abzeichen, Items und Attribute. */
 export function CharakterBaustein({ stand, paketName, person, eigeneErfolge, eigeneItems }: { stand: Spielstand; paketName: string; person?: SpielPerson | null; eigeneErfolge?: readonly Erfolg[]; eigeneItems?: readonly Item[] }) {
-  const alleErfolge = questLog(stand, eigeneErfolge).erfolge
-  const erreicht = alleErfolge.filter((e) => e.erreicht)
-  const meineItems = items(alleErfolge, eigeneItems)
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center gap-4">
@@ -173,6 +170,24 @@ export function CharakterBaustein({ stand, paketName, person, eigeneErfolge, eig
           <p className="text-sm text-muted-foreground">Stufe {stand.leben.gesamt.stufe} im Leben</p>
         </div>
       </div>
+      <AbzeichenUndItems stand={stand} eigeneErfolge={eigeneErfolge} eigeneItems={eigeneItems} />
+      <Abschnitt titel="Dein Leben">
+        <ul className="flex flex-col gap-3">{stand.leben.attribute.map((a) => <Zeile key={a.id} name={a.name} stand={a.stand} />)}</ul>
+      </Abschnitt>
+      <Abschnitt titel={`Im Spiel ${paketName}`}>
+        <ul className="flex flex-col gap-3">{stand.attribute.map((a) => <Zeile key={a.id} name={a.name} stand={a.stand} />)}</ul>
+      </Abschnitt>
+    </div>
+  )
+}
+
+/** Abzeichen und Items, erreicht aus dem Spielstand; im Charakter und im Tagebuch (14.14). */
+export function AbzeichenUndItems({ stand, eigeneErfolge, eigeneItems }: { stand: Spielstand; eigeneErfolge?: readonly Erfolg[]; eigeneItems?: readonly Item[] }) {
+  const alleErfolge = questLog(stand, eigeneErfolge).erfolge
+  const erreicht = alleErfolge.filter((e) => e.erreicht)
+  const meineItems = items(alleErfolge, eigeneItems)
+  return (
+    <>
       <Abschnitt titel="Abzeichen">
         {erreicht.length === 0
           ? <p className="text-sm text-muted-foreground">Dein erstes Abzeichen kommt mit der ersten bestätigten Quest.</p>
@@ -204,12 +219,6 @@ export function CharakterBaustein({ stand, paketName, person, eigeneErfolge, eig
             </ul>
           )}
       </Abschnitt>
-      <Abschnitt titel="Dein Leben">
-        <ul className="flex flex-col gap-3">{stand.leben.attribute.map((a) => <Zeile key={a.id} name={a.name} stand={a.stand} />)}</ul>
-      </Abschnitt>
-      <Abschnitt titel={`Im Spiel ${paketName}`}>
-        <ul className="flex flex-col gap-3">{stand.attribute.map((a) => <Zeile key={a.id} name={a.name} stand={a.stand} />)}</ul>
-      </Abschnitt>
-    </div>
+    </>
   )
 }

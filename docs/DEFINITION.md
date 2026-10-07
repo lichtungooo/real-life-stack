@@ -1743,6 +1743,8 @@ Heute zeigt das Spiel seine Rechnung als Listen mit Balken (HUD, großes Fenster
 
 **Schritte 1 und 2 gebaut am 07.10.2026:** td-core `spiel-welt.ts` (`WELT_ATTRIBUTE`, `WELT_GRUND`, `WELT_RADIUS` mit Kranz, `stufenwort`, `weltAnordnung`, `weltZurueck`, `kaskade`, `kaskadeSeit`, `gefaehrten`, `stimme`); td-ui `spiel-welt.tsx` (`SpielWelt` mit `FormZeichen`, Tafel, zwei Häuten nach der Klasse `dark`), im großen Fenster als erster Reiter „Ich“; Skilltree und Attribute gehen darin auf, Abzeichen und Items stehen unter „Erfolge“. Die Plätze: Seele oben links, Bewusstsein oben, Geist oben rechts, Körper unten rechts, Soziales unten, Gemeinschaft unten links. Tests: `td-core/tests/spiel-welt.test.ts`, `apps/reference/src/spiel-welt.test.tsx`, Durchgang F3.
 
+**Schritt 3 gebaut am 07.10.2026:** Die Kapsel ersetzt das HUD (`SpielHud` in `spiel-hud.tsx`): Stufenring und verfolgte Quest (`verfolgteQuest`: die jüngste angenommene oder gemeldete, sonst die erste aus `naechsteQuests`); Antippen öffnet das Blatt „Heute für dich“, Hochziehen die Welt. Das Fenster trägt die fünf Räume (`RAEUME`) unten unter dem Daumen: Weg (Als Nächstes, Quest-Log, Erfolge), Tagebuch (Taten mit Rechenweg, Abzeichen und Items über `AbzeichenUndItems`), Ich, Netz (`SpielWelt netz`), Gefährten (`gefaehrten` aus `use-spielstand.ts`, Namen aus den Mitgliedern des Space). Das Gamification Dashboard bleibt der ruhige Ort.
+
 ---
 
 ## Teil 15: Die Musik-Werkstatt (Track-Forge als Modul)

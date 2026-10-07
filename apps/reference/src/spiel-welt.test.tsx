@@ -8,7 +8,7 @@ import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
 import { afterEach, describe, expect, it } from "vitest"
 import { questAus, SPIELPAKET_MACHER, spielstand, teilnahmeAus } from "@trustdonation/core"
-import { SpielWelt } from "@trustdonation/ui/spiel-hud"
+import { SpielWelt, verfolgteQuest } from "@trustdonation/ui/spiel-hud"
 
 ;(globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -74,5 +74,19 @@ describe("Der Raum „Ich“", () => {
       expect(document.querySelector("svg")?.parentElement?.getAttribute("style")).toContain("rgb(16, 26, 46)")
       fertig()
     }, 0))
+  })
+
+  it("die Kapsel verfolgt die jüngste offene Quest, sonst die erste aus „Als Nächstes“ (14.14)", () => {
+    const q = (id: string) => questAus(id, { title: id, taetigkeit: "qigong@1", stunden: 1 })!
+    const quests = [q("a"), q("b"), q("c")]
+    const teilnahmen = [
+      teilnahmeAus("t1", { quest: "a", person: "mira", stand: "angenommen" })!,
+      teilnahmeAus("t2", { quest: "b", person: "mira", stand: "gemeldet", rolle: "allein" })!,
+    ]
+    const stand = spielstand({ person: "mira", quests, teilnahmen, bestaetigungen: [] })
+    expect(verfolgteQuest(stand, [quests[2]])).toEqual({ quest: quests[1], art: "offen" })
+    const leer = spielstand({ person: "mira", quests, teilnahmen: [], bestaetigungen: [] })
+    expect(verfolgteQuest(leer, [quests[2]])).toEqual({ quest: quests[2], art: "naechste" })
+    expect(verfolgteQuest(leer, [])).toBeNull()
   })
 })

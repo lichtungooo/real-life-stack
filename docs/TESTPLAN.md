@@ -164,7 +164,12 @@ Jede Zeile ist eine Handlung mit einer Erwartung. Was abweicht, kommt in die Fun
 | Reiter **Charakter** | Bild und Name aus dem Profil, darunter das Abzeichen „Erster Schritt“, der Abschnitt Items, dann die Lebens-Attribute. |
 | Im Quest-Log der Erfolg **Bogenschütze** | „bringt: Goldener Bogen · Episch“, lila gerahmt, auch solange er offen ist. |
 | Im Quest-Log die Quest antippen | Das Fenster schließt, die Quest öffnet sich. |
-| HUD öffnen | Das Fenster öffnet im Raum **Ich** (14.14): in der Mitte dein Bild mit einem Kranz aus sechs Farben, um dich sechs Blätter (am Tag) oder Sternbilder (in der Nacht) mit Name und Stufenwort, außen die Bereiche; was noch keine XP hat, steht blass als „unentdeckt“. |
+| Die Kapsel unten mittig (seit 14.14 statt des HUD) | Links der Stufenring, daneben die Quest, die du verfolgst, sonst „Heute für dich“. Antippen öffnet das Blatt **Heute für dich** mit bis zu drei Quests und den fünf Räumen; Hochziehen öffnet gleich die Welt. |
+| Im Blatt **Ich** wählen | Das Fenster öffnet; unten die fünf Räume **Weg · Tagebuch · Ich · Netz · Gefährten**, „Ich“ in der Mitte. |
+| **Tagebuch** | Jede bestätigte Tat als Seite mit ihren XP und den Attributen, in die sie floss; Antippen der XP zeigt den Rechenweg. Darunter Abzeichen und Items. |
+| **Netz** | Dieselbe Welt ohne die sechs Attribute, die Bereiche größer; in der Mitte das Spielpaket. |
+| **Gefährten** | Wer deine Taten bestätigt hat, mit der Zahl gemeinsamer Taten und der jüngsten. |
+| Raum **Ich** | Die Welt: in der Mitte dein Bild mit einem Kranz aus sechs Farben, um dich sechs Blätter (am Tag) oder Sternbilder (in der Nacht) mit Name und Stufenwort, außen die Bereiche; was noch keine XP hat, steht blass als „unentdeckt“. |
 | Ein Attribut antippen | Rechts (am Handy darunter) die Tafel: Stufe, XP, Balken und „Stufe n beginnt bei … XP: 100 × (n−1)^1,6“. |
 | Einen gelebten Bereich antippen | Er rückt in die Mitte, seine Unterbereiche erscheinen; „Zurück“ oder die Mitte führt ins Ich. |
 | Modus der App auf dunkel stellen | Dieselbe Welt als Nachthimmel, gleiche Plätze und Zahlen. |

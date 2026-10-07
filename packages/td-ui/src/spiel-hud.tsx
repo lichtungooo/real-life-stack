@@ -1,28 +1,39 @@
-// Das HUD des Real Life Game, das erste Widget (DEFINITION 14.8, Timo am
-// 04.10.2026): *"Du bist hier in deinem Spiel, wie levelst du dein Leben."*
+// Die Kapsel und die fünf Räume des Real Life Game (DEFINITION 14.14, Schritt 3;
+// davor das HUD aus 14.8). Timo am 06.10.2026: *"Wir brauchen was, wo die
+// Menschen so ein Aha-Effekt haben."*
 //
-// Unten mittig die Stufe des Lebens und der Balken bis zur nächsten. Ein Tipp
-// öffnet das große Fenster mit Quest-Log, Skilltree und Charakter; man wischt
-// zwischen den Reitern wie im Menü eines Rollenspiels. Die Reiter sind die
-// Bausteine aus `spiel-bausteine.tsx`, dieselben wie auf dem Gamification Dashboard.
+// Unten mittig eine Kapsel: der Stufenring des Lebens und die eine Quest, die
+// man gerade verfolgt. Antippen öffnet das Blatt „Heute für dich“, Hochziehen
+// öffnet gleich die Welt. Das große Fenster trägt fünf Räume an festen Plätzen:
+// Weg, Tagebuch, Ich in der Mitte, Netz, Gefährten. Gerechnet wird in td-core;
+// hier wird nur gezeigt.
 
-import { useRef, useState } from "react"
-import { Award, ScrollText, Sparkles, Sprout, X } from "lucide-react"
+import { useRef, useState, type ReactNode } from "react"
+import { BookOpen, ChevronUp, Compass, Network, Sprout, Users, X } from "lucide-react"
 import { Dialog, DialogContent, DialogTitle } from "@real-life-stack/toolkit"
-import type { Bereich, Erfolg, Item, Spielstand } from "@trustdonation/core"
-import { Balken, CharakterBaustein, QuestLogBaustein, type SpielPerson } from "./spiel-bausteine"
-import { SpielWelt } from "./spiel-welt"
+import { WELT_ATTRIBUTE, rechenweg, type Bereich, type Erfolg, type Item, type Quest, type QuestEintrag, type Spielstand } from "@trustdonation/core"
+import { Abschnitt, AbzeichenUndItems, QuestLogBaustein, type SpielPerson } from "./spiel-bausteine"
+import { FormZeichen, SpielWelt } from "./spiel-welt"
 
 export { SpielWelt }
 
-// Der Raum „Ich“ (DEFINITION 14.14) zeigt Leben und Bereiche als Welt; Skilltree
-// und Attribute gehen darin auf. Abzeichen und Items bleiben unter „Erfolge“.
-const REITER = [
+/** Die fünf Räume, an festen Plätzen; „Ich“ steht in der Mitte (14.14). */
+export const RAEUME = [
+  { id: "weg", titel: "Weg", icon: Compass },
+  { id: "tagebuch", titel: "Tagebuch", icon: BookOpen },
   { id: "ich", titel: "Ich", icon: Sprout },
-  { id: "log", titel: "Quest-Log", icon: ScrollText },
-  { id: "charakter", titel: "Erfolge", icon: Award },
+  { id: "netz", titel: "Netz", icon: Network },
+  { id: "gefaehrten", titel: "Gefährten", icon: Users },
 ] as const
-type ReiterId = (typeof REITER)[number]["id"]
+export type RaumId = (typeof RAEUME)[number]["id"]
+
+/** Wer meine Taten bestätigt hat, mit Namen aus der App. */
+export interface GefaehrteAnzeige {
+  id: string
+  name: string
+  taten: number
+  zuletzt: string
+}
 
 export interface SpielHudProps {
   stand: Spielstand
@@ -30,84 +41,244 @@ export interface SpielHudProps {
   paketName: string
   /** Die Bereiche des Pakets, als Baum über `eltern`. */
   bereiche: readonly Bereich[]
-  /** Ohne Anmeldung lädt das HUD zum Mitspielen ein. */
+  /** Ohne Anmeldung lädt die Kapsel zum Mitspielen ein. */
   angemeldet: boolean
   /** Eine Quest im Panel öffnen. */
   zurQuest?: (questId: string) => void
-  /** Bild und Name aus dem Profil, für den Charakter; null ohne Anmeldung. */
+  /** Bild und Name aus dem Profil; null ohne Anmeldung. */
   person?: SpielPerson | null
   /** Die eigenen Erfolge des Space (`Group.data.erfolge`), additiv zum Katalog. */
   eigeneErfolge?: readonly Erfolg[]
   /** Die eigenen Items des Space (`Group.data.items`), additiv zum Katalog (14.11). */
   eigeneItems?: readonly Item[]
+  /** Quests, die ich jetzt annehmen kann (`naechsteQuests`). */
+  naechste?: readonly Quest[]
+  /** Wer meine Taten bestätigt hat (`gefaehrten`), mit Namen. */
+  gefaehrten?: readonly GefaehrteAnzeige[]
 }
 
-/** Das große Fenster mit drei Reitern; Wischen nach links und rechts wechselt sie. */
-export function SpielFenster({ stand, paketName, bereiche, zurQuest, person, eigeneErfolge, eigeneItems, offen, onOffen }: SpielHudProps & { offen: boolean; onOffen: (an: boolean) => void }) {
-  const [reiter, setReiter] = useState<ReiterId>("ich")
-  const start = useRef<{ x: number; y: number } | null>(null)
-  const index = REITER.findIndex((r) => r.id === reiter)
-  const wechseln = (schritt: number) => setReiter(REITER[(index + schritt + REITER.length) % REITER.length].id)
+/** Die Quest, die man verfolgt: die jüngste angenommene oder gemeldete; sonst die erste aus „Als Nächstes“. */
+export function verfolgteQuest(stand: Spielstand, naechste: readonly Quest[] = []): { quest: Quest; art: "offen" | "naechste" } | null {
+  const offen = [...stand.quests].reverse().find((e) => e.stand === "angenommen" || e.stand === "gemeldet")
+  if (offen) return { quest: offen.quest, art: "offen" }
+  return naechste[0] ? { quest: naechste[0], art: "naechste" } : null
+}
+
+/** Der Stufenring: die Stufe in der Mitte, der Weg zur nächsten als Bogen. */
+function StufenRing({ stufe, anteil, gross = false }: { stufe: number; anteil: number; gross?: boolean }) {
+  const r = 17
+  const umfang = 2 * Math.PI * r
+  return (
+    <span className={`relative flex shrink-0 items-center justify-center ${gross ? "h-14 w-14" : "h-11 w-11"}`}>
+      <svg viewBox="0 0 44 44" className="absolute inset-0 h-full w-full -rotate-90" aria-hidden>
+        <circle cx="22" cy="22" r={r} fill="none" stroke="currentColor" strokeOpacity={0.15} strokeWidth={4} />
+        <circle cx="22" cy="22" r={r} fill="none" stroke="currentColor" strokeWidth={4} strokeLinecap="round" strokeDasharray={`${umfang * Math.min(1, Math.max(0, anteil))} ${umfang}`} />
+      </svg>
+      <span className={`font-bold tabular-nums ${gross ? "text-lg" : "text-sm"}`}>{stufe}</span>
+    </span>
+  )
+}
+
+const RAUM_FARBE = "border-[#E4D9C2] bg-[#F7F2E6] text-[#2B3326] dark:border-white/10 dark:bg-[#101A2E] dark:text-[#F3EBDD]"
+
+/** Das große Fenster mit den fünf Räumen. */
+export function SpielFenster(p: SpielHudProps & { offen: boolean; onOffen: (an: boolean) => void; raum: RaumId; onRaum: (r: RaumId) => void }) {
+  const { stand, paketName, bereiche, person, offen, onOffen, raum, onRaum } = p
+  const leben = stand.leben.gesamt
+  const zurQuest = (id: string) => { onOffen(false); p.zurQuest?.(id) }
   return (
     <Dialog open={offen} onOpenChange={onOffen}>
       <DialogContent showCloseButton={false} aria-describedby={undefined}
-        className="flex h-[92dvh] w-[96vw] max-w-5xl flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl"
-        onPointerDown={(e) => { start.current = { x: e.clientX, y: e.clientY } }}
-        onPointerUp={(e) => {
-          const s = start.current
-          start.current = null
-          if (!s) return
-          const dx = e.clientX - s.x
-          // In der Welt gehört Wischen dem Bild; dort wechselt man über die Reiter.
-          if (reiter !== "ich" && Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(e.clientY - s.y)) wechseln(dx < 0 ? 1 : -1)
-        }}>
+        className="flex h-[94dvh] w-[96vw] max-w-5xl flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl">
         {/* Papier am Tag, Nacht im Dunkeln: der Kopf gehört zur Welt (14.14). */}
-        <header className="flex items-center gap-3 border-b border-[#E4D9C2] bg-[#F7F2E6] px-5 py-4 text-[#2B3326] dark:border-white/10 dark:bg-[#101A2E] dark:text-[#F3EBDD]">
+        <header className={`flex items-center gap-3 border-b px-4 py-3 ${RAUM_FARBE}`}>
+          <StufenRing stufe={leben.stufe} anteil={leben.anteil} />
           <div className="min-w-0 flex-1">
-            <DialogTitle className="text-lg font-bold">Stufe {stand.leben.gesamt.stufe} im Leben</DialogTitle>
-            <p className="text-xs opacity-75">{stand.leben.gesamt.xp.toLocaleString("de-DE")} XP · {stand.leben.gesamt.stufeBreite - stand.leben.gesamt.inStufe} bis zur nächsten Stufe</p>
+            <DialogTitle className="text-base font-bold">Stufe {leben.stufe} im Leben</DialogTitle>
+            <p className="text-xs opacity-75">{leben.xp.toLocaleString("de-DE")} XP · {(leben.stufeBreite - leben.inStufe).toLocaleString("de-DE")} bis zur nächsten Stufe</p>
           </div>
           <button type="button" onClick={() => onOffen(false)} aria-label="Schließen" className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10"><X className="h-5 w-5" /></button>
         </header>
-        <div role="tablist" aria-label="Spiel" className="flex gap-1 border-b px-3 py-2">
-          {REITER.map((r) => (
-            <button key={r.id} type="button" role="tab" aria-selected={reiter === r.id} onClick={() => setReiter(r.id)}
-              className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm ${reiter === r.id ? "bg-foreground font-semibold text-background" : "text-muted-foreground hover:bg-muted"}`}>
-              <r.icon className="h-4 w-4" /> {r.titel}
-            </button>
-          ))}
+        <div role="tabpanel" tabIndex={0} aria-label={RAEUME.find((r) => r.id === raum)?.titel} className="flex-1 overflow-y-auto p-4 outline-none focus-visible:ring-2 focus-visible:ring-[#3D7A45] sm:p-5">
+          {raum === "weg" && <WegRaum {...p} zurQuest={zurQuest} />}
+          {raum === "tagebuch" && <TagebuchRaum stand={stand} eigeneErfolge={p.eigeneErfolge} eigeneItems={p.eigeneItems} zurQuest={zurQuest} />}
+          {raum === "ich" && <SpielWelt stand={stand} bereiche={bereiche} paketName={paketName} person={person} />}
+          {raum === "netz" && <SpielWelt stand={stand} bereiche={bereiche} paketName={paketName} person={person} netz />}
+          {raum === "gefaehrten" && <GefaehrtenRaum gefaehrten={p.gefaehrten ?? []} />}
         </div>
-        {/* tabIndex: Ein scrollbarer Bereich ohne Knöpfe (Charakter, Skilltree) muss mit der Tastatur erreichbar sein (axe). */}
-        <div role="tabpanel" tabIndex={0} aria-label={REITER[index].titel} className="flex-1 overflow-y-auto p-5 outline-none focus-visible:ring-2 focus-visible:ring-amber-600">
-          {reiter === "log" && <QuestLogBaustein stand={stand} eigeneErfolge={eigeneErfolge} eigeneItems={eigeneItems} zurQuest={(id) => { onOffen(false); zurQuest?.(id) }} />}
-          {reiter === "ich" && <SpielWelt stand={stand} bereiche={bereiche} paketName={paketName} person={person} />}
-          {reiter === "charakter" && <CharakterBaustein stand={stand} paketName={paketName} person={person} eigeneErfolge={eigeneErfolge} eigeneItems={eigeneItems} />}
-        </div>
+        {/* Die Räume unten, unter dem Daumen; „Ich“ in der Mitte. */}
+        <nav aria-label="Räume" className={`border-t px-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-1.5 ${RAUM_FARBE}`}>
+          <div role="tablist" aria-label="Räume" className="mx-auto grid max-w-xl grid-cols-5 gap-1">
+            {RAEUME.map((r) => (
+              <button key={r.id} type="button" role="tab" aria-selected={raum === r.id} onClick={() => onRaum(r.id)}
+                className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[11px] font-medium transition-colors ${raum === r.id ? "bg-[#2B3326] text-[#F7F2E6] dark:bg-[#F3EBDD] dark:text-[#101A2E]" : "opacity-75 hover:bg-black/5 hover:opacity-100 dark:hover:bg-white/10"}`}>
+                <r.icon className={r.id === "ich" ? "h-5 w-5" : "h-4 w-4"} aria-hidden /> {r.titel}
+              </button>
+            ))}
+          </div>
+        </nav>
       </DialogContent>
     </Dialog>
   )
 }
 
-/** Das HUD: schwebend unten mittig, über allem, was im Space steht. */
+/** Weg: was als Nächstes kommt, was offen ist, was abgeschlossen ist, und die Erfolge. */
+function WegRaum({ stand, naechste = [], eigeneErfolge, eigeneItems, zurQuest }: SpielHudProps & { zurQuest: (id: string) => void }) {
+  return (
+    <div className="mx-auto flex max-w-2xl flex-col gap-6">
+      <Abschnitt titel="Als Nächstes für dich">
+        {naechste.length === 0
+          ? <p className="text-sm text-muted-foreground">Gerade wartet keine neue Quest auf dich. Auf der Karte und im Kalender findest du mehr.</p>
+          : <ul className="flex flex-col gap-2">{naechste.map((q) => <QuestZeile key={q.id} titel={q.titel} unten={q.ort ?? q.zeit ?? ""} onClick={() => zurQuest(q.id)} />)}</ul>}
+      </Abschnitt>
+      <QuestLogBaustein stand={stand} eigeneErfolge={eigeneErfolge} eigeneItems={eigeneItems} zurQuest={zurQuest} />
+    </div>
+  )
+}
+
+/** Tagebuch: jede bestätigte Tat als Erinnerung, mit dem, was sie gebracht hat; dazu Abzeichen und Andenken. */
+function TagebuchRaum({ stand, eigeneErfolge, eigeneItems, zurQuest }: { stand: Spielstand; eigeneErfolge?: readonly Erfolg[]; eigeneItems?: readonly Item[]; zurQuest: (id: string) => void }) {
+  const taten = [...stand.quests].reverse().filter((e) => e.stand === "bestaetigt" && e.wertung)
+  return (
+    <div className="mx-auto flex max-w-2xl flex-col gap-6">
+      <Abschnitt titel="Deine Taten">
+        {taten.length === 0
+          ? <p className="text-sm text-muted-foreground">Jede bestätigte Quest schreibt hier eine Seite: was du getan hast und wo es dich hat wachsen lassen.</p>
+          : <ul className="flex flex-col gap-3">{taten.map((e) => <Tat key={e.teilnahme.id} eintrag={e} zurQuest={zurQuest} />)}</ul>}
+      </Abschnitt>
+      <AbzeichenUndItems stand={stand} eigeneErfolge={eigeneErfolge} eigeneItems={eigeneItems} />
+    </div>
+  )
+}
+
+/** Eine Seite im Tagebuch: Titel, XP, wohin sie floss, und auf Wunsch der Rechenweg. */
+function Tat({ eintrag, zurQuest }: { eintrag: QuestEintrag; zurQuest: (id: string) => void }) {
+  const [weg, setWeg] = useState(false)
+  const w = eintrag.wertung!
+  const anteile = WELT_ATTRIBUTE.filter((a) => (w.leben as Record<string, number>)[a.id] > 0)
+  return (
+    <li className="flex flex-col gap-2 rounded-2xl bg-[#F7F2E6] p-4 text-[#2B3326] ring-1 ring-[#E4D9C2] dark:bg-[#18263F] dark:text-[#F3EBDD] dark:ring-white/10">
+      <div className="flex items-baseline justify-between gap-3">
+        <button type="button" onClick={() => zurQuest(eintrag.quest.id)} className="min-w-0 truncate text-left font-semibold underline-offset-2 hover:underline">{eintrag.quest.titel}</button>
+        <button type="button" onClick={() => setWeg((x) => !x)} aria-expanded={weg} className="shrink-0 rounded-full px-2 py-1 text-sm font-semibold tabular-nums hover:bg-black/5 dark:hover:bg-white/10">{w.xp.toLocaleString("de-DE")} XP</button>
+      </div>
+      <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
+        {anteile.map((a) => (
+          <li key={a.id} className="flex items-center gap-1">
+            <svg viewBox="-12 -12 24 24" className="h-3.5 w-3.5" aria-hidden><FormZeichen form={a.form} s={9} farbe="currentColor" /></svg>
+            {a.name} +{(w.leben as Record<string, number>)[a.id].toLocaleString("de-DE")}
+          </li>
+        ))}
+      </ul>
+      {weg && <p className="text-xs opacity-80">{rechenweg(w)}</p>}
+    </li>
+  )
+}
+
+/** Gefährten: wer meine Taten bestätigt hat, die meisten gemeinsamen zuerst. */
+function GefaehrtenRaum({ gefaehrten }: { gefaehrten: readonly GefaehrteAnzeige[] }) {
+  return (
+    <div className="mx-auto flex max-w-2xl flex-col gap-4">
+      <Abschnitt titel="Wer dich gesehen hat">
+        {gefaehrten.length === 0
+          ? <p className="text-sm text-muted-foreground">Wer eine deiner Taten bestätigt, wird hier dein Gefährte, mit allem, was ihr zusammen getan habt.</p>
+          : (
+            <ul className="flex flex-col gap-2">
+              {gefaehrten.map((g) => (
+                <li key={g.id} className="flex items-center gap-3 rounded-2xl bg-muted/50 px-4 py-3">
+                  <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#3D7A45] font-semibold text-white dark:bg-[#97CF8F] dark:text-[#101A2E]">{anfang(g.name)}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium">{g.name}</span>
+                    <span className="block truncate text-xs text-muted-foreground">{g.taten === 1 ? "eine gemeinsame Tat" : `${g.taten} gemeinsame Taten`} · zuletzt: {g.zuletzt}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+      </Abschnitt>
+    </div>
+  )
+}
+
+function QuestZeile({ titel, unten, onClick, rechts }: { titel: string; unten?: string; onClick: () => void; rechts?: ReactNode }) {
+  return (
+    <li>
+      <button type="button" onClick={onClick} className="flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl bg-muted/60 px-4 py-3 text-left hover:bg-muted">
+        <span className="min-w-0">
+          <span className="block truncate font-medium">{titel}</span>
+          {unten && <span className="block truncate text-xs text-muted-foreground">{unten}</span>}
+        </span>
+        {rechts}
+      </button>
+    </li>
+  )
+}
+
+function anfang(name: string): string {
+  return name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase() || "?"
+}
+
+/** Die Kapsel unten mittig, das Blatt „Heute für dich“ und das große Fenster. */
 export function SpielHud(p: SpielHudProps) {
-  const [offen, setOffen] = useState(false)
+  const [blatt, setBlatt] = useState(false)
+  const [fenster, setFenster] = useState(false)
+  const [raum, setRaum] = useState<RaumId>("ich")
+  const start = useRef<number | null>(null)
   const leben = p.stand.leben.gesamt
+  const verfolgt = verfolgteQuest(p.stand, p.naechste)
+  const oeffnen = (r: RaumId) => { setRaum(r); setBlatt(false); setFenster(true) }
   return (
     <>
       {/* Abstände wie Antons Plus-Knopf (CreateFab): auf dem Handy über der unteren Leiste, ab md am Rand;
-          die Mitte rechnet ein offenes Panel heraus, damit das HUD neben ihm steht. */}
-      <button type="button" onClick={() => setOffen(true)} aria-label={`Spielstand öffnen: Stufe ${leben.stufe}`}
-        style={{ left: "calc((100% - var(--adaptive-panel-edge-right, 0px)) / 2)" }}
-        className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-30 flex w-56 -translate-x-1/2 flex-col gap-1.5 rounded-2xl bg-card/95 px-4 py-2.5 text-left shadow-xl shadow-black/15 ring-1 ring-black/5 backdrop-blur transition-[left] duration-300 ease-out hover:bg-card md:bottom-[calc(1rem+env(safe-area-inset-bottom))] dark:ring-white/10">
-        <span className="flex items-center justify-between gap-2 text-sm">
-          <span className="flex items-center gap-1.5 font-semibold"><Sparkles className="h-4 w-4 text-amber-600" /> Stufe {leben.stufe}</span>
-          <span className="text-xs text-muted-foreground">
-            {!p.angemeldet ? "Mitspielen" : p.stand.wartend > 0 ? `${p.stand.wartend} wartet` : `${leben.xp.toLocaleString("de-DE")} XP`}
+          die Mitte rechnet ein offenes Panel heraus, damit die Kapsel neben ihm steht. */}
+      <div style={{ left: "calc((100% - var(--adaptive-panel-edge-right, 0px)) / 2)" }}
+        className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-30 -translate-x-1/2 transition-[left] duration-300 ease-out md:bottom-[calc(1rem+env(safe-area-inset-bottom))]">
+        <button type="button" onClick={() => setBlatt(true)} aria-label={`Spielstand öffnen: Stufe ${leben.stufe}`} aria-haspopup="dialog"
+          // Hochziehen öffnet gleich die Welt (14.14).
+          onPointerDown={(e) => { start.current = e.clientY }}
+          onPointerUp={(e) => { const s = start.current; start.current = null; if (s !== null && s - e.clientY > 40) { e.preventDefault(); oeffnen("ich") } }}
+          className={`flex w-72 max-w-[calc(100vw-2rem)] touch-none items-center gap-3 rounded-full border py-1.5 pl-1.5 pr-4 text-left shadow-xl shadow-black/15 ${RAUM_FARBE}`}>
+          <StufenRing stufe={leben.stufe} anteil={leben.anteil} />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-semibold">
+              {!p.angemeldet ? "Mitspielen" : verfolgt ? verfolgt.quest.titel : "Heute für dich"}
+            </span>
+            <span className="block truncate text-xs opacity-70">
+              {!p.angemeldet ? "Jede bestätigte Quest zählt" : p.stand.wartend > 0 ? `${p.stand.wartend} wartet auf Bestätigung` : verfolgt?.art === "offen" ? "du verfolgst" : verfolgt ? "als Nächstes" : `${leben.xp.toLocaleString("de-DE")} XP`}
+            </span>
           </span>
-        </span>
-        <Balken stand={leben} beschriftung={`Stufe ${leben.stufe}, Fortschritt zur nächsten`} />
-      </button>
-      <SpielFenster {...p} offen={offen} onOffen={setOffen} />
+          <ChevronUp className="h-4 w-4 shrink-0 opacity-70" aria-hidden />
+        </button>
+      </div>
+
+      <Dialog open={blatt} onOpenChange={setBlatt}>
+        <DialogContent showCloseButton={false} aria-describedby={undefined}
+          className={`bottom-0 top-auto flex max-h-[80dvh] w-full max-w-lg translate-y-0 flex-col gap-4 overflow-y-auto rounded-b-none rounded-t-[1.75rem] border p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:max-w-lg ${RAUM_FARBE}`}>
+          <div className="flex items-center gap-3">
+            <StufenRing stufe={leben.stufe} anteil={leben.anteil} gross />
+            <div className="min-w-0 flex-1">
+              <DialogTitle className="text-lg font-bold">Heute für dich</DialogTitle>
+              <p className="text-xs opacity-75">Stufe {leben.stufe} im Leben · noch {(leben.stufeBreite - leben.inStufe).toLocaleString("de-DE")} XP bis zur nächsten</p>
+            </div>
+            <button type="button" onClick={() => setBlatt(false)} aria-label="Schließen" className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10"><X className="h-5 w-5" /></button>
+          </div>
+          <ul className="flex flex-col gap-2">
+            {verfolgt?.art === "offen" && <QuestZeile titel={verfolgt.quest.titel} unten="du verfolgst" onClick={() => { setBlatt(false); p.zurQuest?.(verfolgt.quest.id) }} />}
+            {(p.naechste ?? []).slice(0, 3).map((q) => <QuestZeile key={q.id} titel={q.titel} unten={q.ort ?? q.zeit ?? "als Nächstes"} onClick={() => { setBlatt(false); p.zurQuest?.(q.id) }} />)}
+            {!verfolgt && <li className="text-sm opacity-75">Gerade wartet nichts auf dich. Auf der Karte und im Kalender findest du Quests.</li>}
+          </ul>
+          <nav aria-label="Räume" className="grid grid-cols-5 gap-1">
+            {RAEUME.map((r) => (
+              <button key={r.id} type="button" onClick={() => oeffnen(r.id)}
+                className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-2xl text-[11px] font-medium hover:bg-black/5 dark:hover:bg-white/10">
+                <r.icon className={r.id === "ich" ? "h-6 w-6" : "h-5 w-5"} aria-hidden /> {r.titel}
+              </button>
+            ))}
+          </nav>
+        </DialogContent>
+      </Dialog>
+
+      <SpielFenster {...p} offen={fenster} onOffen={setFenster} raum={raum} onRaum={setRaum} />
     </>
   )
 }

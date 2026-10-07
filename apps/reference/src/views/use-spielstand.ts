@@ -11,6 +11,7 @@ import {
   TEILNAHME_PRAEDIKAT,
   beispielBestaetigungAus,
   erfolgeAusSpace,
+  gefaehrten as gefaehrtenAus,
   itemsAusSpace,
   questAus,
   spielstand,
@@ -38,18 +39,20 @@ export function useMeinSpielstand() {
   const eigeneErfolge = useMemo(() => erfolgeAusSpace(spaceDaten?.erfolge).eigene, [spaceDaten?.erfolge])
   const eigeneItems = useMemo(() => itemsAusSpace(spaceDaten?.items).eigene, [spaceDaten?.items])
 
-  const stand = useMemo(() => {
+  const { stand, gefaehrten } = useMemo(() => {
     const quests = (questItems ?? []).map((i) => questAus(i.id, i.data as Record<string, unknown>, i.createdBy ?? null)).filter(vorhanden)
     const alle: Bestaetigung[] = [...bestaetigungen, ...records.map(beispielBestaetigungAus).filter(vorhanden)]
-    return spielstand({
+    const eingabe = {
       person: ich?.id ?? "",
       quests,
       teilnahmen: records.map(teilnahmeAusRecord).filter(vorhanden),
       bestaetigungen: alle,
       eigene: eigeneTaetigkeiten,
       beispielwelt: ohneBestaetiger,
-    })
+    }
+    // Die Gefährten aus denselben Bestätigungen wie der Spielstand (14.14).
+    return { stand: spielstand(eingabe), gefaehrten: gefaehrtenAus(eingabe) }
   }, [questItems, records, bestaetigungen, ich, ohneBestaetiger, eigeneTaetigkeiten])
 
-  return { stand, ich: ich ?? null, eigeneErfolge, eigeneItems }
+  return { stand, gefaehrten, ich: ich ?? null, eigeneErfolge, eigeneItems }
 }
