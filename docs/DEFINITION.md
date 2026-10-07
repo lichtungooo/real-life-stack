@@ -1677,6 +1677,70 @@ Er sieht die Bausteine, die er gewählt hat, in seiner Reihenfolge. Timo am 01.1
 
 **Gebaut am 04.10.2026:** in td-core `gamification-anordnung.ts` (`GAMIFICATION_BAUSTEINE`, `gamificationAnordnung`, `gamificationReihenfolge`, `gamificationWahlNeu`, `gamificationWahlAus`, `verschieben`, `einordnen`); in td-ui „Anpassen“ in `gamification-dashboard.tsx` mit `wahl` und `onWahl`; in der App `views/gamification-dashboard-view.tsx` mit dem Speicher des Browsers unter `td:gamification-dashboard:<space>:<mensch>`. Tests: `tests/gamification-anordnung.test.ts`, `src/gamification-dashboard.test.tsx`, Browser `e2e-td/gamification-dashboard.spec.ts` (TESTPLAN F5). **Wunsch an Anton:** ein privater Ort für Einstellungen je Mensch, der über Geräte synchronisiert, etwa eine Capability `PreferencesCapable` mit `get/observe/updatePreferences(namespace)`.
 
+### 14.14 Die Spielwelt: Herbarium am Tag, Himmel in der Nacht
+
+**Frage, die dieser Abschnitt beantwortet:** Was folgt daraus, dass ein Mensch sein Spiel öffnet: was sieht er, wie bewegt er sich darin, und was zeigt ihm eine bestätigte Tat?
+
+Timo am 06.10.2026: *„Das, was wir haben, ist wirklich nur platt … Wir brauchen was, wo die Menschen so ein Aha-Effekt haben … boah, geil, das ist mein Leben. Yeah, da mache ich weiter.“* Grundlage: sechs Recherchen und der Bericht `10-vision/…/07-Gamification-Recherche/10-SPIEL-OBERFLAECHE.md`, drei gezeichnete Wege auf der Leinwand https://claude.ai/artifact/Bu2pGZW4QXpu8JHxy3rdqb. Timo wählte am 07.10.2026 die Mischung: **Herbarium im hellen Modus, Himmel im dunklen, dieselben sechs Formen.**
+
+Heute zeigt das Spiel seine Rechnung als Listen mit Balken (HUD, großes Fenster, Dashboard). Die Rechnung bleibt, wie sie ist (14.5 bis 14.11). Neu ist, wie sie sich zeigt: **eine Welt mit zwei Gesichtern.** Am Tag ein Herbarium auf Papier: in der Mitte die Lebensblüte mit sechs Blättern, um sie wachsen die Bereiche als Zweige mit Blättern und Früchten. In der Nacht derselbe Aufbau als Himmel: sechs Sternbilder um das Ich, die Bereiche als Sternketten. Gleiche Plätze, gleiche Formen, gleiche Zahlen; nur die Haut wechselt mit dem Modus der App.
+
+#### Eintrag: die Welt (eine Quelle, td-core `spiel-welt.ts`)
+
+| Feld | Schicht | Zweck |
+|---|---|---|
+| je Lebens-Attribut `form` | td-core | ein Zeichen, das als Blütenblatt und als Stern lesbar ist: Seele **Spirale**, Bewusstsein **Ring**, Geist **Raute**, Körper **Dreieck**, Soziales **Paar** (zwei Kreise), Gemeinschaft **Gruppe** (drei Punkte) |
+| je Lebens-Attribut `platz` | td-core | fester Winkel im Kreis, im Uhrzeigersinn ab oben: Seele, Bewusstsein, Geist, Körper, Soziales, Gemeinschaft. Die inneren oben, die äußeren unten |
+| je Lebens-Attribut `farbe.tag`, `farbe.nacht` | td-core | aus der Recherche (Herbarium hell, Himmel dunkel), je mindestens 3 : 1 zum Grund; nie Farbe allein, immer mit Form, Name und Platz |
+| je Lebens-Attribut `worte` | td-core | fünf Stufenwörter für die Stufen 1 bis 4, 5 bis 9, 10 bis 19, 20 bis 34, ab 35 (Liste unten); ab 35 bleibt das Wort, die Zahl wächst weiter |
+| `ebenen` | td-core | wie viele Ebenen der Bereiche zugleich offen stehen: **zwei** |
+| Anordnung der Bereiche | td-core | radial um die Mitte, aus dem Baum des Spielpakets (`bereichsKette`), Winkel und Abstand aus `d3-hierarchy`; jeder Bereich hält seinen Platz, solange das Paket gleich bleibt |
+| Darstellung Tag und Nacht | td-ui | `@trustdonation/ui/spiel-welt`, eine Komponente, zwei Häute (`tag`, `nacht`), gezeichnet als SVG |
+
+**Stufenwörter (Vorschlag, Timo entscheidet die Wörter):**
+
+| Attribut | 1–4 | 5–9 | 10–19 | 20–34 | ab 35 |
+|---|---|---|---|---|---|
+| Seele | suchend | offen | warm | gütig | leuchtend |
+| Bewusstsein | bemerkend | aufmerksam | achtsam | gegenwärtig | hellsichtig |
+| Geist | neugierig | lernend | wach | klar | weise |
+| Körper | regsam | kräftig | ausdauernd | stark | unermüdlich |
+| Soziales | freundlich | nahbar | verbunden | vertraut | herzlich |
+| Gemeinschaft | dabei | mitwirkend | tragend | verbindend | wegbereitend |
+
+#### Was man sieht und tut
+
+1. **Die Kapsel unten mittig** ersetzt das HUD: Stufenring der Lebensstufe, darin die eine verfolgte Quest. Antippen öffnet das Blatt **„Heute für dich“** (bis zu drei Quests aus „Als Nächstes“). Hochziehen öffnet die **fünf Räume** an festen Plätzen: **Weg** (Quests), **Tagebuch** (bestätigte Taten als Erinnerungen), **Ich** (Mitte), **Netz** (die Bereiche groß), **Gefährten**. Auf dem Rechner kommt das Spiel als eigener Raum, die Kopfzeile der App bleibt.
+2. **Der Raum „Ich“:** in der Mitte das Licht des Menschen (Profilbild, darum ein Kranz aus den sechs Farben; die zwei stärksten Attribute prägen ihn; darunter ein Band mit einem Zeichen je Erfolg). Um ihn die sechs Attribute mit Stufenwort, kleiner Zahl und einem Satz, der **Stimme**, aus den letzten bestätigten Taten. Außen die Bereiche zwei Ebenen tief, Größe nach XP.
+3. **Tiefer gehen:** Tippen auf einen Bereich rückt ihn in die Mitte und zeigt seine nächsten zwei Ebenen; die Mitte führt zurück. Vier bis zehn Ebenen bleiben so lesbar, ohne alles auf einmal.
+4. **Der offene Rand:** Bereiche ohne XP neben gelebten stehen als **Silhouette mit Namen** (blasse Knospe, blasser Stern), dahinter Nebel. Was weiter weg liegt, zeigt der Nebel nicht. Ein neues Spielpaket wächst außen an.
+5. **Jede Zahl erklärt sich:** Tippen auf eine Zahl zeigt ihren Weg, für eine Tat `10 × h × (K + G + S + I)` mit den Werten, für eine Stufe die Schwelle aus `xpFuerStufe`.
+6. **Gefährten:** wer meine Taten bestätigt hat, mit der Zahl gemeinsamer Taten und der jüngsten Erinnerung („Mit Anna: das Hochbeet im Oktober“). Am Tag als Vögel an den Zweigen, in der Nacht als kleine Sterne, verbunden mit der Tat.
+7. **Eine Tat fließt:** Wird eine Teilnahme bestätigt, zeigt die Welt beim nächsten Öffnen den Weg der XP von unten nach oben: neues Blatt oder neuer Stern am Bereich, das Licht wandert die Kette hinauf, dann in die Attribute, mit kleinen Marken (+168, +80 …). Steigt eine Stufe, schreibt sich das neue Wort. Taucht ein Nachbar aus dem Nebel auf, erscheint er zuletzt. Antippen springt ans Ende. Mit reduzierter Bewegung (Systemeinstellung oder eigener Schalter) steht statt des Flugs eine kurze Liste.
+
+#### Regeln
+
+1. **Eine Quelle je Frage:** Formen, Plätze, Farben und Wörter stehen allein in `spiel-welt.ts`; die Zahlen kommen allein aus `spielstand` (14.6). Die Welt rechnet nichts selbst; ein Test hält fest, dass die Anzeige dieselben Stufen zeigt wie `stufeAus`.
+2. **Was eine Tat bewirkt hat, wird gerechnet, nie gespeichert:** der Spielstand mit und ohne die zuletzt bestätigte Teilnahme, der Unterschied ist die Kaskade. Gesehen merkt sich der Browser je Mensch (wie die Wahl im Dashboard).
+3. **Zwei Ebenen, nie mehr:** Die Welt zeigt höchstens zwei Ebenen der Bereiche offen und die Silhouetten der direkten Nachbarn.
+4. **Unbekanntes bleibt sichtbar:** Ein Bereich ohne Platz im Paket oder ein unbekanntes Attribut erscheint mit neutraler Form und seinem Namen, nie gar nicht.
+5. **Weiße Mechanik bleibt:** Nichts welkt, nichts verfällt; ruht ein Bereich, ruht er still. Keine Ranglisten, keine Vergleiche, keine Serien, kein Zufallspreis, keine Zählung gegen die Zeit. Klang ist anfangs aus.
+6. **Barrierefreiheit:** Jedes Attribut mit Form, Name, Platz und Helligkeit; Text 4,5 : 1, Formen 3 : 1; Knöpfe ab 44 px; die Welt ist auch als Liste bedienbar (Tastatur und Vorlesen), das Bild ist ihre Ergänzung.
+7. **Budget:** Die Welt wird nachgeladen; Layout mit `d3-hierarchy`, Bewegung mit Motion über `LazyMotion`; kein three.js, kein PixiJS, kein Lottie, kein Rive in dieser Fassung.
+8. **Was die Welt nicht trägt:** keine eigene Rechnung, keine Daten anderer Menschen außer Namen und Bild der Gefährten, die ihre Bestätigung ohnehin zeigen; keine Veröffentlichung (die Freigabe im Real Life Profil bleibt ein eigener Schritt, 14.9 Regel 6).
+
+#### Reihenfolge
+
+1. Die Welt in td-core (Formen, Plätze, Farben, Wörter, Anordnung, Kaskade aus dem Unterschied), mit Tests.
+2. Der Raum „Ich“ in beiden Häuten, mit Tiefergehen, Rand und Rechenweg.
+3. Die Kapsel mit „Heute für dich“ und den fünf Räumen; HUD und großes Fenster gehen darin auf. Das Dashboard bleibt als ruhiger Ort.
+4. Die Kaskade nach einer Bestätigung.
+5. Das Licht und das Band am Avatar, die Gefährten.
+
+**Naht:** keine neue. Alles liegt in td-core, td-ui und unserer Bindung `views/spiel-hud-host.tsx`.
+
+**Freigegeben:** Timo, 2026-10-07
+
 ---
 
 ## Teil 15: Die Musik-Werkstatt (Track-Forge als Modul)
