@@ -1871,3 +1871,135 @@ Regeln: Die Musik bleibt beim Menschen (15.5.1); Soulseek lädt auf seinen Rechn
 **Naht:** keine neue (Registerzeile in der vorhandenen Schicht).
 
 **Freigegeben:** Timo, 2026-10-05
+
+## Teil 16: Die Steuer-Werkstatt (Steuer als Modul)
+
+**Frage, die dieser Abschnitt beantwortet:** Was folgt daraus, dass ein Space die Steuer-Werkstatt führt?
+
+Timo am 07.10.2026: *"Lass uns sowas bauen wie Taxfix … Da ist mein Ordner, da sind meine ganzen Sachen drin, oder überprüfe noch meine E-Mails. Hol die ganzen Anhänge raus … und dann machen wir mit einem Klick sozusagen die Steuer."* Und: *"Ist natürlich super für NGOs, für Organisationen, die unsere Plattform nutzen."* Und: *"Es ist wichtig, dass es sehr, sehr usability-freundlich ist."*
+
+Vorlage ist der Lauf vom selben Tag: die Rechnung 2025 und 2026 für Kollektiv Lichtung e.V. Eli hat vier Postfächer durchsucht, Rechnungen geholt, Spenden über die offene Schnittstelle von Open Collective gezogen, 19 Kontoauszüge ausgelesen, jeden Auszug auf den Cent mit seinem Kontostand abgeglichen und die Einnahmen-Überschuss-Rechnung in der Form des Vorjahrs aufgestellt. Die Werkzeuge dazu liegen heute als Skripte in `D:\Documents\60-69 System\61 Prozess\` (`email_suche.py`, `euer_lichtung.py`).
+
+Die Werkstatt hat zwei Teile, wie TrackForge (Teil 15): **die Fläche im Space** und **den Werkstatt-Dienst auf dem eigenen Rechner**. Der Grund ist derselbe und hier noch härter: Belege, Kontoauszüge, Postfach-Zugänge und das ELSTER-Zertifikat gehören dem Menschen oder dem Verein. Ein Browser liest kein Postfach über IMAP und kein PDF auf der Platte, und ELSTERs Schnittstelle ERiC ist eine Programmbibliothek, die nur auf dem Rechner läuft. **Die Unterlagen verlassen dabei nie den Rechner.**
+
+Der Lauf hat fünf Schritte, jeder ist ein Werkzeug: **Sammeln → Sichten → Fragen → Rechnen → Erklären.** Der eine Klick, von dem Timo spricht, ist die Freigabe am Ende: Der Mensch sieht das Ganze und gibt es frei.
+
+### 16.1 Der Registereintrag
+
+Eine Zeile in der vorhandenen Schicht `trustdonation` in `apps/reference/src/module-register.tsx` (Naht schon eingetragen).
+
+| Feld | Wert | Grund |
+|---|---|---|
+| `id` | `steuer` | ASCII, zugleich URL-Segment |
+| `label` | Steuer-Werkstatt | Anzeigename |
+| `icon` | `Receipt` | |
+| `enabledByDefault` | `false` | Ein Space wählt sie bewusst |
+| `fill` / `frame` | `bleed` / `bare` | volle Breite wie TrackForge |
+| `presents` | **leer** | In der ersten Fassung keine Sicht auf Items |
+
+### 16.2 Woher die Felder kommen
+
+**Die eine Quelle für Formulare, Felder, Kennzahlen und Prüfregeln ist ELSTER selbst.** Mit dem kostenlosen Entwickler-Zugang (Hersteller-ID) liefert ELSTER zu ERiC für jede Erklärungsart die Schemata mit allen Feldern, Kennzahlen und Plausibilitätsprüfungen, jedes Jahr neu gepflegt. Der Dienst liest sie ein; daraus entstehen Fragen, Ausfüllzettel und später das Senden.
+
+Masken anderer Programme (Taxfix, WISO, Steuerbot) nehmen wir als **Vorbild für die Bedienung**, nie als Quelle für Felder: Ihre Oberflächen sind geschützt, sie liefern keine lesbare Felddefinition, und sie veralten mit jedem Steuerjahr.
+
+Bis der Zugang steht (die Registrierung prüft einige Tage), tragen die amtlichen Vordrucke des Bundesfinanzministeriums (öffentlich, mit Zeilen und Kennzahlen) die Stufe 1. Der Code des eingestellten Steuerlotsen (`digitalservicebund/erica`, offen, archiviert) zeigt, wie andere die Schemata gelesen haben.
+
+### 16.3 Wie es sich bedient: fragen statt Formular
+
+Nach dem Vorbild von Taxfix: **Der Mensch sieht nie ein ELSTER-Formular.** Er beantwortet Fragen in klarer Sprache, eine nach der anderen, und sieht nur, was ihn betrifft. Die Kennzahlen stehen dahinter.
+
+- Was die Werkstatt aus den Unterlagen schon weiß, fragt sie nicht. Sie zeigt es zur Bestätigung („Hetzner, 309,79 €, Hosting. Stimmt das?“).
+- Jede Frage trägt ihren Grund und ein Beispiel („Wir fragen, weil die Zahlung an die Gerichtskasse über das Vereinskonto lief.“).
+- Fortschritt ist sichtbar: „Noch 3 Fragen bis zur EÜR 2025.“
+- Jede Antwort lässt sich zurücknehmen, bis der Mensch freigibt.
+- Am Handy dieselbe Folge, eine Frage je Blatt.
+
+### 16.4 Wer steuert: der Mandant
+
+Ein **Mandant** ist, wofür die Erklärung entsteht: ein Verein, ein Mensch, eine Firma. Er lebt im Dienst auf dem Rechner, nie im Space.
+
+| Angabe | Beispiel | Wofür |
+|---|---|---|
+| Name, Art | Kollektiv Lichtung e.V., Verein | Erklärungsart |
+| Steuernummer, Finanzamt | 26 227 15871, Kassel | Zuordnung, Erklärung |
+| Konten | IBAN des Vereinskontos | Zuordnung der Auszüge |
+| Ablageordner | `30-39 Verein\31 Kollektiv Lichtung eV` | Sammeln, Ablegen |
+| Postfächer | Namen aus der Zugangsdatei | Sammeln |
+| offene Quellen | Open Collective `lichtung-kassel-geilebach` | Sammeln |
+| Zuordnungsregeln | „Hetzner → Hosting“ | Sichten |
+| Vorjahr | Übertrag 126,52 € | Anschluss |
+| ELSTER-Zertifikat | Pfad zur `.pfx`, nie die Datei im Space | Stufe 2 |
+
+**Zugehörigkeit entscheidet die Nummer, nie der Dateiname.** Ein Kontoauszug gehört zu dem Mandanten, dessen Kontonummer in seinem Kopf steht; ein Bescheid zu dem, dessen Steuernummer er trägt. Am 07.10.2026 lagen 16 Auszüge eines Privatkontos im Vereinsordner, weil ihr Name „Lichtung“ trug.
+
+### 16.5 Der Werkstatt-Dienst
+
+Ein eigener Dienst auf dem Rechner, `http://127.0.0.1:8766`, nur von diesem Rechner erreichbar, eigenes Repo `lichtungooo/steuer-werkstatt` (Python, aus den Skripten vom 07.10. herausgelöst). Dieselben Werkzeuge stehen als **MCP-Server** bereit, damit ein Agent die Werkstatt führt.
+
+| Werkzeug | Schritt | Was | Schreibt |
+|---|---|---|---|
+| `mandanten`, `mandant_einstellen` | | Mandanten lesen und anlegen | nur die Einstellung |
+| `bestand` | Sammeln | was für ein Jahr da ist und was fehlt | nein |
+| `sammeln` | Sammeln | Ablageordner, Postfächer, offene Quellen; legt ab nach `JJJJ-MM-TT_Absender_Thema` | nur in den Ablageordner |
+| `auszuege_lesen` | Sichten | Kontoauszüge → Buchungen; **jede Kette von Kontoständen geht auf den Cent auf**, sonst steht der Auszug als Fehler da | nein |
+| `zuordnen` | Sichten | je Buchung Kategorie und Beleg, mit Grund | nein |
+| `fragen` | Fragen | die nächste Frage, die nur der Mensch beantworten kann | nein |
+| `antworten` | Fragen | Antwort festhalten, auf Wunsch als Regel | nur die Regeln |
+| `rechnen` | Rechnen | EÜR je Jahr: Einnahmen, Ausgaben, neutral, Übertrag | nur die EÜR-Datei |
+| `ausfuellzettel` | Erklären | Werte je Formular, Zeile und Kennzahl zum Übertragen | nur der Zettel |
+
+### 16.6 Was man sieht
+
+Zwei Flächen, beide nach dem Bild von TrackForge (Leisten oben, eine Scrollfläche, ein Knopf unten):
+
+| Fläche | Was |
+|---|---|
+| **Der Weg** (Start) | Mandant und Jahr, die fünf Schritte als Pfad mit Stand, darunter die nächste Frage groß. Ein Hauptknopf je nach Stand: „Unterlagen sammeln“, „3 Fragen beantworten“, „EÜR 2025 aufstellen“, „Ausfüllzettel öffnen“ |
+| **Die Buchungen** (für den Überblick) | Tabelle des Jahres: Datum, Betrag, Gegenüber, Kategorie, Beleg, Grund; Filter Alle · ohne Beleg · offen · neutral; Inspektor als Side Peek mit dem Beleg als Vorschau |
+
+**Fehlt der Dienst,** zeigt die Fläche den Download und zwei Schritte zum Start (wie 15.2).
+
+### 16.7 Die KI im Widget
+
+Die Werkstatt bietet der KI ihre Werkzeuge an (13.11): `bestand`, `zuordnen`, `fragen`, `rechnen`, `ausfuellzettel` ohne Rückfrage; `sammeln` und `antworten` nur nach Erlaubnis. Beispiele: „Was fehlt mir für 2025?“, „Hol die Rechnungen aus den Postfächern“, „Warum ist Hetzner im Oktober so hoch?“
+
+**Die KI erklärt und schlägt vor, der Mensch entscheidet.** Software, die erklärt und ausfüllt, darf jeder anbieten; persönliche Steuerberatung für andere ist Steuerberatern vorbehalten. Darum nennt die KI zu jedem Vorschlag den Grund, und jede Zuordnung, die eine Frage war, trägt die Antwort des Menschen.
+
+### 16.8 Die eine Quelle
+
+| Was | Wo |
+|---|---|
+| Formulare, Felder, Kennzahlen, Prüfregeln | ELSTER-Schemata, eingelesen im Dienst (bis dahin die amtlichen Vordrucke) |
+| Kategorien und Rechenregeln der EÜR, die Fragen | **ein** Register im Dienst; die Fläche wiederholt keine Regel |
+| Zuordnungsregeln eines Mandanten | seine Einstellung im Dienst |
+| die Werkzeug-Liste | ein Register im Dienst; Schnittstelle und MCP leiten sich daraus ab |
+| Formen der Antworten (Buchung, Frage, EÜR) | `packages/steuer-core` (TypeScript, UI-frei) |
+| die Fläche | `packages/steuer-ui`, ohne trustdonation-Abhängigkeit |
+| die Adresse des Dienstes | im Browser (`localStorage`), Vorgabe `127.0.0.1:8766` |
+
+### 16.9 Regeln
+
+1. **Die Unterlagen bleiben beim Menschen.** Kein Beleg, kein Auszug, kein Zugang geht in den Space oder auf einen Server.
+2. **Das Original bleibt.** Sammeln legt Kopien ab, Löschen nie.
+3. **Das Konto ist die Wahrheit.** Jede Kette von Kontoständen geht auf den Cent auf, sonst rechnet die Werkstatt nicht weiter.
+4. **Neutral ist eine eigene Spalte.** Darlehen und Durchläufe stehen sichtbar neben Einnahmen und Ausgaben.
+5. **Eine fehlende Werkstatt degradiert sichtbar** (wie 15.5.3).
+6. **Unbekanntes bleibt erhalten:** eine Buchungsart, ein Feld, eine Kategorie, die die Fläche nicht kennt, erscheint als „weitere Angabe“.
+7. **Keine Bewertungen.** Keine „Steuer-Note“, keine Punkte.
+8. **Was die Werkstatt nicht trägt:** keine Belege im Netz, keine Passwörter oder Zertifikate im Browser, kein Senden an ELSTER in Stufe 1, keine Beratung im Namen eines Steuerberaters, keine Felder aus fremden Programmen, kein Item-Typ in der ersten Fassung.
+9. Kein `did:key`, kein JWS, kein Yjs.
+
+### 16.10 Stufen, je mit eigener Freigabe
+
+1. **Stufe 1, der Lotse (diese Freigabe):** Dienst mit Sammeln, Sichten, Fragen, Rechnen, Ausfüllzettel; beide Flächen; KI-Angebot. Erster echter Fall: Kollektiv Lichtung 2025.
+2. **Stufe 2, Senden:** ERiC im Dienst. Timo stößt die Entwickler-Registrierung bei ELSTER an.
+3. **Stufe 3, der Verein:** Zuwendungsbestätigungen aus den Spenden, Kassenbericht für die Mitgliederversammlung als Item, Anschluss an das CRM.
+
+### 16.11 Reihenfolge
+
+1. Repo `steuer-werkstatt`: Werkzeug-Register, Schnittstelle, MCP, Tests mit den echten Zahlen vom 07.10. (2025: Einnahmen 534,22 €, Ausgaben 643,38 €, Ergebnis −109,16 €; 2026 bis Juni: neutral 26,28 €).
+2. `steuer-core` und `steuer-ui`: der Weg, die Buchungen, KI-Angebot, Registerzeile, Durchgang.
+3. Installer und Download wie TrackForge.
+
+**Naht:** keine neue (Registerzeile in der vorhandenen Schicht).
