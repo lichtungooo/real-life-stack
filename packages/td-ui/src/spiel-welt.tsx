@@ -20,7 +20,10 @@ import {
   weltAttribut,
   weltZurueck,
   xpFuerStufe,
+  rechenweg,
   type Bereich,
+  type Kaskade,
+  type QuestEintrag,
   type Spielpaket,
   type Spielstand,
   type StufenStand,
@@ -108,9 +111,25 @@ export interface SpielWeltProps {
   person?: SpielPerson | null
   /** Der Raum „Netz“: dieselbe Welt ohne Attribute, die Bereiche groß (14.14). */
   netz?: boolean
+  /** Was seit dem letzten Blick neu bestätigt ist (14.14, Schritt 4); die Welt zeigt, wie es fließt. */
+  kaskade?: { kaskade: Kaskade; neu: readonly QuestEintrag[] } | null
+  /** Der Mensch hat die Kaskade gesehen. */
+  onGesehen?: () => void
 }
 
-export function SpielWelt({ stand, paketName, bereiche, person, netz = false }: SpielWeltProps) {
+/** Ein Schritt der Kaskade, an seinem Ort in der Welt. */
+type KaskadenSchrittBild =
+  | { art: "bereich"; id: string; name: string; x: number; y: number; plus: number; von: [number, number] | null; zuIch: [number, number] | null }
+  | { art: "attribut"; id: string; name: string; x: number; y: number; plus: number; von: [number, number]; farbe: string; wortAlt: string; wortNeu: string; stufeAlt: number; stufeNeu: number }
+  | { art: "neu"; id: string; name: string; x: number; y: number }
+
+const TAKT = 650
+
+function wenigerBewegung(): boolean {
+  return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+}
+
+export function SpielWelt({ stand, paketName, bereiche, person, netz = false, kaskade = null, onGesehen }: SpielWeltProps) {
   const haut = useHaut()
   const g = WELT_GRUND[haut]
   const [ref, breite] = useBreite<HTMLDivElement>()
@@ -133,6 +152,51 @@ export function SpielWelt({ stand, paketName, bereiche, person, netz = false }: 
   const tiefer = (k: WeltKnoten) => { if (k.tiefer && k.zustand === "gelebt") { setFokus(k.id); setWahl(null) } else setWahl({ art: "bereich", knoten: k }) }
   const taste = (f: () => void) => (e: KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); f() } }
   const zurueck = () => { setFokus(weltZurueck(paket, fokus)); setWahl(null) }
+
+  // Die Kaskade (14.14, Schritt 4): von unten nach oben, Schritt für Schritt; Antippen springt ans Ende.
+  const zeigtKaskade = Boolean(kaskade && !anordnung.mitte && !netz)
+  const schritte = useMemo<KaskadenSchrittBild[]>(() => {
+    if (!kaskade || anordnung.mitte || netz) return []
+    const je = new Map(anordnung.knoten.map((k) => [k.id, k]))
+    const aus: KaskadenSchrittBild[] = []
+    // Der Weg des Lichts: vom Zweig zum Ast, vom Ast in das Bild in der Mitte, von dort in die Attribute.
+    let letzte: { id: string; x: number; y: number } | null = null
+    for (const b of kaskade.kaskade.bereiche) {
+      const k = je.get(b.id)
+      if (!k) continue
+      const [x, y] = punkt(k.winkel, abstand(k))
+      const von: [number, number] | null = letzte && je.get(letzte.id)?.eltern === k.id ? [letzte.x, letzte.y] : null
+      const zuIch: [number, number] | null = k.ebene === 1 ? punkt(k.winkel, ICH + 10) : null
+      aus.push({ art: "bereich", id: k.id, name: k.name, x, y, plus: b.plus, von, zuIch })
+      letzte = { id: k.id, x, y }
+    }
+    for (const s of kaskade.kaskade.leben) {
+      const w = weltAttribut(s.id, s.name)
+      const [x, y] = punkt(w.winkel, ATTRIBUT_RADIUS)
+      aus.push({
+        art: "attribut", id: s.id, name: s.name, x, y, plus: s.plus, von: punkt(w.winkel, ICH + 10), farbe: w.farbe[haut],
+        wortAlt: stufenwort(s.id, s.vorher.stufe), wortNeu: stufenwort(s.id, s.nachher.stufe), stufeAlt: s.vorher.stufe, stufeNeu: s.nachher.stufe,
+      })
+    }
+    const erstmals = new Set(kaskade.kaskade.erstmals)
+    for (const k of anordnung.knoten) {
+      if (k.zustand === "silhouette" && k.eltern && erstmals.has(k.eltern)) {
+        const [x, y] = punkt(k.winkel, abstand(k))
+        aus.push({ art: "neu", id: k.id, name: k.name, x, y })
+      }
+    }
+    return aus
+  }, [kaskade, anordnung, netz, haut]) // eslint-disable-line react-hooks/exhaustive-deps
+  const [schritt, setSchritt] = useState(0)
+  useEffect(() => {
+    if (!zeigtKaskade) return
+    if (wenigerBewegung()) { setSchritt(schritte.length); return }
+    setSchritt(0)
+    const uhr = setInterval(() => setSchritt((s) => { if (s >= schritte.length) { clearInterval(uhr); return s } return s + 1 }), TAKT)
+    return () => clearInterval(uhr)
+  }, [zeigtKaskade, schritte.length])
+  const kaskadeFertig = schritt >= schritte.length
+  const funke = haut === "tag" ? "#B7791F" : "#F3D27A"
 
   const sterne = useMemo(() => staubAus(ids.length + 7), [ids])
   const nebelId = `nebel-${ids}`
@@ -226,8 +290,47 @@ export function SpielWelt({ stand, paketName, bereiche, person, netz = false }: 
             )
           })}
 
+          {/* Die Kaskade: Funken, Linien und Marken, Schritt für Schritt */}
+          {zeigtKaskade && (
+            <g aria-hidden pointerEvents="none">
+              <style>{`
+                @keyframes tdFunke { from { opacity: 0; transform: scale(0.3) } to { opacity: 1; transform: scale(1) } }
+                @keyframes tdLinie { from { stroke-dashoffset: 600 } to { stroke-dashoffset: 0 } }
+                @keyframes tdMarke { from { opacity: 0; transform: translateY(12px) } to { opacity: 1; transform: translateY(0) } }
+                @keyframes tdPuls { 0%, 100% { opacity: 0.35 } 50% { opacity: 1 } }
+                .td-funke { transform-box: fill-box; transform-origin: center; animation: tdFunke 420ms ease-out both }
+                .td-linie { stroke-dasharray: 600; animation: tdLinie 520ms ease-out both }
+                .td-marke { transform-box: fill-box; animation: tdMarke 420ms ease-out both }
+                .td-puls { animation: tdPuls 1400ms ease-in-out infinite }
+                @media (prefers-reduced-motion: reduce) { .td-funke, .td-linie, .td-marke, .td-puls { animation: none } }
+              `}</style>
+              {schritte.slice(0, schritt).map((s) => {
+                if (s.art === "neu") {
+                  return <circle key={`k-${s.id}`} className="td-puls" cx={s.x} cy={s.y} r={14} fill="none" stroke={funke} strokeWidth={2.5} />
+                }
+                const farbe = s.art === "attribut" ? s.farbe : funke
+                return (
+                  <g key={`k-${s.id}`}>
+                    {s.von && <line className="td-linie" x1={s.von[0]} y1={s.von[1]} x2={s.x} y2={s.y} stroke={farbe} strokeWidth={4} strokeLinecap="round" opacity={0.85} />}
+                    {s.art === "bereich" && s.zuIch && <line className="td-linie" x1={s.x} y1={s.y} x2={s.zuIch[0]} y2={s.zuIch[1]} stroke={farbe} strokeWidth={4} strokeLinecap="round" opacity={0.85} />}
+                    <circle className="td-funke" cx={s.x} cy={s.y} r={s.art === "attribut" ? 30 : 22} fill={farbe} opacity={0.28} filter={`url(#${glanzId})`} />
+                    <circle className="td-funke" cx={s.x} cy={s.y} r={s.art === "attribut" ? 26 : 16} fill="none" stroke={farbe} strokeWidth={3} />
+                    <text className="td-marke" x={s.x} y={s.y - (s.art === "attribut" ? 40 : 30)} textAnchor="middle" fontSize={schrift * 1.05} fontWeight={700}
+                      fill={farbe} stroke={g.grund} strokeWidth={schrift * 0.35} paintOrder="stroke">+{zahl(s.plus)}</text>
+                  </g>
+                )
+              })}
+            </g>
+          )}
+
           {/* Der Nebel am Rand */}
           <circle r={R} fill={`url(#${nebelId})`} pointerEvents="none" />
+
+          {/* Solange die Kaskade läuft, springt ein Tipp ans Ende. */}
+          {zeigtKaskade && !kaskadeFertig && (
+            <rect x={-R} y={-R} width={2 * R} height={2 * R} fill="transparent" role="button" tabIndex={0} aria-label="Alles zeigen"
+              onClick={() => setSchritt(schritte.length)} onKeyDown={taste(() => setSchritt(schritte.length))} className="cursor-pointer outline-none" />
+          )}
 
           {/* Die Mitte: das Licht des Menschen, oder der Bereich, in dem man steht */}
           {netz && !anordnung.mitte
@@ -264,7 +367,10 @@ export function SpielWelt({ stand, paketName, bereiche, person, netz = false }: 
         )}
       </div>
 
-      <Tafel stand={stand} wahl={wahl} stimme={stimme} person={person} fokusName={anordnung.mitte?.name ?? null} haut={haut} />
+      {zeigtKaskade && kaskade
+        ? <KaskadenTafel kaskade={kaskade.kaskade} neu={kaskade.neu} schritte={schritte} schritt={schritt} haut={haut}
+            onAlles={() => setSchritt(schritte.length)} onFertig={() => onGesehen?.()} />
+        : <Tafel stand={stand} wahl={wahl} stimme={stimme} person={person} fokusName={anordnung.mitte?.name ?? null} haut={haut} />}
     </div>
   )
 }
@@ -305,6 +411,52 @@ function Tafel({ stand, wahl, stimme, person, fokusName, haut }: { stand: Spiels
   return (
     <aside aria-live="polite" className="flex w-full flex-col gap-3 rounded-[1.5rem] bg-card p-5 shadow-sm ring-1 ring-black/5 lg:w-80 lg:self-start dark:ring-white/10">
       {inhalt}
+    </aside>
+  )
+}
+
+/** Die Tafel während der Kaskade: welche Tat, ihr Rechenweg, und was gewachsen ist, im Takt der Welt. */
+function KaskadenTafel({ kaskade, neu, schritte, schritt, haut, onAlles, onFertig }: {
+  kaskade: Kaskade; neu: readonly QuestEintrag[]; schritte: readonly KaskadenSchrittBild[]; schritt: number; haut: Haut; onAlles: () => void; onFertig: () => void
+}) {
+  const fertig = schritt >= schritte.length
+  const gezeigt = schritte.slice(0, schritt)
+  const lebenAuf = kaskade.gesamt.nachher.stufe > kaskade.gesamt.vorher.stufe
+  return (
+    <aside aria-live="polite" aria-label="Neu bestätigt" className="flex w-full flex-col gap-3 rounded-[1.5rem] bg-card p-5 shadow-sm ring-1 ring-black/5 lg:w-80 lg:self-start dark:ring-white/10">
+      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Neu bestätigt</p>
+      <ul className="flex flex-col gap-2">
+        {neu.map((q) => (
+          <li key={q.teilnahme.id}>
+            <p className="font-semibold">{q.quest.titel}</p>
+            {q.wertung && <p className="text-xs text-muted-foreground">{rechenweg(q.wertung)}</p>}
+          </li>
+        ))}
+      </ul>
+      <ul className="flex flex-col gap-1.5 text-sm">
+        {gezeigt.map((s) => (
+          <li key={s.id} className="flex items-center gap-2">
+            {s.art === "attribut"
+              ? <svg viewBox="-12 -12 24 24" className="h-4 w-4 shrink-0" aria-hidden><FormZeichen form={weltAttribut(s.id).form} s={9} farbe={weltAttribut(s.id).farbe[haut]} /></svg>
+              : <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-foreground/60" />}
+            {s.art === "neu"
+              ? <span><strong>{s.name}</strong> tritt aus dem Nebel</span>
+              : s.art === "attribut" && s.stufeNeu > s.stufeAlt
+                ? <span><strong>{s.name}</strong> +{zahl(s.plus)} · steigt auf Stufe {s.stufeNeu}{s.wortNeu !== s.wortAlt ? `: jetzt ${s.wortNeu}` : ""}</span>
+                : <span><strong>{s.name}</strong> +{zahl(s.plus)}</span>}
+          </li>
+        ))}
+      </ul>
+      {fertig && (
+        <p className="rounded-2xl bg-muted/50 px-4 py-3 text-sm">
+          {lebenAuf ? <>Stufe <strong>{kaskade.gesamt.nachher.stufe}</strong> im Leben. </> : null}
+          +{zahl(kaskade.gesamt.plus)} XP für dein Leben.
+        </p>
+      )}
+      <button type="button" onClick={fertig ? onFertig : onAlles}
+        className="min-h-11 rounded-full bg-foreground px-5 text-sm font-semibold text-background hover:opacity-90">
+        {fertig ? "Weiter" : "Alles zeigen"}
+      </button>
     </aside>
   )
 }

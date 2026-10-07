@@ -39,7 +39,7 @@ export function useMeinSpielstand() {
   const eigeneErfolge = useMemo(() => erfolgeAusSpace(spaceDaten?.erfolge).eigene, [spaceDaten?.erfolge])
   const eigeneItems = useMemo(() => itemsAusSpace(spaceDaten?.items).eigene, [spaceDaten?.items])
 
-  const { stand, gefaehrten } = useMemo(() => {
+  const { stand, gefaehrten, eingabe } = useMemo(() => {
     const quests = (questItems ?? []).map((i) => questAus(i.id, i.data as Record<string, unknown>, i.createdBy ?? null)).filter(vorhanden)
     const alle: Bestaetigung[] = [...bestaetigungen, ...records.map(beispielBestaetigungAus).filter(vorhanden)]
     const eingabe = {
@@ -51,8 +51,9 @@ export function useMeinSpielstand() {
       beispielwelt: ohneBestaetiger,
     }
     // Die Gefährten aus denselben Bestätigungen wie der Spielstand (14.14).
-    return { stand: spielstand(eingabe), gefaehrten: gefaehrtenAus(eingabe) }
+    return { stand: spielstand(eingabe), gefaehrten: gefaehrtenAus(eingabe), eingabe }
   }, [questItems, records, bestaetigungen, ich, ohneBestaetiger, eigeneTaetigkeiten])
 
-  return { stand, gefaehrten, ich: ich ?? null, eigeneErfolge, eigeneItems }
+  // `eingabe`: was den Spielstand ergibt; die Kaskade rechnet daraus „vorher“ (14.14, Schritt 4).
+  return { stand, gefaehrten, eingabe, ich: ich ?? null, eigeneErfolge, eigeneItems }
 }

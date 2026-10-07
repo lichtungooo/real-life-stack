@@ -1745,6 +1745,8 @@ Heute zeigt das Spiel seine Rechnung als Listen mit Balken (HUD, großes Fenster
 
 **Schritt 3 gebaut am 07.10.2026:** Die Kapsel ersetzt das HUD (`SpielHud` in `spiel-hud.tsx`): Stufenring und verfolgte Quest (`verfolgteQuest`: die jüngste angenommene oder gemeldete, sonst die erste aus `naechsteQuests`); Antippen öffnet das Blatt „Heute für dich“, Hochziehen die Welt. Das Fenster trägt die fünf Räume (`RAEUME`) unten unter dem Daumen: Weg (Als Nächstes, Quest-Log, Erfolge), Tagebuch (Taten mit Rechenweg, Abzeichen und Items über `AbzeichenUndItems`), Ich, Netz (`SpielWelt netz`), Gefährten (`gefaehrten` aus `use-spielstand.ts`, Namen aus den Mitgliedern des Space). Das Gamification Dashboard bleibt der ruhige Ort.
 
+**Schritt 4 gebaut am 07.10.2026:** Die Kaskade. Die Bindung `spiel-hud-daten.tsx` merkt sich je Space und Mensch, welche bestätigten Quests gesehen sind (`td:spiel-gesehen:<space>:<mensch>`; beim ersten Mal gilt alles schon Bestätigte als gesehen) und rechnet mit `kaskadeSeit` aus den Eingaben des Spielstands, was neu ist. Die Kapsel zeigt „Neu“ und führt in die Welt; `SpielWelt` legt eine Schicht mit Funken, Lichtlinien (Zweig zum Ast, Ast ins Bild, Bild in die Attribute) und Marken darüber, im Takt von 650 ms, CSS-Animationen ohne Bibliothek, mit `prefers-reduced-motion` sofort am Ende. Die Tafel „Neu bestätigt“ nennt Tat, Rechenweg, Gewachsenes und Stufen. Die Teilnahme trägt seit Schritt 3 ihre Zeit (`zeit`, `nachZeit`).
+
 ---
 
 ## Teil 15: Die Musik-Werkstatt (Track-Forge als Modul)

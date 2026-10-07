@@ -11,7 +11,7 @@
 import { useRef, useState, type ReactNode } from "react"
 import { BookOpen, ChevronUp, Compass, Network, Sprout, Users, X } from "lucide-react"
 import { Dialog, DialogContent, DialogTitle } from "@real-life-stack/toolkit"
-import { WELT_ATTRIBUTE, rechenweg, type Bereich, type Erfolg, type Item, type Quest, type QuestEintrag, type Spielstand } from "@trustdonation/core"
+import { WELT_ATTRIBUTE, rechenweg, type Bereich, type Erfolg, type Item, type Kaskade, type Quest, type QuestEintrag, type Spielstand } from "@trustdonation/core"
 import { Abschnitt, AbzeichenUndItems, QuestLogBaustein, type SpielPerson } from "./spiel-bausteine"
 import { FormZeichen, SpielWelt } from "./spiel-welt"
 
@@ -55,6 +55,10 @@ export interface SpielHudProps {
   naechste?: readonly Quest[]
   /** Wer meine Taten bestätigt hat (`gefaehrten`), mit Namen. */
   gefaehrten?: readonly GefaehrteAnzeige[]
+  /** Was seit dem letzten Blick neu bestätigt ist (`kaskadeSeit`, 14.14 Schritt 4). */
+  kaskade?: { kaskade: Kaskade; neu: readonly QuestEintrag[] } | null
+  /** Der Mensch hat die Kaskade gesehen; die App merkt es sich. */
+  onGesehen?: () => void
 }
 
 /** Die Quest, die man verfolgt: die jüngste angenommene oder gemeldete; sonst die erste aus „Als Nächstes“. */
@@ -102,7 +106,7 @@ export function SpielFenster(p: SpielHudProps & { offen: boolean; onOffen: (an: 
         <div role="tabpanel" tabIndex={0} aria-label={RAEUME.find((r) => r.id === raum)?.titel} className="flex-1 overflow-y-auto p-4 outline-none focus-visible:ring-2 focus-visible:ring-[#3D7A45] sm:p-5">
           {raum === "weg" && <WegRaum {...p} zurQuest={zurQuest} />}
           {raum === "tagebuch" && <TagebuchRaum stand={stand} eigeneErfolge={p.eigeneErfolge} eigeneItems={p.eigeneItems} zurQuest={zurQuest} />}
-          {raum === "ich" && <SpielWelt stand={stand} bereiche={bereiche} paketName={paketName} person={person} />}
+          {raum === "ich" && <SpielWelt stand={stand} bereiche={bereiche} paketName={paketName} person={person} kaskade={p.kaskade} onGesehen={p.onGesehen} />}
           {raum === "netz" && <SpielWelt stand={stand} bereiche={bereiche} paketName={paketName} person={person} netz />}
           {raum === "gefaehrten" && <GefaehrtenRaum gefaehrten={p.gefaehrten ?? []} />}
         </div>
@@ -228,6 +232,7 @@ export function SpielHud(p: SpielHudProps) {
   const geschluckt = useRef(false)
   const leben = p.stand.leben.gesamt
   const verfolgt = verfolgteQuest(p.stand, p.naechste)
+  const neu = p.kaskade && p.kaskade.neu.length ? p.kaskade : null
   const oeffnen = (r: RaumId) => { setRaum(r); setBlatt(false); setFenster(true) }
   return (
     <>
@@ -236,18 +241,22 @@ export function SpielHud(p: SpielHudProps) {
       <div style={{ left: "calc((100% - var(--adaptive-panel-edge-right, 0px)) / 2)" }}
         className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-30 -translate-x-1/2 transition-[left] duration-300 ease-out md:bottom-[calc(1rem+env(safe-area-inset-bottom))]">
         <button type="button" aria-label={`Spielstand öffnen: Stufe ${leben.stufe}`} aria-haspopup="dialog"
-          onClick={() => { if (geschluckt.current) { geschluckt.current = false; return } setBlatt(true) }}
+          // Ist etwas neu bestätigt, führt die Kapsel gleich in die Welt, wo es fließt.
+          onClick={() => { if (geschluckt.current) { geschluckt.current = false; return } if (neu) oeffnen("ich"); else setBlatt(true) }}
           // Hochziehen öffnet gleich die Welt (14.14); nur mit der Haupttaste oder dem Finger.
           onPointerDown={(e) => { start.current = e.button === 0 ? e.clientY : null; geschluckt.current = false }}
           onPointerUp={(e) => { const s = start.current; start.current = null; if (s !== null && s - e.clientY > 40) { geschluckt.current = true; oeffnen("ich") } }}
           className={`flex w-72 max-w-[calc(100vw-2rem)] touch-none items-center gap-3 rounded-full border py-1.5 pl-1.5 pr-4 text-left shadow-xl shadow-black/15 ${RAUM_FARBE}`}>
-          <StufenRing stufe={leben.stufe} anteil={leben.anteil} />
+          <span className="relative">
+            <StufenRing stufe={leben.stufe} anteil={leben.anteil} />
+            {neu && <span aria-hidden className="absolute -right-0.5 -top-0.5 h-3 w-3 animate-pulse rounded-full bg-[#B7791F] ring-2 ring-[#F7F2E6] motion-reduce:animate-none dark:bg-[#F3D27A] dark:ring-[#101A2E]" />}
+          </span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-semibold">
-              {!p.angemeldet ? "Mitspielen" : verfolgt ? verfolgt.quest.titel : "Heute für dich"}
+              {neu ? `Neu: ${neu.neu[0].quest.titel}` : !p.angemeldet ? "Mitspielen" : verfolgt ? verfolgt.quest.titel : "Heute für dich"}
             </span>
             <span className="block truncate text-xs opacity-70">
-              {!p.angemeldet ? "Jede bestätigte Quest zählt" : p.stand.wartend > 0 ? `${p.stand.wartend} wartet auf Bestätigung` : verfolgt?.art === "offen" ? "du verfolgst" : verfolgt ? "als Nächstes" : `${leben.xp.toLocaleString("de-DE")} XP`}
+              {neu ? `+${neu.kaskade.gesamt.plus.toLocaleString("de-DE")} XP · ansehen` : !p.angemeldet ? "Jede bestätigte Quest zählt" : p.stand.wartend > 0 ? `${p.stand.wartend} wartet auf Bestätigung` : verfolgt?.art === "offen" ? "du verfolgst" : verfolgt ? "als Nächstes" : `${leben.xp.toLocaleString("de-DE")} XP`}
             </span>
           </span>
           <ChevronUp className="h-4 w-4 shrink-0 opacity-70" aria-hidden />

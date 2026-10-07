@@ -7,7 +7,7 @@
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
 import { afterEach, describe, expect, it } from "vitest"
-import { questAus, SPIELPAKET_MACHER, spielstand, teilnahmeAus } from "@trustdonation/core"
+import { kaskadeSeit, questAus, SPIELPAKET_MACHER, spielstand, teilnahmeAus } from "@trustdonation/core"
 import { SpielHud, SpielWelt, verfolgteQuest } from "@trustdonation/ui/spiel-hud"
 
 ;(globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -107,5 +107,27 @@ describe("Der Raum „Ich“", () => {
     const neu = document.querySelector<HTMLButtonElement>('button[aria-label^="Spielstand öffnen"]')!
     act(() => { neu.dispatchEvent(zug("pointerdown", 300)); neu.dispatchEvent(zug("pointerup", 298)); neu.click() })
     expect(titel()).toEqual(["Heute für dich"])
+  })
+
+  it("die Kaskade erzählt, was die Tat bewirkt hat, und meldet „gesehen“ (14.14, Schritt 4)", () => {
+    const quests = [questAus("q1", { title: "Hochbeet für die Grundschule", taetigkeit: "hochbeet-bauen@1", stunden: 4 })!]
+    const teilnahmen = [teilnahmeAus("t1", { quest: "q1", person: "mira", stand: "gemeldet", rolle: "traegt" })!]
+    const eingabe = { person: "mira", quests, teilnahmen, bestaetigungen: [{ subjectId: "t1", issuerId: "anna", trustLevel: "signed-attested" as const }] }
+    const k = kaskadeSeit(eingabe, new Set())!
+    let gesehen = 0
+    const ort = document.createElement("div")
+    document.body.appendChild(ort)
+    const w = createRoot(ort)
+    wurzeln.push(w)
+    act(() => w.render(<SpielWelt stand={k.nachher} paketName="Macher" bereiche={SPIELPAKET_MACHER.bereiche} kaskade={k} onGesehen={() => { gesehen++ }} />))
+    const tafel = () => document.querySelector('aside[aria-label="Neu bestätigt"]')!
+    expect(tafel().textContent).toContain("Hochbeet für die Grundschule")
+    expect(tafel().textContent).toContain("4 h ×")
+    const knopf = (name: string) => [...tafel().querySelectorAll("button")].find((b) => b.textContent === name)!
+    act(() => knopf("Alles zeigen").click())
+    for (const s of k.kaskade.leben) expect(tafel().textContent).toContain(`${s.name} +${s.plus.toLocaleString("de-DE")}`)
+    expect(tafel().textContent).toContain(`+${k.kaskade.gesamt.plus.toLocaleString("de-DE")} XP für dein Leben`)
+    act(() => knopf("Weiter").click())
+    expect(gesehen).toBe(1)
   })
 })

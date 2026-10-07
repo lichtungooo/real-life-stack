@@ -53,6 +53,22 @@ test.describe("F3. Das HUD", () => {
     // 12 h × (Körper 3 + Geist 2) = 600 XP, Stufe 4 beginnt bei 580.
     const hud = page.getByRole("button", { name: "Spielstand öffnen: Stufe 4" })
     await expect(hud).toBeVisible({ timeout: 10_000 })
+    // Neu bestätigt: Die Kapsel sagt es und führt gleich in die Welt, wo die Tat fließt (14.14, Schritt 4).
+    await expect(hud).toContainText("Neu: ")
+    await hud.click()
+    const kaskade = page.getByRole("complementary", { name: "Neu bestätigt" })
+    await expect(kaskade).toContainText(titel)
+    await expect(kaskade).toContainText("12 h × (Körper 3 + Geist 2")
+    await kaskade.getByRole("button", { name: "Alles zeigen" }).click()
+    await expect(kaskade).toContainText("Körper +360")
+    await expect(kaskade).toContainText("Geist +240")
+    await expect(kaskade).toContainText("Stufe 4 im Leben")
+    await kaskade.getByRole("button", { name: "Weiter" }).click()
+    await expect(kaskade).toHaveCount(0)
+    await page.getByRole("dialog").getByRole("button", { name: "Schließen" }).click()
+    // Gesehen ist gesehen: Die Kapsel zeigt wieder den Alltag.
+    await expect(hud).not.toContainText("Neu: ")
+
     await hud.click()
     // Die Kapsel öffnet das Blatt „Heute für dich“ mit den fünf Räumen (14.14).
     const blatt = page.getByRole("dialog", { name: "Heute für dich" })
