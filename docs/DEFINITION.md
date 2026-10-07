@@ -1872,9 +1872,9 @@ Regeln: Die Musik bleibt beim Menschen (15.5.1); Soulseek lädt auf seinen Rechn
 
 **Freigegeben:** Timo, 2026-10-05
 
-## Teil 16: Die Steuer-Werkstatt (Steuer als Modul)
+## Teil 16: TaxForge, die Steuer-Werkstatt (Steuer als Modul)
 
-**Frage, die dieser Abschnitt beantwortet:** Was folgt daraus, dass ein Space die Steuer-Werkstatt führt?
+**Frage, die dieser Abschnitt beantwortet:** Was folgt daraus, dass ein Space TaxForge führt?
 
 Timo am 07.10.2026: *"Lass uns sowas bauen wie Taxfix … Da ist mein Ordner, da sind meine ganzen Sachen drin, oder überprüfe noch meine E-Mails. Hol die ganzen Anhänge raus … und dann machen wir mit einem Klick sozusagen die Steuer."* Und: *"Ist natürlich super für NGOs, für Organisationen, die unsere Plattform nutzen."* Und: *"Es ist wichtig, dass es sehr, sehr usability-freundlich ist."*
 
@@ -1890,8 +1890,8 @@ Eine Zeile in der vorhandenen Schicht `trustdonation` in `apps/reference/src/mod
 
 | Feld | Wert | Grund |
 |---|---|---|
-| `id` | `steuer` | ASCII, zugleich URL-Segment |
-| `label` | Steuer-Werkstatt | Anzeigename |
+| `id` | `taxforge` | ASCII, zugleich URL-Segment |
+| `label` | TaxForge | Timos Wahl am 07.10.2026, passend zu TrackForge und Real Life Forge |
 | `icon` | `Receipt` | |
 | `enabledByDefault` | `false` | Ein Space wählt sie bewusst |
 | `fill` / `frame` | `bleed` / `bare` | volle Breite wie TrackForge |
@@ -1935,7 +1935,7 @@ Ein **Mandant** ist, wofür die Erklärung entsteht: ein Verein, ein Mensch, ein
 
 ### 16.5 Der Werkstatt-Dienst
 
-Ein eigener Dienst auf dem Rechner, `http://127.0.0.1:8766`, nur von diesem Rechner erreichbar, eigenes Repo `lichtungooo/steuer-werkstatt` (Python, aus den Skripten vom 07.10. herausgelöst). Dieselben Werkzeuge stehen als **MCP-Server** bereit, damit ein Agent die Werkstatt führt.
+Ein eigener Dienst auf dem Rechner, `http://127.0.0.1:8766`, nur von diesem Rechner erreichbar, eigenes Repo `lichtungooo/taxforge` (Python, aus den Skripten vom 07.10. herausgelöst). Dieselben Werkzeuge stehen als **MCP-Server** bereit, damit ein Agent die Werkstatt führt.
 
 | Werkzeug | Schritt | Was | Schreibt |
 |---|---|---|---|
@@ -1998,8 +1998,10 @@ Die Werkstatt bietet der KI ihre Werkzeuge an (13.11): `bestand`, `zuordnen`, `f
 
 ### 16.11 Reihenfolge
 
-1. Repo `steuer-werkstatt`: Werkzeug-Register, Schnittstelle, MCP, Tests mit den echten Zahlen vom 07.10. (2025: Einnahmen 534,22 €, Ausgaben 643,38 €, Ergebnis −109,16 €; 2026 bis Juni: neutral 26,28 €).
+1. Repo `taxforge`: Werkzeug-Register, Schnittstelle, MCP, Tests mit den echten Zahlen vom 07.10. (2025: Einnahmen 534,22 €, Ausgaben 643,38 €, Ergebnis −109,16 €; 2026 bis Juni: neutral 26,28 €).
 2. `steuer-core` und `steuer-ui`: der Weg, die Buchungen, KI-Angebot, Registerzeile, Durchgang.
 3. Installer und Download wie TrackForge.
 
 **Naht:** keine neue (Registerzeile in der vorhandenen Schicht).
+
+**Freigegeben:** Timo, 2026-10-07 (Stufe 1; Name TaxForge)
