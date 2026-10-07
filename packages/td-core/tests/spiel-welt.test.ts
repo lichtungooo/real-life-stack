@@ -133,6 +133,16 @@ describe("Kaskade, Gefährten, Stimme", () => {
     ])
   })
 
+  it("die Zeit ordnet, nicht die Reihenfolge der Records (Kimi, 07.10.2026)", () => {
+    const mitZeit = [
+      { ...teilnahmen[0], zeit: "2026-10-07T10:00:00Z" },
+      { ...teilnahmen[1], zeit: "2026-10-01T10:00:00Z" },
+    ]
+    const s = spielstand({ ...eingabe, teilnahmen: mitZeit })
+    expect(s.quests.map((q) => q.quest.id)).toEqual(["q2", "q1"])
+    expect(gefaehrten({ ...eingabe, teilnahmen: mitZeit })[0]).toEqual({ id: "anna", taten: 2, zuletzt: "Hochbeet für die Grundschule" })
+  })
+
   it("die Stimme nennt das stärkste Attribut und die jüngsten Taten", () => {
     const s = spielstand(eingabe)
     expect(stimme(s)).toMatch(/wächst gerade am stärksten: Löten im Repair-Café, Hochbeet für die Grundschule\.$/)

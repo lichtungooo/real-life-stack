@@ -8,7 +8,7 @@ import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
 import { afterEach, describe, expect, it } from "vitest"
 import { questAus, SPIELPAKET_MACHER, spielstand, teilnahmeAus } from "@trustdonation/core"
-import { SpielWelt, verfolgteQuest } from "@trustdonation/ui/spiel-hud"
+import { SpielHud, SpielWelt, verfolgteQuest } from "@trustdonation/ui/spiel-hud"
 
 ;(globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -88,5 +88,24 @@ describe("Der Raum „Ich“", () => {
     const leer = spielstand({ person: "mira", quests, teilnahmen: [], bestaetigungen: [] })
     expect(verfolgteQuest(leer, [quests[2]])).toEqual({ quest: quests[2], art: "naechste" })
     expect(verfolgteQuest(leer, [])).toBeNull()
+  })
+
+  it("Hochziehen der Kapsel öffnet nur die Welt, ein Klick nur das Blatt (Kimi, 07.10.2026)", () => {
+    const stand = spielstand({ person: "mira", quests: [], teilnahmen: [], bestaetigungen: [] })
+    const ort = document.createElement("div")
+    document.body.appendChild(ort)
+    const w = createRoot(ort)
+    wurzeln.push(w)
+    act(() => w.render(<SpielHud stand={stand} paketName="Macher" bereiche={SPIELPAKET_MACHER.bereiche} angemeldet />))
+    const kapsel = document.querySelector<HTMLButtonElement>('button[aria-label^="Spielstand öffnen"]')!
+    const zug = (art: string, y: number) => new MouseEvent(art, { bubbles: true, clientY: y, button: 0 })
+    act(() => { kapsel.dispatchEvent(zug("pointerdown", 300)); kapsel.dispatchEvent(zug("pointerup", 200)); kapsel.click() })
+    const titel = () => [...document.querySelectorAll('[role="dialog"]')].map((d) => d.querySelector("h2")?.textContent)
+    expect(titel()).toEqual(["Stufe 1 im Leben"])
+    act(() => w.render(<></>))
+    act(() => w.render(<SpielHud stand={stand} paketName="Macher" bereiche={SPIELPAKET_MACHER.bereiche} angemeldet />))
+    const neu = document.querySelector<HTMLButtonElement>('button[aria-label^="Spielstand öffnen"]')!
+    act(() => { neu.dispatchEvent(zug("pointerdown", 300)); neu.dispatchEvent(zug("pointerup", 298)); neu.click() })
+    expect(titel()).toEqual(["Heute für dich"])
   })
 })

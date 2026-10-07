@@ -131,7 +131,9 @@ describe("Teilnahme als Record attends (14.7)", () => {
     ({ id: "r1", predicate, from: "global:mira", to: "item:q1", fields, createdBy: "mira", createdAt: "2026-10-04T10:00:00Z" })
 
   it("liest Person, Quest, Stand und Rolle; fremde Prädikate sind keine Teilnahme", () => {
-    expect(teilnahmeAusRecord(record({ stand: "gemeldet", rolle: "traegt" }))).toEqual({ id: "r1", quest: "q1", person: "mira", stand: "gemeldet", rolle: "traegt" })
+    expect(teilnahmeAusRecord(record({ stand: "gemeldet", rolle: "traegt" }))).toEqual({ id: "r1", quest: "q1", person: "mira", stand: "gemeldet", rolle: "traegt", zeit: "2026-10-04T10:00:00Z" })
+    // Die Zeit des Records trägt sich in die Teilnahme (Kimi, 07.10.2026).
+    expect(teilnahmeAusRecord({ ...record({}), createdAt: "2026-10-07T08:00:00Z" })?.zeit).toBe("2026-10-07T08:00:00Z")
     expect(teilnahmeAusRecord(record({})).stand).toBe("beobachtet")
     expect(teilnahmeAusRecord(record({ stand: "gemeldet" }, "invited"))).toBeNull()
     expect(teilnahmeAusRecord({ ...record({}), to: "global:jan" })).toBeNull()

@@ -12,6 +12,7 @@ import {
   bezeugt,
   LEBENS_ATTRIBUTE,
   SPIELPAKET_MACHER,
+  nachZeit,
   spielstand,
   stufeAus,
   zaehlt,
@@ -234,7 +235,7 @@ export interface Gefaehrte {
   id: string
   /** Wie viele meiner Taten er bestätigt hat. */
   taten: number
-  /** Die jüngste gemeinsame Tat, nach der Reihenfolge der Teilnahmen. */
+  /** Die jüngste gemeinsame Tat, nach der Zeit der Teilnahmen. */
   zuletzt: string
 }
 
@@ -248,7 +249,7 @@ export function gefaehrten(a: {
 }): Gefaehrte[] {
   const questJe = new Map(a.quests.map((q) => [q.id, q]))
   const je = new Map<string, { quests: Set<string>; zuletzt: string }>()
-  for (const t of a.teilnahmen) {
+  for (const t of nachZeit(a.teilnahmen)) {
     if (t.person !== a.person) continue
     const q = questJe.get(t.quest)
     if (!q) continue

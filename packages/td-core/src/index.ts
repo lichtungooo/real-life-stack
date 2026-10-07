@@ -289,6 +289,7 @@ export {
   bereichsXp,
   TEILNAHME_PRAEDIKAT,
   teilnahmeAusRecord,
+  nachZeit,
   beispielBestaetigungAus,
   darfMelden,
   darfBestaetigen,

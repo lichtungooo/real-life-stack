@@ -224,6 +224,8 @@ export function SpielHud(p: SpielHudProps) {
   const [fenster, setFenster] = useState(false)
   const [raum, setRaum] = useState<RaumId>("ich")
   const start = useRef<number | null>(null)
+  // Nach einer Geste feuert der Browser noch einen Klick; den schluckt die Kapsel (Kimi, 07.10.2026).
+  const geschluckt = useRef(false)
   const leben = p.stand.leben.gesamt
   const verfolgt = verfolgteQuest(p.stand, p.naechste)
   const oeffnen = (r: RaumId) => { setRaum(r); setBlatt(false); setFenster(true) }
@@ -233,10 +235,11 @@ export function SpielHud(p: SpielHudProps) {
           die Mitte rechnet ein offenes Panel heraus, damit die Kapsel neben ihm steht. */}
       <div style={{ left: "calc((100% - var(--adaptive-panel-edge-right, 0px)) / 2)" }}
         className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-30 -translate-x-1/2 transition-[left] duration-300 ease-out md:bottom-[calc(1rem+env(safe-area-inset-bottom))]">
-        <button type="button" onClick={() => setBlatt(true)} aria-label={`Spielstand öffnen: Stufe ${leben.stufe}`} aria-haspopup="dialog"
-          // Hochziehen öffnet gleich die Welt (14.14).
-          onPointerDown={(e) => { start.current = e.clientY }}
-          onPointerUp={(e) => { const s = start.current; start.current = null; if (s !== null && s - e.clientY > 40) { e.preventDefault(); oeffnen("ich") } }}
+        <button type="button" aria-label={`Spielstand öffnen: Stufe ${leben.stufe}`} aria-haspopup="dialog"
+          onClick={() => { if (geschluckt.current) { geschluckt.current = false; return } setBlatt(true) }}
+          // Hochziehen öffnet gleich die Welt (14.14); nur mit der Haupttaste oder dem Finger.
+          onPointerDown={(e) => { start.current = e.button === 0 ? e.clientY : null; geschluckt.current = false }}
+          onPointerUp={(e) => { const s = start.current; start.current = null; if (s !== null && s - e.clientY > 40) { geschluckt.current = true; oeffnen("ich") } }}
           className={`flex w-72 max-w-[calc(100vw-2rem)] touch-none items-center gap-3 rounded-full border py-1.5 pl-1.5 pr-4 text-left shadow-xl shadow-black/15 ${RAUM_FARBE}`}>
           <StufenRing stufe={leben.stufe} anteil={leben.anteil} />
           <span className="min-w-0 flex-1">

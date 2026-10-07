@@ -298,6 +298,18 @@ export interface Teilnahme {
   stand: TeilnahmeStand
   /** Allein, mit anderen, oder trägt die Gruppe (leitet an, richtet aus). */
   rolle: Rolle | null
+  /** Wann die Teilnahme entstand (ISO, `createdAt` des Records); ordnet „jüngste“ und Tagebuch (Kimi, 07.10.2026). */
+  zeit?: string | null
+}
+
+/**
+ * Teilnahmen in der Reihenfolge ihrer Entstehung. Die Reihenfolge der Records ist
+ * Sache des Connectors (nach einem Abgleich etwa die Reihenfolge des Dokuments);
+ * die Zeit ist es nicht. Ohne Zeit gilt eine Teilnahme als die älteste; sonst bleibt
+ * die gelieferte Reihenfolge (stabil).
+ */
+export function nachZeit<T extends { zeit?: string | null }>(liste: readonly T[]): T[] {
+  return [...liste].sort((a, b) => (a.zeit ?? "").localeCompare(b.zeit ?? ""))
 }
 
 export function teilnahmeAus(id: string, daten: Roh | null | undefined): Teilnahme | null {
@@ -322,6 +334,7 @@ export interface TeilnahmeRecord {
   from: string
   to: string
   fields?: Record<string, unknown>
+  createdAt?: string
 }
 
 export const TEILNAHME_PRAEDIKAT = "attends"
@@ -337,6 +350,7 @@ export function teilnahmeAusRecord(r: TeilnahmeRecord): Teilnahme | null {
     person: r.from.slice("global:".length),
     stand: STAENDE.includes(f.stand as TeilnahmeStand) ? (f.stand as TeilnahmeStand) : "beobachtet",
     rolle: ROLLEN.includes(rolle as Rolle) ? (rolle as Rolle) : null,
+    zeit: typeof r.createdAt === "string" && r.createdAt ? r.createdAt : null,
   }
 }
 
@@ -480,7 +494,8 @@ export function spielstand(a: {
   let wartend = 0
   const quests: QuestEintrag[] = []
   const gezaehlt = new Set<string>()
-  for (const t of a.teilnahmen) {
+  // In der Reihenfolge der Entstehung: Die Liste der Quests ist damit auch die Zeitleiste (Tagebuch, „jüngste“).
+  for (const t of nachZeit(a.teilnahmen)) {
     if (t.person !== a.person) continue
     const q = questJe.get(t.quest)
     if (!q) continue
