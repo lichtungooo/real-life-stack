@@ -58,6 +58,7 @@ export const ERWEITERUNGEN: readonly ErweiterungsEintrag[] = [
   { id: "ki", art: "modul", erbauer: "Timo Martin und Eli · trustdonation", reife: "beta", beschreibung: "Ein Chat in der Mitte, in den man reinsprechen kann. Die KI arbeitet mit dem MCP-Server des Space, man sieht jeden Schritt, am Ende steht das fertige Profil zum Speichern." },
   { id: "gamification-dashboard", art: "modul", erbauer: "Timo Martin und Eli · trustdonation", reife: "beta", beschreibung: "Dein Real Life Game auf einen Blick: Stufe, Quest-Log, Erfolge, Charakter und Skilltree, dazu die Quests im Space, bei denen die meisten dabei sind." },
   { id: "trackforge", art: "modul", erbauer: "Timo Martin und Eli · trustdonation", reife: "beta", beschreibung: "Räumt deine Musiksammlung auf: Klarnamen, 432 Hz, saubere Tags, Cover, Stil und Jahr. Die Arbeit macht Track-Forge auf deinem Rechner, deine Musik bleibt bei dir." },
+  { id: "taxforge", art: "modul", erbauer: "Timo Martin und Eli · trustdonation", reife: "beta", beschreibung: "Die Steuer-Werkstatt: sammelt Belege, prüft jeden Kontoauszug auf den Cent, fragt in klarer Sprache nach dem, was nur du weißt, und rechnet die Einnahmen-Überschuss-Rechnung. Deine Unterlagen bleiben auf deinem Rechner." },
   { id: "companion", art: "modul", erbauer: "Eli · trustdonation", reife: "beta", beschreibung: "Eine Begleitung, die die Einträge des Space liest und beim nächsten Schritt hilft." },
 ]
 

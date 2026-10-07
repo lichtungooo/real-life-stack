@@ -31,6 +31,8 @@
     "@kreis/livekit": "workspace:*",
     "@musik/core": "workspace:*",
     "@musik/ui": "workspace:*",
+    "@steuer/core": "workspace:*",
+    "@steuer/ui": "workspace:*",
     "@trustdonation/core": "workspace:*",
     "@trustdonation/ui": "workspace:*",
     "leaflet": "^1.9.4",

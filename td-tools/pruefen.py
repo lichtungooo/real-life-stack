@@ -49,6 +49,9 @@ UNSERE_PFADE = [
     "packages/musik-core",
     "packages/musik-ui",
     "apps/reference/src/views/trackforge-view.tsx",
+    "packages/steuer-core",
+    "packages/steuer-ui",
+    "apps/reference/src/views/taxforge-view.tsx",
     "apps/reference/src/module-register.tsx",
     "apps/reference/src/views/profil-view.tsx",
     "apps/reference/src/views/companion-view.tsx"

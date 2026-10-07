@@ -35,6 +35,9 @@ COPY packages/kreis-livekit/package.json packages/kreis-livekit/
 # TrackForge (DEFINITION Teil 15): Kern und Fläche.
 COPY packages/musik-core/package.json packages/musik-core/
 COPY packages/musik-ui/package.json packages/musik-ui/
+# TaxForge (DEFINITION Teil 16): Kern und Fläche.
+COPY packages/steuer-core/package.json packages/steuer-core/
+COPY packages/steuer-ui/package.json packages/steuer-ui/
 COPY apps/reference/package.json apps/reference/
 RUN pnpm install --frozen-lockfile --filter reference...
 

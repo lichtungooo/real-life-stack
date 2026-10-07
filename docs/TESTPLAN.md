@@ -268,6 +268,22 @@ Ohne Erwartung, mit offenen Augen:
 - Wo steht ein Wort, das jemand von außen nicht versteht?
 - Wo sieht es nach Baustelle aus?
 
+### F9. TaxForge (DEFINITION Teil 16, Stufe 1)
+
+*Prüft sich selbst (`e2e-td/taxforge.spec.ts`, der Dienst nachgebildet). Was bleibt: mit laufendem `python -m taxforge` (in `werkstatt/taxforge`) den Verein für 2025 durchgehen, auf dem Handy ansehen.*
+
+| Handlung | Erwartung |
+|---|---|
+| Space bearbeiten, **Erweiterungen**, Reiter **Module**, Beta, **TaxForge** dazunehmen | Oben steht der Reiter „TaxForge“. |
+| Den Reiter öffnen, ohne laufenden Dienst | „TaxForge läuft auf deinem Rechner“, zwei Schritte zum Start, **Noch einmal verbinden**. |
+| Mit laufendem Dienst, ohne Mandant | „Für wen machen wir die Steuer?“ mit Name, Konto, Ordner der Auszüge, Ablage. |
+| Mit Mandant | Oben Mandant, Jahr, **Der Weg** · **Die Buchungen**. Der Weg zeigt die fünf Schritte, der aktuelle hervorgehoben. |
+| Eine offene Buchung | „Frage 1 von n“, die Frage in einem Satz mit Betrag und Gegenüber, „Warum wir fragen“, Knöpfe je Kategorie, neutrale getrennt, „Bei allen Buchungen mit … genauso“. |
+| Eine Kategorie antippen | Die nächste Frage; nach der letzten die Summen (Einnahmen, Ausgaben, Ergebnis, Bestand am Ende) und der Ausfüllzettel je Bereich. |
+| Ein Auszug fehlt oder geht nicht auf | Der Weg hält bei „Sichten“ und nennt die Stelle. Gerechnet wird erst, wenn jeder Cent stimmt. |
+| **Die Buchungen** | Filter Alle · Offen · Einnahmen · Ausgaben · Neutral mit Zahlen; die Tabelle ist die einzige Scrollfläche. |
+| Eine Zeile antippen | Rechts (am Handy Vollbild) der Inspektor mit Verwendungszweck, Auszug, Grund der Zuordnung; Kategorie ändern und speichern. |
+
 ---
 
 ## Ein Fund wird so notiert

@@ -72,6 +72,21 @@ describe("Die Schicht trustdonation", () => {
   })
 
   /**
+   * TaxForge (DEFINITION 16.1, Name von Timo am 07.10.2026): randlos, nicht von selbst an,
+   * ohne `presents` (in der ersten Fassung keine Sicht auf Items), mit Fläche.
+   */
+  it("bringt TaxForge mit: randlos, nicht von selbst an, ohne presents, mit Fläche", () => {
+    const steuer = getModules().find((m) => m.id === "taxforge")
+    expect(steuer, "das Modul taxforge fehlt im Register").toBeTruthy()
+    expect(steuer?.label).toBe("TaxForge")
+    expect(steuer?.enabledByDefault ?? false).toBe(false)
+    expect(steuer?.fill).toBe("bleed")
+    expect(steuer?.presents ?? []).toEqual([])
+    expect(steuer?.view).toBeTruthy()
+    expect(defaultModuleIds()).not.toContain("taxforge")
+  })
+
+  /**
    * ⚠ Das Profil ist eine Komponente, kein Modul.
    *
    * Timo am 20.09.2026: *"Es sollte nicht oben in diesem Header-Bereich
