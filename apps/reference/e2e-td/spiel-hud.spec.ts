@@ -63,7 +63,6 @@ test.describe("F3. Das HUD", () => {
     await expect(holz).toBeVisible()
     await fenster.getByRole("button", { name: /^Körper: / }).click()
     await expect(fenster.getByRole("complementary")).toContainText("Stufe 4 beginnt bei")
-    await page.screenshot({ path: process.env.TD_BILD ?? "test-results/welt-tag.png" })
 
     await fenster.getByRole("tab", { name: "Quest-Log" }).click()
     await expect(fenster.getByRole("button", { name: new RegExp(titel) })).toBeVisible()

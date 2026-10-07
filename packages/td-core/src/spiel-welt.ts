@@ -216,10 +216,13 @@ type SpielstandEingabe = Parameters<typeof spielstand>[0]
  */
 export function kaskadeSeit(a: SpielstandEingabe, gesehen: ReadonlySet<string>): { kaskade: Kaskade; neu: QuestEintrag[]; nachher: Spielstand } | null {
   const nachher = spielstand(a)
-  const neu = nachher.quests.filter((q) => q.stand === "bestaetigt" && q.wertung && !gesehen.has(q.quest.id))
+  // Eine Quest zählt für einen Menschen einmal (spielstand); hier ebenso, die erste Teilnahme in der Reihenfolge der Eingabe (Kimi, 07.10.2026).
+  const je = new Map<string, QuestEintrag>()
+  for (const q of nachher.quests) if (q.stand === "bestaetigt" && q.wertung && !gesehen.has(q.quest.id) && !je.has(q.quest.id)) je.set(q.quest.id, q)
+  const neu = [...je.values()]
   if (!neu.length) return null
-  const ohne = new Set(neu.map((q) => q.teilnahme.id))
-  const vorher = spielstand({ ...a, teilnahmen: a.teilnahmen.filter((t) => !ohne.has(t.id)) })
+  // Vorher: ohne jede eigene Teilnahme an den neuen Quests, sonst zählte eine zweite Teilnahme die Quest schon vorher.
+  const vorher = spielstand({ ...a, teilnahmen: a.teilnahmen.filter((t) => !(t.person === a.person && je.has(t.quest))) })
   // Ohne Paket rechnet `spielstand` mit dem Macher-Paket; dasselbe gilt hier.
   return { kaskade: kaskade(a.paket ?? SPIELPAKET_MACHER, vorher, nachher), neu, nachher }
 }

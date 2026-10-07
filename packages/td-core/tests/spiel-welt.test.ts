@@ -119,6 +119,13 @@ describe("Kaskade, Gefährten, Stimme", () => {
     expect(kaskadeSeit(eingabe, new Set(["q1", "q2"]))).toBeNull()
   })
 
+  it("zwei bestätigte Teilnahmen an derselben Quest erscheinen einmal, wie sie zählen (Kimi, 07.10.2026)", () => {
+    const doppelt = { ...eingabe, teilnahmen: [...teilnahmen, teilnahmeAus("t1b", { quest: "q1", person: "mira", stand: "gemeldet", rolle: "allein" })!], bestaetigungen: [...bestaetigungen, b("t1b", "jonas")] }
+    const k = kaskadeSeit(doppelt, new Set(["q2"]))!
+    expect(k.neu.map((q) => q.teilnahme.id)).toEqual(["t1"])
+    expect(k.kaskade.gesamt.plus).toBe(k.neu[0].wertung!.xp)
+  })
+
   it("Gefährten: wer bestätigt hat, die meisten gemeinsamen Taten zuerst, nie man selbst", () => {
     expect(gefaehrten(eingabe)).toEqual([
       { id: "anna", taten: 2, zuletzt: "Löten im Repair-Café" },
