@@ -14,23 +14,26 @@ export default function SpielHudDaten() {
   const { data: mitglieder } = useMembers(space?.id ?? null)
   const { stand, gefaehrten, eingabe, ich, eigeneErfolge, eigeneItems } = useMeinSpielstand()
   // Was der Mensch schon gesehen hat (14.14, Regel 2): der Browser merkt es sich je Space und Mensch.
+  // Beim ersten Besuch nur der Zeitpunkt: Alles, was davor begann, gilt als gesehen, sonst flösse das
+  // ganze Leben auf einmal. Weil die Teilnahme ihre Zeit trägt, ist egal, wann die Daten eintreffen
+  // (Kimi, 07.10.2026: eine Menge aus noch leeren Daten wäre gespeichert worden).
   const schluessel = ich && space ? `td:spiel-gesehen:${space.id}:${ich.id}` : null
-  const [gesehen, setGesehen] = useState<Set<string> | null>(null)
+  const [gemerkt, setGemerkt] = useState<Gesehen | null>(null)
   useEffect(() => {
-    if (!schluessel) { setGesehen(null); return }
-    const gemerkt = gesehenLesen(schluessel)
-    // Beim ersten Mal gilt alles schon Bestätigte als gesehen; sonst flösse das ganze Leben auf einmal.
-    const anfang = gemerkt ?? bestaetigteIds(stand)
-    if (!gemerkt) gesehenSchreiben(schluessel, anfang)
-    setGesehen(anfang)
-  }, [schluessel]) // eslint-disable-line react-hooks/exhaustive-deps
+    if (!schluessel) { setGemerkt(null); return }
+    const da = gesehenLesen(schluessel)
+    const anfang = da ?? { ab: new Date().toISOString(), ids: new Set<string>() }
+    if (!da) gesehenSchreiben(schluessel, anfang)
+    setGemerkt(anfang)
+  }, [schluessel])
+  const gesehen = useMemo(() => (gemerkt ? gesehenIn(stand, gemerkt) : null), [stand, gemerkt])
   const kaskade = useMemo(() => (gesehen && ich ? kaskadeSeit(eingabe, gesehen) : null), [eingabe, gesehen, ich])
   const onGesehen = useCallback(() => {
-    if (!schluessel || !kaskade) return
-    const neu = new Set([...(gesehen ?? []), ...kaskade.neu.map((q) => q.quest.id)])
+    if (!schluessel || !kaskade || !gemerkt) return
+    const neu = { ab: gemerkt.ab, ids: new Set([...gemerkt.ids, ...kaskade.neu.map((q) => q.quest.id)]) }
     gesehenSchreiben(schluessel, neu)
-    setGesehen(neu)
-  }, [schluessel, kaskade, gesehen])
+    setGemerkt(neu)
+  }, [schluessel, kaskade, gemerkt])
   const naechste = useMemo(() => naechsteQuests(stand, ich?.id), [stand, ich])
   // Namen aus den Mitgliedern des Space; die Beispielwelt bestätigt als „Beispielwelt“.
   const mitNamen = useMemo(() => gefaehrten.map((g) => ({
@@ -55,21 +58,36 @@ export default function SpielHudDaten() {
   )
 }
 
-function bestaetigteIds(stand: Spielstand): Set<string> {
-  return new Set(stand.quests.filter((q) => q.stand === "bestaetigt").map((q) => q.quest.id))
+/** Was gesehen ist: der Zeitpunkt des ersten Besuchs und die Quests, deren Kaskade gezeigt wurde. */
+export interface Gesehen {
+  ab: string
+  ids: Set<string>
 }
 
-function gesehenLesen(schluessel: string): Set<string> | null {
+/** Gesehen sind die gemerkten Quests und jede bestätigte, deren Teilnahme vor dem ersten Besuch begann. */
+export function gesehenIn(stand: Spielstand, g: Gesehen): Set<string> {
+  const aus = new Set(g.ids)
+  for (const q of stand.quests) if (q.stand === "bestaetigt" && (q.teilnahme.zeit ?? "") < g.ab) aus.add(q.quest.id)
+  return aus
+}
+
+function gesehenLesen(schluessel: string): Gesehen | null {
   try {
     const roh = localStorage.getItem(schluessel)
     if (roh === null) return null
-    const liste = JSON.parse(roh)
-    return Array.isArray(liste) ? new Set(liste.filter((x): x is string => typeof x === "string")) : null
+    const d = JSON.parse(roh) as unknown
+    const liste = (x: unknown) => new Set(Array.isArray(x) ? x.filter((y): y is string => typeof y === "string") : [])
+    if (Array.isArray(d)) return { ab: "", ids: liste(d) }
+    if (d && typeof d === "object") {
+      const o = d as { ab?: unknown; ids?: unknown }
+      return { ab: typeof o.ab === "string" ? o.ab : "", ids: liste(o.ids) }
+    }
+    return null
   } catch {
     return null
   }
 }
 
-function gesehenSchreiben(schluessel: string, ids: Set<string>): void {
-  try { localStorage.setItem(schluessel, JSON.stringify([...ids])) } catch { /* ohne Speicher zeigt die Welt die Kaskade bis zum Neuladen */ }
+function gesehenSchreiben(schluessel: string, g: Gesehen): void {
+  try { localStorage.setItem(schluessel, JSON.stringify({ ab: g.ab, ids: [...g.ids] })) } catch { /* ohne Speicher zeigt die Welt die Kaskade bis zum Neuladen */ }
 }

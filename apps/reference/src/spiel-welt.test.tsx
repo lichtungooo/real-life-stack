@@ -9,6 +9,7 @@ import { createRoot, type Root } from "react-dom/client"
 import { afterEach, describe, expect, it } from "vitest"
 import { kaskadeSeit, questAus, SPIELPAKET_MACHER, spielstand, teilnahmeAus } from "@trustdonation/core"
 import { SpielHud, SpielWelt, verfolgteQuest } from "@trustdonation/ui/spiel-hud"
+import { gesehenIn } from "./views/spiel-hud-daten"
 
 ;(globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -129,5 +130,20 @@ describe("Der Raum „Ich“", () => {
     expect(tafel().textContent).toContain(`+${k.kaskade.gesamt.plus.toLocaleString("de-DE")} XP für dein Leben`)
     act(() => knopf("Weiter").click())
     expect(gesehen).toBe(1)
+  })
+
+  it("gesehen ist, was vor dem ersten Besuch begann, egal wann die Daten eintreffen (Kimi, 07.10.2026)", () => {
+    const quests = ["alt", "neu"].map((id) => questAus(id, { title: id, taetigkeit: "qigong@1", stunden: 1 })!)
+    const teilnahmen = [
+      { ...teilnahmeAus("t1", { quest: "alt", person: "mira", stand: "gemeldet", rolle: "allein" })!, zeit: "2026-10-01T10:00:00Z" },
+      { ...teilnahmeAus("t2", { quest: "neu", person: "mira", stand: "gemeldet", rolle: "allein" })!, zeit: "2026-10-07T12:00:00Z" },
+    ]
+    const bestaetigungen = ["t1", "t2"].map((subjectId) => ({ subjectId, issuerId: "anna", trustLevel: "signed-attested" as const }))
+    const stand = spielstand({ person: "mira", quests, teilnahmen, bestaetigungen })
+    const erster = { ab: "2026-10-07T08:00:00Z", ids: new Set<string>() }
+    expect([...gesehenIn(stand, erster)]).toEqual(["alt"])
+    expect([...gesehenIn(stand, { ...erster, ids: new Set(["neu"]) })].sort()).toEqual(["alt", "neu"])
+    // Noch keine Daten: nichts gilt als gesehen, und nichts Falsches wird gemerkt.
+    expect([...gesehenIn(spielstand({ person: "mira", quests: [], teilnahmen: [], bestaetigungen: [] }), erster)]).toEqual([])
   })
 })
