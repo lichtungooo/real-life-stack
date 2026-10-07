@@ -59,12 +59,21 @@ def _dekodieren(s: str | None) -> str:
                    for t, c in decode_header(s))
 
 
+def mail_datum(kopf: str | None) -> str:
+    """Das Datum einer Mail als JJJJ-MM-TT, leer wenn es fehlt oder unlesbar ist. Eine kaputte Mail hält den Lauf nie auf."""
+    try:
+        d = parsedate_to_datetime(kopf or "")
+    except (TypeError, ValueError, IndexError):
+        return ""
+    return d.strftime("%Y-%m-%d") if d else ""
+
+
 def postfach(zugang: dict, absender: list[str], jahr: str, ziel: Path) -> dict:
     """PDF-Anhänge eines Jahres von den genannten Absendern. Liest nur (readonly), speichert Kopien."""
     gmail = "gmail" in zugang["host"]
     m = imaplib.IMAP4_SSL(zugang["host"], 993, ssl_context=ssl.create_default_context())
     m.login(zugang["user"], zugang["pass"])
-    neu, schon = [], 0
+    neu, schon, hinweise = [], 0, []
     try:
         ordner = ['"[Google Mail]/Alle Nachrichten"'] if gmail else ['"INBOX"']
         for box in ordner:
@@ -75,7 +84,10 @@ def postfach(zugang: dict, absender: list[str], jahr: str, ziel: Path) -> dict:
                 for nr in d[0].split():
                     _, roh = m.fetch(nr, "(RFC822)")
                     msg = email.message_from_bytes(roh[0][1])
-                    datum = parsedate_to_datetime(msg["Date"]).strftime("%Y-%m-%d")
+                    datum = mail_datum(msg.get("Date"))
+                    if not datum:
+                        hinweise.append(f"Mail {nr.decode()} von {wer}: ohne lesbares Datum, ausgelassen.")
+                        continue
                     for teil in msg.walk():
                         name = _dekodieren(teil.get_filename())
                         if not name.lower().endswith(".pdf"):
@@ -90,7 +102,7 @@ def postfach(zugang: dict, absender: list[str], jahr: str, ziel: Path) -> dict:
                         neu.append(str(datei))
     finally:
         m.logout()
-    return {"quelle": f"postfach:{zugang['user']}", "neu": neu, "schon_da": schon}
+    return {"quelle": f"postfach:{zugang['user']}", "neu": neu, "schon_da": schon, "hinweise": hinweise}
 
 
 def zugaenge_laden(pfad: str) -> dict[str, dict]:

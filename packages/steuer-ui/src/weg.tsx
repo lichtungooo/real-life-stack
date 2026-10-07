@@ -182,24 +182,42 @@ export function FrageKarte({ t, frage, onZurueck, onWeiter }: {
   )
 }
 
-function Rechnen({ t }: { t: TaxForgeSteuerung }) {
+/**
+ * Rechnen und als Datei ablegen, an einer Stelle für „Rechnen“ und „Erklären“ (Kimi Runde 1, Befund 3):
+ * Erfolg nennt die Datei, jeder Fehlschlag steht sichtbar da, nie lautlos.
+ */
+function Ablegen({ t, haupt, children }: { t: TaxForgeSteuerung; haupt?: boolean; children: React.ReactNode }) {
   const [laedt, setLaedt] = useState(false)
-  const [datei, setDatei] = useState("")
+  const [meldung, setMeldung] = useState<{ ok: boolean; text: string } | null>(null)
+  const los = async () => {
+    setLaedt(true); setMeldung(null)
+    try {
+      const r = await t.rechnenUndAblegen()
+      if (!r.gerechnet) setMeldung({ ok: false, text: `Nicht gerechnet: ${(r.grund ?? []).join(" · ") || "Grund unbekannt"}` })
+      else if (!r.datei) setMeldung({ ok: false, text: "Gerechnet, aber nicht abgelegt: Für diesen Mandanten ist kein Ablageordner eingestellt." })
+      else setMeldung({ ok: true, text: `Abgelegt: ${r.datei}` })
+    } catch (e) {
+      setMeldung({ ok: false, text: `Nicht abgelegt: ${e instanceof Error ? e.message : String(e)}` })
+    } finally { setLaedt(false) }
+  }
+  return (
+    <>
+      {haupt ? <Hauptknopf laedt={laedt} onClick={los}>{children}</Hauptknopf> : <Knopf laedt={laedt} onClick={los}>{children}</Knopf>}
+      {meldung && <p role={meldung.ok ? "status" : "alert"} className={`text-sm ${meldung.ok ? "text-muted-foreground" : "text-red-600"}`}>{meldung.text}</p>}
+    </>
+  )
+}
+
+function Rechnen({ t }: { t: TaxForgeSteuerung }) {
   return (
     <Karte icon={<FileText className="size-5 text-primary" aria-hidden />} titel={`Rechnung ${t.s.jahr}`} satz={t.stand.satz}>
-      <Hauptknopf laedt={laedt} onClick={async () => {
-        setLaedt(true)
-        try { setDatei((await t.rechnenUndAblegen()).datei ?? "") } finally { setLaedt(false) }
-      }}>{t.stand.knopf}</Hauptknopf>
-      {datei && <p className="text-sm text-muted-foreground" role="status">Abgelegt: {datei}</p>}
+      <Ablegen t={t} haupt>{t.stand.knopf}</Ablegen>
     </Karte>
   )
 }
 
 function Erklaeren({ t }: { t: TaxForgeSteuerung }) {
   const z = t.s.zettel
-  const [laedt, setLaedt] = useState(false)
-  const [datei, setDatei] = useState("")
   return (
     <Karte icon={<FileText className="size-5 text-primary" aria-hidden />} titel="Ausfüllzettel" satz={t.stand.satz}>
       {z?.bereiche && (
@@ -223,11 +241,7 @@ function Erklaeren({ t }: { t: TaxForgeSteuerung }) {
         </details>
       )}
       {z?.hinweis && <p className="text-xs text-muted-foreground">{z.hinweis}</p>}
-      <Knopf laedt={laedt} onClick={async () => {
-        setLaedt(true)
-        try { setDatei((await t.rechnenUndAblegen()).datei ?? "") } finally { setLaedt(false) }
-      }}>Rechnung als Datei ablegen</Knopf>
-      {datei && <p className="text-sm text-muted-foreground" role="status">Abgelegt: {datei}</p>}
+      <Ablegen t={t}>Rechnung als Datei ablegen</Ablegen>
     </Karte>
   )
 }

@@ -34,7 +34,7 @@ const ZEILEN = [
 ]
 const FRAGE = { id: "b", datum: "2025-04-08", betrag: "-71.67", frage: "Am 08.04.2025 ging hinaus: 71,67 € (Gerichtskasse X1). Wozu gehört das?", grund: "Keine Regel und keine frühere Antwort passt zu dieser Buchung.", vorschlaege: ["it_hosting", "privat"] }
 
-function nachgebildet(o: { offen?: boolean } = {}) {
+function nachgebildet(o: { offen?: boolean; scheitert?: string[] } = {}) {
   const aufrufe: { name: string; angaben: Record<string, unknown> }[] = []
   const holen = vi.fn(async (url: string, init?: RequestInit) => {
     const json = (b: unknown) => new Response(JSON.stringify(b), { status: 200, headers: { "Content-Type": "application/json" } })
@@ -42,6 +42,7 @@ function nachgebildet(o: { offen?: boolean } = {}) {
     const name = url.split("/werkzeug/")[1]
     const angaben = init?.body ? JSON.parse(String(init.body)) : {}
     aufrufe.push({ name, angaben })
+    if (o.scheitert?.includes(name) && (name !== "rechnen" || angaben.schreiben)) return new Response("Ablage nicht beschreibbar", { status: 500 })
     const offen = o.offen !== false
     switch (name) {
       case "zustand": return json({ name: "TaxForge", version: "0.1.0", mandanten: ["verein"], kategorien: KATEGORIEN, schritte: [] })
@@ -109,6 +110,25 @@ describe("TaxForge", () => {
     expect(ort.textContent).toContain("-109,16 €")
     expect(ort.textContent).toContain("Ideeller Bereich")
     expect(ort.querySelector('[aria-current="step"]')?.textContent).toContain("Erklären")
+  })
+
+  it("zeigt ein gescheitertes Speichern im Inspektor sichtbar (Kimi Runde 1, Befund 2)", async () => {
+    const { dienst } = nachgebildet({ scheitert: ["antworten"] })
+    const ort = await zeigen(dienst)
+    await act(async () => { knopf(ort, "Die Buchungen").click() })
+    await ruhe()
+    await act(async () => { (ort.querySelector("tbody tr") as HTMLElement).click() })
+    await act(async () => { knopf(ort, "Zuordnung speichern").click() })
+    await ruhe()
+    expect(ort.querySelector('aside [role="alert"]')?.textContent).toContain("Nicht gespeichert")
+  })
+
+  it("zeigt ein gescheitertes Ablegen der Rechnung sichtbar (Kimi Runde 1, Befund 3)", async () => {
+    const { dienst } = nachgebildet({ offen: false, scheitert: ["rechnen"] })
+    const ort = await zeigen(dienst)
+    await act(async () => { knopf(ort, "Rechnung als Datei ablegen").click() })
+    await ruhe()
+    expect(ort.querySelector('[role="alert"]')?.textContent).toContain("Nicht abgelegt")
   })
 
   it("filtert die Buchungen und öffnet den Inspektor mit dem Grund", async () => {

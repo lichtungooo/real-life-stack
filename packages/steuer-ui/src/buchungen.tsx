@@ -58,6 +58,7 @@ function Inspektor({ t, zeile, onZu }: { t: TaxForgeSteuerung; zeile: Zeile; onZ
   const [kategorie, setKategorie] = useState(zeile.kategorie)
   const [text, setText] = useState(zeile.beschreibung)
   const [laedt, setLaedt] = useState(false)
+  const [meldung, setMeldung] = useState<{ ok: boolean; text: string } | null>(null)
   return (
     <aside aria-label="Buchung" className="fixed inset-0 z-20 flex flex-col overflow-auto bg-background p-4 md:static md:inset-auto md:w-[420px] md:shrink-0 md:border-l">
       <div className="flex items-center justify-between">
@@ -84,9 +85,18 @@ function Inspektor({ t, zeile, onZu }: { t: TaxForgeSteuerung; zeile: Zeile; onZ
           <input value={text} onChange={(e) => setText(e.target.value)} className="h-9 w-full rounded-lg border bg-background px-3" />
         </label>
         <Knopf laedt={laedt} disabled={!kategorie} onClick={async () => {
-          setLaedt(true)
-          try { await t.antworten(zeile.id, kategorie, { text, notiz: "im Inspektor geändert" }) } finally { setLaedt(false) }
+          setLaedt(true); setMeldung(null)
+          try {
+            await t.antworten(zeile.id, kategorie, { text, notiz: "im Inspektor geändert" })
+            setMeldung({ ok: true, text: "Gespeichert." })
+          } catch (e) {
+            // Ein Fehlschlag bleibt sichtbar; die Zuordnung sieht nie gespeichert aus, wenn sie es nicht ist.
+            setMeldung({ ok: false, text: `Nicht gespeichert: ${e instanceof Error ? e.message : String(e)}` })
+          } finally { setLaedt(false) }
         }}>Zuordnung speichern</Knopf>
+        {meldung && (
+          <p role={meldung.ok ? "status" : "alert"} className={`text-sm ${meldung.ok ? "text-muted-foreground" : "text-red-600"}`}>{meldung.text}</p>
+        )}
       </div>
     </aside>
   )

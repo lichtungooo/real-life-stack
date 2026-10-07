@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
+from datetime import date
 from decimal import Decimal
 from pathlib import Path
 from typing import Any, Callable, Optional
@@ -23,7 +24,11 @@ from .zuordnen import fragen as fragen_mod, zuordnen as zuordnen_mod
 
 VERSION = "0.1.0"
 PORT = int(os.environ.get("TAXFORGE_PORT", "8766"))
-HERKUNFT = ["https://trustdonation.org", "http://localhost:5174", "http://127.0.0.1:5174"]
+# Seiten, die den Dienst ansprechen dürfen: die Instanz und die Entwicklung (Vite 5173, Playwright 5175).
+# Weitere über TAXFORGE_HERKUNFT, durch Komma getrennt.
+HERKUNFT = ["https://trustdonation.org", "https://blinddate.wir.ooo", "http://localhost:5173", "http://127.0.0.1:5173",
+            "http://localhost:5175", "http://127.0.0.1:5175",
+            *[h.strip() for h in os.environ.get("TAXFORGE_HERKUNFT", "").split(",") if h.strip()]]
 
 
 @dataclass(frozen=True)
@@ -67,6 +72,16 @@ def _auszuege(m: Mandant, jahr: str) -> tuple[list[auszuege.Auszug], list[auszue
 def _buchungen(m: Mandant, jahr: str) -> list[auszuege.Buchung]:
     eigen, _ = _auszuege(m, jahr)
     return [b for a in eigen for b in a.buchungen if b.datum.startswith(jahr)]
+
+
+def faellige_monate(jahr: str, heute: date | None = None) -> list[str]:
+    """Monate, für die schon ein Auszug da sein kann: im laufenden Jahr bis zum Vormonat, künftige Jahre keine."""
+    heute = heute or date.today()
+    j = int(jahr)
+    if j > heute.year:
+        return []
+    bis = 12 if j < heute.year else heute.month - 1
+    return [f"{i:02d}" for i in range(1, bis + 1)]
 
 
 def _kette_bruch(eigen: list[auszuege.Auszug]) -> list[str]:
@@ -117,8 +132,8 @@ def bestand(mandant: str, jahr: str) -> dict:
     zu = zuordnen_mod(_buchungen(m, jahr), m)
     return {"mandant": m.id, "jahr": jahr, "auszuege": len(eigen),
             "monate_mit_buchungen": monate,
-            "monate_ohne_auszug": [f"{i:02d}" for i in range(1, 13)
-                                   if not any(a.anfang_datum <= f"{jahr}-{i:02d}-28" and a.ende_datum >= f"{jahr}-{i:02d}-01"
+            "monate_ohne_auszug": [m for m in faellige_monate(jahr)
+                                   if not any(a.anfang_datum <= f"{jahr}-{m}-28" and a.ende_datum >= f"{jahr}-{m}-01"
                                               for a in eigen)],
             "kette": _kette_bruch(eigen) or "geht auf den Cent auf",
             "fremde_auszuege": [f"{a.datei} (Konto {a.kontonummer})" for a in fremd],
@@ -181,16 +196,22 @@ def sammeln(mandant: str, jahr: str) -> dict:
     m = Mandant.laden(mandant)
     ziel = Path(m.belege or m.ablage)
     bericht = []
+    def versuchen(quelle: str, arbeit):
+        try:
+            bericht.append(arbeit())
+        except Exception as e:  # eine Quelle, die scheitert, hält die anderen nicht auf
+            bericht.append({"quelle": quelle, "fehler": str(e)})
+
     for q in m.quellen:
         if q.get("art") == "opencollective":
-            bericht.append(sammeln_mod.opencollective(q["slug"], jahr, Path(m.ablage)))
+            versuchen(f"opencollective:{q.get('slug')}", lambda q=q: sammeln_mod.opencollective(q["slug"], jahr, Path(m.ablage)))
         else:
             bericht.append({"quelle": q.get("art", "?"), "hinweis": "Diese Quelle kennt die Werkstatt noch nicht."})
     if m.postfaecher and m.absender and m.zugaenge:
         zugaenge = sammeln_mod.zugaenge_laden(m.zugaenge)
         for name in m.postfaecher:
             if name in zugaenge:
-                bericht.append(sammeln_mod.postfach(zugaenge[name], m.absender, jahr, ziel))
+                versuchen(f"postfach:{name}", lambda name=name: sammeln_mod.postfach(zugaenge[name], m.absender, jahr, ziel))
             else:
                 bericht.append({"quelle": f"postfach:{name}", "hinweis": "Kein Zugang in der Zugangsdatei."})
     return {"mandant": m.id, "jahr": jahr, "bericht": bericht}

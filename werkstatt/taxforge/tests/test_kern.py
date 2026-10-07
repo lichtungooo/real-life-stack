@@ -134,3 +134,44 @@ def test_ordner_liest_jeden_auszug_einmal(tmp_path, monkeypatch):
     (tmp_path / "notiz.txt").write_text("x")
     monkeypatch.setattr(auszuege, "lesen", lambda p: p.name)
     assert auszuege.ordner_lesen(tmp_path) == ["a.PDF", "b.pdf"]
+
+
+def test_faellige_monate_nur_vergangene():
+    """Kimi Runde 1, Befund 5: künftige Monate fehlen nie."""
+    from datetime import date
+    from taxforge.werkstatt import faellige_monate
+    heute = date(2026, 10, 7)
+    assert faellige_monate("2025", heute) == [f"{i:02d}" for i in range(1, 13)]
+    assert faellige_monate("2026", heute) == [f"{i:02d}" for i in range(1, 10)]
+    assert faellige_monate("2027", heute) == []
+
+
+def test_mail_ohne_datum_haelt_nichts_auf():
+    """Kimi Runde 1, Befund 4: fehlender oder kaputter Datumskopf ergibt leer, nie eine Ausnahme."""
+    from taxforge.sammeln import mail_datum
+    assert mail_datum(None) == ""
+    assert mail_datum("kein Datum") == ""
+    assert mail_datum("Mon, 20 Oct 2025 10:00:00 +0200") == "2025-10-20"
+
+
+def test_herkunft_kennt_die_entwicklung():
+    """Kimi Runde 1, Befund 1: die Fläche läuft lokal auf 5173 (Vite) und 5175 (Playwright)."""
+    from taxforge.werkstatt import HERKUNFT
+    for h in ("https://trustdonation.org", "http://localhost:5173", "http://localhost:5175"):
+        assert h in HERKUNFT
+
+
+def test_scheiternde_quelle_haelt_die_anderen_nicht_auf(tmp_path, monkeypatch):
+    monkeypatch.setenv("TAXFORGE_KONFIG", str(tmp_path))
+    from taxforge import sammeln as s, werkstatt
+    Mandant(id="m", name="M", ablage=str(tmp_path),
+            quellen=[{"art": "opencollective", "slug": "a"}, {"art": "opencollective", "slug": "b"}]).speichern()
+
+    def oc(slug, jahr, ziel):
+        if slug == "a":
+            raise RuntimeError("Netz weg")
+        return {"quelle": f"opencollective:{slug}", "buchungen": 1}
+    monkeypatch.setattr(s, "opencollective", oc)
+    b = werkstatt.sammeln("m", "2025")["bericht"]
+    assert b[0] == {"quelle": "opencollective:a", "fehler": "Netz weg"}
+    assert b[1]["buchungen"] == 1
