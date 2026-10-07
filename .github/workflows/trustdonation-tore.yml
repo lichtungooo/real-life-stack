@@ -4,13 +4,14 @@
 # dritten Woche aus. Darum prueft das hier ohne Zutun.
 #
 # Laeuft nur auf unserem Branch. Antons master beruehrt es nicht.
+# trustdonation im oeffentlichen Fork, main in der privaten Real Life Forge.
 name: trustdonation Tore
 
 on:
   push:
-    branches: [trustdonation]
+    branches: [trustdonation, main]
   pull_request:
-    branches: [trustdonation]
+    branches: [trustdonation, main]
   workflow_dispatch:
 
 jobs:
