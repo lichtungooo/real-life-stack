@@ -219,14 +219,14 @@ export function SpielWelt({ stand, paketName, bereiche, person, netz = false, ka
       const n = proKnoten.get(ort.id) ?? 0
       if (n >= 3) continue
       proKnoten.set(ort.id, n + 1)
-      // Seitlich neben dem Knoten, außerhalb seiner Trefferfläche (r + 14) und seiner Blätter, abwechselnd links und rechts;
-      // nach außen läge der Gefährte im Nebel, nach unten auf dem Namen des Bereichs (Prüfung vom 07.10.2026).
+      // Waagrecht neben dem Knoten, leicht darüber: Unter ihm steht sein Name, außen liegt der Nebel (Prüfung vom 07.10.2026).
+      // Der Abstand folgt der Trefferfläche des Knotens (max(26, r + 14)) plus der eigenen (20) und etwas Luft.
       const r = ort.zustand === "gelebt" ? 7 + Math.min(14, ort.stand.stufe * 1.4) : 6
-      const radius = abstand(ort)
-      const seitlich = r + 38 + Math.floor(n / 2) * 24
-      const winkel = ort.winkel + (n % 2 ? -1 : 1) * (seitlich / radius) * (180 / Math.PI)
-      const [x, y] = punkt(winkel, radius - (ort.ebene === 2 ? 12 : 0))
-      aus.push({ g, x, y })
+      const [kx, ky] = punkt(ort.winkel, abstand(ort))
+      const aussen = kx >= 0 ? 1 : -1
+      const seite = n % 2 ? -aussen : aussen
+      const versatz = Math.max(26, r + 14) + 20 + 8 + Math.floor(n / 2) * 30
+      aus.push({ g, x: kx + seite * versatz, y: ky - 6 })
     }
     return aus
   }, [gefaehrten, anordnung, paket, netz]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -438,7 +438,9 @@ export function SpielWelt({ stand, paketName, bereiche, person, netz = false, ka
 }
 
 /** Die Tafel neben der Welt: was gewählt ist, mit Zahl und Rechenweg (Regel „jede Zahl erklärt sich“). */
-function Tafel({ stand, wahl, stimme, person, fokusName, haut, erfolge, gefaehrten }: { stand: Spielstand; wahl: Wahl; stimme: string; person?: SpielPerson | null; fokusName: string | null; haut: Haut; erfolge: readonly string[]; gefaehrten: readonly WeltGefaehrte[] }) {
+function Tafel({ stand, wahl: gewaehlt, stimme, person, fokusName, haut, erfolge, gefaehrten }: { stand: Spielstand; wahl: Wahl; stimme: string; person?: SpielPerson | null; fokusName: string | null; haut: Haut; erfolge: readonly string[]; gefaehrten: readonly WeltGefaehrte[] }) {
+  // Ist ein gewählter Gefährte nicht mehr da (neue Daten), zeigt die Tafel das Ich statt nichts.
+  const wahl = gewaehlt?.art === "gefaehrte" && !gefaehrten.some((x) => x.id === gewaehlt.id) ? null : gewaehlt
   const leben = stand.leben.gesamt
   let inhalt: ReactNode
   if (wahl?.art === "attribut") {
