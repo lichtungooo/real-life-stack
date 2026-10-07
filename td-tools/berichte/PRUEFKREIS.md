@@ -79,3 +79,4 @@ steht in der Spalte Lehre (von Claude nachgetragen).
 | 2026-10-07-102541-7532 | 2 | proto-102 | 12 | 0 | 0 | 258 s | [kimi-2026-10-07-102541-7532-runde2.md](kimi-2026-10-07-102541-7532-runde2.md) | |
 | 2026-10-07-105539-9580 | 1 | proto-103 | 6 | 1 | 0 | 393 s | [kimi-2026-10-07-105539-9580-runde1.md](kimi-2026-10-07-105539-9580-runde1.md) | |
 | 2026-10-07-110519-4564 | 2 | proto-103 | 6 | 0 | 0 | 223 s | [kimi-2026-10-07-110519-4564-runde2.md](kimi-2026-10-07-110519-4564-runde2.md) | |
+| 2026-10-07-115900 | – | 8a360621 | – | – | – | – | ohne Kimi ausgeliefert | Kimi-Kontingent leer (5-Stunden-Fenster); eigener Prüfer zwei Runden: 3 mittel und 5 klein, behoben; Runde 2 ein mittlerer, behoben. Timo: ausliefern, Kimi prüft nach |
