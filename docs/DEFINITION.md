@@ -1935,7 +1935,7 @@ Ein **Mandant** ist, wofür die Erklärung entsteht: ein Verein, ein Mensch, ein
 
 ### 16.5 Der Werkstatt-Dienst
 
-Ein eigener Dienst auf dem Rechner, `http://127.0.0.1:8766`, nur von diesem Rechner erreichbar, eigenes Repo `lichtungooo/taxforge` (Python, aus den Skripten vom 07.10. herausgelöst). Dieselben Werkzeuge stehen als **MCP-Server** bereit, damit ein Agent die Werkstatt führt.
+Ein eigener Dienst auf dem Rechner, `http://127.0.0.1:8766`, nur von diesem Rechner erreichbar (Python, aus den Skripten vom 07.10. herausgelöst). Er liegt **im Stack selbst**, unter `werkstatt/taxforge/`: TaxForge ist ein Modul des Stacks und bekommt kein eigenes Repo (Timo am 07.10.2026: *"Hier ist es ja einfach wirklich nur ein Modul im Stack."*). Dieselben Werkzeuge stehen als **MCP-Server** bereit, damit ein Agent die Werkstatt führt.
 
 | Werkzeug | Schritt | Was | Schreibt |
 |---|---|---|---|
@@ -1998,7 +1998,7 @@ Die Werkstatt bietet der KI ihre Werkzeuge an (13.11): `bestand`, `zuordnen`, `f
 
 ### 16.11 Reihenfolge
 
-1. Repo `taxforge`: Werkzeug-Register, Schnittstelle, MCP, Tests mit den echten Zahlen vom 07.10. (2025: Einnahmen 534,22 €, Ausgaben 643,38 €, Ergebnis −109,16 €; 2026 bis Juni: neutral 26,28 €).
+1. `werkstatt/taxforge/` im Stack: Werkzeug-Register, Schnittstelle, MCP, Tests mit den echten Zahlen vom 07.10. (2025: Einnahmen 534,22 €, Ausgaben 643,38 €, Ergebnis −109,16 €; 2026 bis Juni: neutral 26,28 €).
 2. `steuer-core` und `steuer-ui`: der Weg, die Buchungen, KI-Angebot, Registerzeile, Durchgang.
 3. Installer und Download wie TrackForge.
 
