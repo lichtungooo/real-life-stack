@@ -8,7 +8,7 @@
 // Weg, Tagebuch, Ich in der Mitte, Netz, Gefährten. Gerechnet wird in td-core;
 // hier wird nur gezeigt.
 
-import { useRef, useState, type ReactNode } from "react"
+import { useMemo, useRef, useState, type ReactNode } from "react"
 import { BookOpen, ChevronUp, Compass, Network, Sprout, Users, X } from "lucide-react"
 import { Dialog, DialogContent, DialogTitle } from "@real-life-stack/toolkit"
 import { WELT_ATTRIBUTE, questLog, rechenweg, type Bereich, type Erfolg, type Item, type Kaskade, type Quest, type QuestEintrag, type Spielstand } from "@trustdonation/core"
@@ -85,7 +85,7 @@ export function SpielFenster(p: SpielHudProps & { offen: boolean; onOffen: (an: 
   const { stand, paketName, bereiche, person, offen, onOffen, raum, onRaum } = p
   const leben = stand.leben.gesamt
   const zurQuest = (id: string) => { onOffen(false); p.zurQuest?.(id) }
-  const erreicht = questLog(stand, p.eigeneErfolge).erfolge.filter((e) => e.erreicht).map((e) => e.erfolg.name)
+  const erreicht = useMemo(() => questLog(stand, p.eigeneErfolge).erfolge.filter((e) => e.erreicht).map((e) => e.erfolg.name), [stand, p.eigeneErfolge])
   return (
     <Dialog open={offen} onOpenChange={onOffen}>
       <DialogContent showCloseButton={false} aria-describedby={undefined}

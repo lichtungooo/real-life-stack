@@ -272,8 +272,14 @@ export function gefaehrten(a: {
   const bereichVon = (quests: ReadonlySet<string>): string | null => {
     const gewicht = new Map<string, number>()
     for (const id of quests) {
-      const t = taetigkeitAus(questJe.get(id)?.taetigkeit, a.eigene)
-      for (const [b, anteil] of Object.entries(t?.bereiche[paket.id] ?? {})) gewicht.set(b, (gewicht.get(b) ?? 0) + anteil)
+      const q = questJe.get(id)
+      const t = taetigkeitAus(q?.taetigkeit, a.eigene)
+      // Wie spielstand: nur Quests mit Wertung (Tätigkeit und Stunden) und nur Bereiche, die das Paket kennt.
+      if (!t || !q?.stunden) continue
+      for (const [b, anteil] of Object.entries(t.bereiche[paket.id] ?? {})) {
+        if (!Number.isFinite(anteil) || anteil <= 0 || !bereichsKette(paket, b).length) continue
+        gewicht.set(b, (gewicht.get(b) ?? 0) + anteil)
+      }
     }
     let best: string | null = null
     for (const [b, w] of gewicht) if (best === null || w > (gewicht.get(best) ?? 0)) best = b

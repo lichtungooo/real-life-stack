@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 import {
   gefaehrten, kaskade, kaskadeSeit, STUFEN_GRENZEN, stimme, stufenwort, WELT_ATTRIBUTE, WELT_RADIUS, weltAnordnung, weltAttribut, weltZurueck,
 } from "../src/spiel-welt"
+import { taetigkeitAus } from "../src/taetigkeiten"
 import { LEBENS_ATTRIBUTE, questAus, SPIELPAKET_MACHER, spielstand, stufeAus, teilnahmeAus, type Bestaetigung, type Spielpaket } from "../src/spiel"
 
 describe("Formen, Plätze, Farben, Wörter", () => {
@@ -142,6 +143,18 @@ describe("Kaskade, Gefährten, Stimme", () => {
     const s = spielstand({ ...eingabe, teilnahmen: mitZeit })
     expect(s.quests.map((q) => q.quest.id)).toEqual(["q2", "q1"])
     expect(gefaehrten({ ...eingabe, teilnahmen: mitZeit })[0]).toMatchObject({ id: "anna", taten: 2, zuletzt: "Hochbeet für die Grundschule" })
+  })
+
+  it("ein Bereich, den das Paket nicht kennt, gewinnt nie den Platz eines Gefährten (Prüfung vom 07.10.2026)", () => {
+    const eigen = { ...taetigkeitAus("hochbeet-bauen@1")!, id: "eigen", bereiche: { macher: { unbekannt: 1, holz: 0.2 } } }
+    const q = questAus("qe", { title: "Eigenes", taetigkeit: "eigen@1", stunden: 2 })!
+    const t = teilnahmeAus("te", { quest: "qe", person: "mira", stand: "gemeldet", rolle: "allein" })!
+    const g = gefaehrten({ person: "mira", quests: [q], teilnahmen: [t], bestaetigungen: [b("te", "anna")], eigene: [eigen] })
+    expect(g[0].bereich).toBe("holz")
+    // Ohne Stunden keine Wertung, also auch kein Bereich; die Tat zählt trotzdem als gemeinsame.
+    const ohne = questAus("qo", { title: "Ohne Stunden", taetigkeit: "hochbeet-bauen@1" })!
+    const to = teilnahmeAus("to", { quest: "qo", person: "mira", stand: "gemeldet", rolle: "allein" })!
+    expect(gefaehrten({ person: "mira", quests: [ohne], teilnahmen: [to], bestaetigungen: [b("to", "anna")] })[0]).toMatchObject({ taten: 1, bereich: null })
   })
 
   it("die Stimme nennt das stärkste Attribut und die jüngsten Taten", () => {

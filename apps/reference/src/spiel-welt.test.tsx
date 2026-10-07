@@ -164,5 +164,9 @@ describe("Der Raum „Ich“", () => {
     expect(knoepfe().some((l) => l.startsWith("Ohne Bereich"))).toBe(false)
     klicken("Anna Berg")
     expect(document.querySelector("aside")?.textContent).toContain("Zuletzt: Hochbeet für die Grundschule")
+    // Ein leerer Name steht als „Jemand“ da, nie leer.
+    act(() => w.render(<SpielWelt stand={stand} paketName="Macher" bereiche={SPIELPAKET_MACHER.bereiche}
+      gefaehrten={[{ id: "leer", name: "  ", taten: 2, zuletzt: "x", bereich: "holz" }]} />))
+    expect(knoepfe()).toContain("Jemand, 2 gemeinsame Taten")
   })
 })

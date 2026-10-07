@@ -112,7 +112,13 @@ export interface WeltGefaehrte {
 }
 
 /** Was in der Tafel steht: ein Attribut, ein Bereich, ein Gefährte oder das Ich. */
-type Wahl = { art: "attribut"; id: string } | { art: "bereich"; knoten: WeltKnoten } | { art: "gefaehrte"; g: WeltGefaehrte } | null
+type Wahl = { art: "attribut"; id: string } | { art: "bereich"; knoten: WeltKnoten } | { art: "gefaehrte"; id: string } | null
+
+/** Der Vorname zum Beschriften; ohne Namen „Jemand“. */
+function kurzname(name: string): string {
+  const t = name.trim()
+  return t.split(/\s+/)[0] || "Jemand"
+}
 
 export interface SpielWeltProps {
   stand: Spielstand
@@ -213,7 +219,13 @@ export function SpielWelt({ stand, paketName, bereiche, person, netz = false, ka
       const n = proKnoten.get(ort.id) ?? 0
       if (n >= 3) continue
       proKnoten.set(ort.id, n + 1)
-      const [x, y] = punkt(ort.winkel + (n - 1) * 9, abstand(ort) + 30 + (n % 2) * 8)
+      // Seitlich neben dem Knoten, außerhalb seiner Trefferfläche (r + 14) und seiner Blätter, abwechselnd links und rechts;
+      // nach außen läge der Gefährte im Nebel, nach unten auf dem Namen des Bereichs (Prüfung vom 07.10.2026).
+      const r = ort.zustand === "gelebt" ? 7 + Math.min(14, ort.stand.stufe * 1.4) : 6
+      const radius = abstand(ort)
+      const seitlich = r + 38 + Math.floor(n / 2) * 24
+      const winkel = ort.winkel + (n % 2 ? -1 : 1) * (seitlich / radius) * (180 / Math.PI)
+      const [x, y] = punkt(winkel, radius - (ort.ebene === 2 ? 12 : 0))
       aus.push({ g, x, y })
     }
     return aus
@@ -324,17 +336,17 @@ export function SpielWelt({ stand, paketName, bereiche, person, netz = false, ka
 
           {/* Die Gefährten: Vögel an den Zweigen am Tag, kleine Sterne in der Nacht */}
           {gefaehrtenBild.map(({ g: ge, x, y }) => {
-            const gewaehlt = wahl?.art === "gefaehrte" && wahl.g.id === ge.id
+            const gewaehlt = wahl?.art === "gefaehrte" && wahl.id === ge.id
             return (
-              <g key={`g-${ge.id}`} role="button" tabIndex={0} aria-label={`${ge.name}, ${ge.taten === 1 ? "eine gemeinsame Tat" : `${ge.taten} gemeinsame Taten`}`}
-                onClick={() => setWahl({ art: "gefaehrte", g: ge })} onKeyDown={taste(() => setWahl({ art: "gefaehrte", g: ge }))}
+              <g key={`g-${ge.id}`} role="button" tabIndex={0} aria-label={`${ge.name.trim() || "Jemand"}, ${ge.taten === 1 ? "eine gemeinsame Tat" : `${ge.taten} gemeinsame Taten`}`}
+                onClick={() => setWahl({ art: "gefaehrte", id: ge.id })} onKeyDown={taste(() => setWahl({ art: "gefaehrte", id: ge.id }))}
                 className="cursor-pointer outline-none [&:focus-visible>circle.fokus]:opacity-100">
                 <circle cx={x} cy={y} r={20} fill="transparent" />
                 <circle className="fokus" cx={x} cy={y} r={15} fill="none" stroke={g.tinte} strokeWidth={1.5} opacity={gewaehlt ? 0.8 : 0} />
                 {haut === "tag"
                   ? <path d={`M${x - 9},${y} Q${x - 4.5},${y - 7} ${x},${y} Q${x + 4.5},${y - 7} ${x + 9},${y}`} fill="none" stroke={g.tinte} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />
                   : <g><circle cx={x} cy={y} r={7} fill="#F3EBDD" opacity={0.3} filter={`url(#${glanzId})`} /><circle cx={x} cy={y} r={2.8} fill="#F3EBDD" /></g>}
-                <text x={x} y={y + 14} textAnchor="middle" fontSize={schrift * 0.72} fill={g.leise} stroke={g.grund} strokeWidth={schrift * 0.25} paintOrder="stroke">{ge.name.split(/\s+/)[0]}</text>
+                <text x={x} y={y - 11} textAnchor="middle" fontSize={schrift * 0.72} fill={g.leise} stroke={g.grund} strokeWidth={schrift * 0.25} paintOrder="stroke">{kurzname(ge.name)}</text>
               </g>
             )
           })}
@@ -420,13 +432,13 @@ export function SpielWelt({ stand, paketName, bereiche, person, netz = false, ka
       {zeigtKaskade && kaskade
         ? <KaskadenTafel kaskade={kaskade.kaskade} neu={kaskade.neu} schritte={schritte} schritt={schritt} haut={haut}
             onAlles={() => setSchritt(schritte.length)} onFertig={() => onGesehen?.()} />
-        : <Tafel stand={stand} wahl={wahl} stimme={stimme} person={person} fokusName={anordnung.mitte?.name ?? null} haut={haut} erfolge={erfolge} />}
+        : <Tafel stand={stand} wahl={wahl} stimme={stimme} person={person} fokusName={anordnung.mitte?.name ?? null} haut={haut} erfolge={erfolge} gefaehrten={gefaehrten} />}
     </div>
   )
 }
 
 /** Die Tafel neben der Welt: was gewählt ist, mit Zahl und Rechenweg (Regel „jede Zahl erklärt sich“). */
-function Tafel({ stand, wahl, stimme, person, fokusName, haut, erfolge }: { stand: Spielstand; wahl: Wahl; stimme: string; person?: SpielPerson | null; fokusName: string | null; haut: Haut; erfolge: readonly string[] }) {
+function Tafel({ stand, wahl, stimme, person, fokusName, haut, erfolge, gefaehrten }: { stand: Spielstand; wahl: Wahl; stimme: string; person?: SpielPerson | null; fokusName: string | null; haut: Haut; erfolge: readonly string[]; gefaehrten: readonly WeltGefaehrte[] }) {
   const leben = stand.leben.gesamt
   let inhalt: ReactNode
   if (wahl?.art === "attribut") {
@@ -443,11 +455,12 @@ function Tafel({ stand, wahl, stimme, person, fokusName, haut, erfolge }: { stan
       </>
     )
   } else if (wahl?.art === "gefaehrte") {
-    const ge = wahl.g
-    inhalt = (
+    // Aus der aktuellen Liste: Treffen die Namen später ein, zeigt die Tafel sie (Prüfung vom 07.10.2026).
+    const ge = gefaehrten.find((x) => x.id === wahl.id)
+    inhalt = ge && (
       <>
-        <p className="text-lg font-semibold">{ge.name}</p>
-        <p className="text-sm">{ge.taten === 1 ? "Eine gemeinsame Tat" : `${ge.taten} gemeinsame Taten`}, bestätigt von {ge.name.split(/\s+/)[0]}.</p>
+        <p className="text-lg font-semibold">{ge.name.trim() || "Jemand"}</p>
+        <p className="text-sm">{ge.taten === 1 ? "Eine gemeinsame Tat" : `${ge.taten} gemeinsame Taten`}, von {ge.name.trim() || "jemandem"} bestätigt.</p>
         <p className="text-sm text-muted-foreground">Zuletzt: {ge.zuletzt}</p>
       </>
     )
@@ -463,7 +476,11 @@ function Tafel({ stand, wahl, stimme, person, fokusName, haut, erfolge }: { stan
         <p className="text-sm">Stufe <strong>{leben.stufe}</strong> im Leben, {zahl(leben.xp)} XP.</p>
         <p className="text-sm text-muted-foreground">Noch {zahl(xpFuerStufe(leben.stufe + 1) - leben.xp)} XP bis Stufe {leben.stufe + 1}.</p>
         {stimme && <p className="rounded-2xl bg-muted/50 px-4 py-3 text-sm italic">„{stimme}“</p>}
-        {erfolge.length > 0 && <p className="text-sm">Dein Band trägt {erfolge.length === 1 ? "ein Zeichen" : `${erfolge.length} Zeichen`}: {erfolge.join(", ")}.</p>}
+        {erfolge.length > 0 && (
+          <p className="text-sm">
+            {erfolge.length > BAND_HOECHSTENS ? `Dein Band zeigt ${BAND_HOECHSTENS} von ${erfolge.length} Zeichen` : `Dein Band trägt ${erfolge.length === 1 ? "ein Zeichen" : `${erfolge.length} Zeichen`}`}: {erfolge.join(", ")}.
+          </p>
+        )}
         <p className="text-sm text-muted-foreground">Tippe auf ein Blatt oder einen Stern, um zu sehen, woraus es wächst.</p>
       </>
     )
@@ -579,9 +596,11 @@ function blaetter(stufe: number, r: number, winkel: number) {
   })
 }
 
+const BAND_HOECHSTENS = 12
+
 /** Das Band: je erreichtem Erfolg ein gesticktes Zeichen unten am Kranz, höchstens zwölf. */
 function band(anzahl: number, haut: Haut) {
-  const n = Math.min(12, anzahl)
+  const n = Math.min(BAND_HOECHSTENS, anzahl)
   if (!n) return null
   const g = WELT_GRUND[haut]
   return Array.from({ length: n }, (_, i) => {

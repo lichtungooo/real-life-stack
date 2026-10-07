@@ -38,7 +38,7 @@ export default function SpielHudDaten() {
   // Namen aus den Mitgliedern des Space; die Beispielwelt bestätigt als „Beispielwelt“.
   const mitNamen = useMemo(() => gefaehrten.map((g) => ({
     ...g,
-    name: g.id === "beispielwelt" ? "Beispielwelt" : mitglieder?.find((m) => m.id === g.id)?.displayName ?? "Ein Mensch aus deinem Netz",
+    name: g.id === "beispielwelt" ? "Beispielwelt" : mitglieder?.find((m) => m.id === g.id)?.displayName?.trim() || "Jemand aus deinem Netz",
   })), [gefaehrten, mitglieder])
   return (
     <SpielHud
