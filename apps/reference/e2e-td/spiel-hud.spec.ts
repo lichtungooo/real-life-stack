@@ -55,7 +55,17 @@ test.describe("F3. Das HUD", () => {
     await expect(hud).toBeVisible({ timeout: 10_000 })
     await hud.click()
     const fenster = page.getByRole("dialog")
-    await expect(fenster.getByText("Stufe 4 im Leben")).toBeVisible()
+    await expect(fenster.getByRole("heading", { name: "Stufe 4 im Leben" })).toBeVisible()
+    // Der Raum „Ich“ (14.14) öffnet zuerst: die Welt mit den sechs Attributen und den Bereichen.
+    await expect(fenster.getByRole("button", { name: /^Körper: \S+, Stufe 3,/ })).toBeVisible()
+    // Holz trägt die Hälfte: 300 XP, Stufe 3 beginnt erst bei 304.
+    const holz = fenster.getByRole("button", { name: /^Holz, Stufe 2, 300 XP/ })
+    await expect(holz).toBeVisible()
+    await fenster.getByRole("button", { name: /^Körper: / }).click()
+    await expect(fenster.getByRole("complementary")).toContainText("Stufe 4 beginnt bei")
+    await page.screenshot({ path: process.env.TD_BILD ?? "test-results/welt-tag.png" })
+
+    await fenster.getByRole("tab", { name: "Quest-Log" }).click()
     await expect(fenster.getByRole("button", { name: new RegExp(titel) })).toBeVisible()
     // Erfolge (14.9): erreicht oben, offen darunter mit Weg.
     const erster = fenster.getByRole("listitem").filter({ hasText: "Erster Schritt" })
@@ -64,10 +74,7 @@ test.describe("F3. Das HUD", () => {
     // Ein offener Erfolg zeigt schon, welches Item er bringt (14.11).
     await expect(fenster.getByRole("listitem").filter({ hasText: "Bogenschütze" }).getByText("Goldener Bogen")).toBeVisible()
 
-    await fenster.getByRole("tab", { name: "Skilltree" }).click()
-    // Holz trägt die Hälfte: 300 XP, Stufe 3 beginnt erst bei 304.
-    await expect(fenster.getByRole("progressbar", { name: /^Holz: Stufe 2/ })).toBeVisible()
-    await fenster.getByRole("tab", { name: "Charakter" }).click()
+    await fenster.getByRole("tab", { name: "Erfolge" }).click()
     await expect(fenster.getByRole("progressbar", { name: /^Körper: Stufe 3/ })).toBeVisible()
     await expect(fenster.getByRole("region", { name: "Abzeichen" }).getByText("Erster Schritt")).toBeVisible()
     await expect(fenster.getByRole("region", { name: "Items" }).getByText("Items bringen Erfolge und abgeschlossene Reihen.")).toBeVisible()

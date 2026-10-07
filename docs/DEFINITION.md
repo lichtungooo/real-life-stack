@@ -1741,6 +1741,8 @@ Heute zeigt das Spiel seine Rechnung als Listen mit Balken (HUD, großes Fenster
 
 **Freigegeben:** Timo, 2026-10-07
 
+**Schritte 1 und 2 gebaut am 07.10.2026:** td-core `spiel-welt.ts` (`WELT_ATTRIBUTE`, `WELT_GRUND`, `WELT_RADIUS` mit Kranz, `stufenwort`, `weltAnordnung`, `weltZurueck`, `kaskade`, `kaskadeSeit`, `gefaehrten`, `stimme`); td-ui `spiel-welt.tsx` (`SpielWelt` mit `FormZeichen`, Tafel, zwei Häuten nach der Klasse `dark`), im großen Fenster als erster Reiter „Ich“; Skilltree und Attribute gehen darin auf, Abzeichen und Items stehen unter „Erfolge“. Die Plätze: Seele oben links, Bewusstsein oben, Geist oben rechts, Körper unten rechts, Soziales unten, Gemeinschaft unten links. Tests: `td-core/tests/spiel-welt.test.ts`, `apps/reference/src/spiel-welt.test.tsx`, Durchgang F3.
+
 ---
 
 ## Teil 15: Die Musik-Werkstatt (Track-Forge als Modul)

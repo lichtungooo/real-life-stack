@@ -7,15 +7,20 @@
 // Bausteine aus `spiel-bausteine.tsx`, dieselben wie auf dem Gamification Dashboard.
 
 import { useRef, useState } from "react"
-import { ScrollText, Sparkles, TreeDeciduous, UserRound, X } from "lucide-react"
+import { Award, ScrollText, Sparkles, Sprout, X } from "lucide-react"
 import { Dialog, DialogContent, DialogTitle } from "@real-life-stack/toolkit"
 import type { Bereich, Erfolg, Item, Spielstand } from "@trustdonation/core"
-import { Balken, CharakterBaustein, QuestLogBaustein, SkilltreeBaustein, type SpielPerson } from "./spiel-bausteine"
+import { Balken, CharakterBaustein, QuestLogBaustein, type SpielPerson } from "./spiel-bausteine"
+import { SpielWelt } from "./spiel-welt"
 
+export { SpielWelt }
+
+// Der Raum „Ich“ (DEFINITION 14.14) zeigt Leben und Bereiche als Welt; Skilltree
+// und Attribute gehen darin auf. Abzeichen und Items bleiben unter „Erfolge“.
 const REITER = [
+  { id: "ich", titel: "Ich", icon: Sprout },
   { id: "log", titel: "Quest-Log", icon: ScrollText },
-  { id: "baum", titel: "Skilltree", icon: TreeDeciduous },
-  { id: "charakter", titel: "Charakter", icon: UserRound },
+  { id: "charakter", titel: "Erfolge", icon: Award },
 ] as const
 type ReiterId = (typeof REITER)[number]["id"]
 
@@ -39,28 +44,30 @@ export interface SpielHudProps {
 
 /** Das große Fenster mit drei Reitern; Wischen nach links und rechts wechselt sie. */
 export function SpielFenster({ stand, paketName, bereiche, zurQuest, person, eigeneErfolge, eigeneItems, offen, onOffen }: SpielHudProps & { offen: boolean; onOffen: (an: boolean) => void }) {
-  const [reiter, setReiter] = useState<ReiterId>("log")
+  const [reiter, setReiter] = useState<ReiterId>("ich")
   const start = useRef<{ x: number; y: number } | null>(null)
   const index = REITER.findIndex((r) => r.id === reiter)
   const wechseln = (schritt: number) => setReiter(REITER[(index + schritt + REITER.length) % REITER.length].id)
   return (
     <Dialog open={offen} onOpenChange={onOffen}>
       <DialogContent showCloseButton={false} aria-describedby={undefined}
-        className="flex h-[85dvh] w-[96vw] max-w-2xl flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl"
+        className="flex h-[92dvh] w-[96vw] max-w-5xl flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl"
         onPointerDown={(e) => { start.current = { x: e.clientX, y: e.clientY } }}
         onPointerUp={(e) => {
           const s = start.current
           start.current = null
           if (!s) return
           const dx = e.clientX - s.x
-          if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(e.clientY - s.y)) wechseln(dx < 0 ? 1 : -1)
+          // In der Welt gehört Wischen dem Bild; dort wechselt man über die Reiter.
+          if (reiter !== "ich" && Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(e.clientY - s.y)) wechseln(dx < 0 ? 1 : -1)
         }}>
-        <header className="flex items-center gap-3 bg-gradient-to-br from-amber-900 via-amber-700 to-orange-500 px-5 py-4 text-white">
+        {/* Papier am Tag, Nacht im Dunkeln: der Kopf gehört zur Welt (14.14). */}
+        <header className="flex items-center gap-3 border-b border-[#E4D9C2] bg-[#F7F2E6] px-5 py-4 text-[#2B3326] dark:border-white/10 dark:bg-[#101A2E] dark:text-[#F3EBDD]">
           <div className="min-w-0 flex-1">
             <DialogTitle className="text-lg font-bold">Stufe {stand.leben.gesamt.stufe} im Leben</DialogTitle>
-            <p className="text-xs text-white/80">{stand.leben.gesamt.xp.toLocaleString("de-DE")} XP · {stand.leben.gesamt.stufeBreite - stand.leben.gesamt.inStufe} bis zur nächsten Stufe</p>
+            <p className="text-xs opacity-75">{stand.leben.gesamt.xp.toLocaleString("de-DE")} XP · {stand.leben.gesamt.stufeBreite - stand.leben.gesamt.inStufe} bis zur nächsten Stufe</p>
           </div>
-          <button type="button" onClick={() => onOffen(false)} aria-label="Schließen" className="rounded-full bg-black/25 p-2 hover:bg-black/40"><X className="h-5 w-5" /></button>
+          <button type="button" onClick={() => onOffen(false)} aria-label="Schließen" className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10"><X className="h-5 w-5" /></button>
         </header>
         <div role="tablist" aria-label="Spiel" className="flex gap-1 border-b px-3 py-2">
           {REITER.map((r) => (
@@ -73,7 +80,7 @@ export function SpielFenster({ stand, paketName, bereiche, zurQuest, person, eig
         {/* tabIndex: Ein scrollbarer Bereich ohne Knöpfe (Charakter, Skilltree) muss mit der Tastatur erreichbar sein (axe). */}
         <div role="tabpanel" tabIndex={0} aria-label={REITER[index].titel} className="flex-1 overflow-y-auto p-5 outline-none focus-visible:ring-2 focus-visible:ring-amber-600">
           {reiter === "log" && <QuestLogBaustein stand={stand} eigeneErfolge={eigeneErfolge} eigeneItems={eigeneItems} zurQuest={(id) => { onOffen(false); zurQuest?.(id) }} />}
-          {reiter === "baum" && <SkilltreeBaustein stand={stand} bereiche={bereiche} paketName={paketName} />}
+          {reiter === "ich" && <SpielWelt stand={stand} bereiche={bereiche} paketName={paketName} person={person} />}
           {reiter === "charakter" && <CharakterBaustein stand={stand} paketName={paketName} person={person} eigeneErfolge={eigeneErfolge} eigeneItems={eigeneItems} />}
         </div>
       </DialogContent>

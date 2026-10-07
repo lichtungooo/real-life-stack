@@ -84,7 +84,7 @@ export function stufenwort(id: string, stufe: number): string {
 // ── Die Anordnung der Bereiche, zwei Ebenen tief ───────────────────────────
 
 /** Wie weit vom Mittelpunkt die Ebenen stehen, 0 bis 1. */
-export const WELT_RADIUS = /* @__PURE__ */ Object.freeze({ ebene1: 0.58, ebene2: 0.86 })
+export const WELT_RADIUS = /* @__PURE__ */ Object.freeze({ kranz: 0.47, ebene1: 0.62, ebene2: 0.87 })
 
 export interface WeltKnoten {
   id: string
