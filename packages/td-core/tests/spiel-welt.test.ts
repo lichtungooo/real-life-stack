@@ -128,8 +128,9 @@ describe("Kaskade, Gefährten, Stimme", () => {
 
   it("Gefährten: wer bestätigt hat, die meisten gemeinsamen Taten zuerst, nie man selbst", () => {
     expect(gefaehrten(eingabe)).toEqual([
-      { id: "anna", taten: 2, zuletzt: "Löten im Repair-Café" },
-      { id: "jonas", taten: 1, zuletzt: "Hochbeet für die Grundschule" },
+      // Anna: Hochbeet (Holz und Garten je halb) und Löten (Elektro ganz): Elektro trägt am meisten.
+      { id: "anna", taten: 2, zuletzt: "Löten im Repair-Café", bereich: "elektro" },
+      { id: "jonas", taten: 1, zuletzt: "Hochbeet für die Grundschule", bereich: "holz" },
     ])
   })
 
@@ -140,7 +141,7 @@ describe("Kaskade, Gefährten, Stimme", () => {
     ]
     const s = spielstand({ ...eingabe, teilnahmen: mitZeit })
     expect(s.quests.map((q) => q.quest.id)).toEqual(["q2", "q1"])
-    expect(gefaehrten({ ...eingabe, teilnahmen: mitZeit })[0]).toEqual({ id: "anna", taten: 2, zuletzt: "Hochbeet für die Grundschule" })
+    expect(gefaehrten({ ...eingabe, teilnahmen: mitZeit })[0]).toMatchObject({ id: "anna", taten: 2, zuletzt: "Hochbeet für die Grundschule" })
   })
 
   it("die Stimme nennt das stärkste Attribut und die jüngsten Taten", () => {

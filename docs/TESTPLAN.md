@@ -167,6 +167,8 @@ Jede Zeile ist eine Handlung mit einer Erwartung. Was abweicht, kommt in die Fun
 | Die Kapsel unten mittig (seit 14.14 statt des HUD) | Links der Stufenring, daneben die Quest, die du verfolgst, sonst „Heute für dich“. Antippen öffnet das Blatt **Heute für dich** mit bis zu drei Quests und den fünf Räumen; Hochziehen öffnet gleich die Welt. |
 | Eine Quest bestätigen lassen, dann auf die Kapsel schauen | Ein Punkt am Ring, „Neu: …“ und „+… XP · ansehen“. Antippen führt gleich in die Welt. |
 | Die Welt nach einer Bestätigung (14.14, Schritt 4) | Schritt für Schritt: Funken an den Bereichen, das Licht wandert über die Äste in dein Bild und von dort in die Attribute, mit Marken wie „+240“; was aus dem Nebel tritt, pulsiert. Rechts die Tafel „Neu bestätigt“ mit Rechenweg und dem, was gewachsen ist. Antippen der Welt oder „Alles zeigen“ springt ans Ende; „Weiter“ schließt. Danach zeigt die Kapsel wieder den Alltag. Mit reduzierter Bewegung steht alles sofort da. |
+| Im Raum **Ich** dein Bild antippen (14.14, Schritt 5) | Unten am Kranz ein gesticktes Zeichen je Erfolg; die Tafel sagt „Dein Band trägt … Zeichen: …“. |
+| Gefährten in der Welt | Wer deine Taten bestätigt hat, steht an dem Bereich, in dem ihr am meisten getan habt: am Tag als kleiner Vogel am Zweig, in der Nacht als Stern, mit Vornamen. Antippen zeigt die gemeinsamen Taten. |
 | Im Blatt **Ich** wählen | Das Fenster öffnet; unten die fünf Räume **Weg · Tagebuch · Ich · Netz · Gefährten**, „Ich“ in der Mitte. |
 | **Tagebuch** | Jede bestätigte Tat als Seite mit ihren XP und den Attributen, in die sie floss; Antippen der XP zeigt den Rechenweg. Darunter Abzeichen und Items. |
 | **Netz** | Dieselbe Welt ohne die sechs Attribute, die Bereiche größer; in der Mitte das Spielpaket. |

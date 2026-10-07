@@ -11,9 +11,9 @@
 import { useRef, useState, type ReactNode } from "react"
 import { BookOpen, ChevronUp, Compass, Network, Sprout, Users, X } from "lucide-react"
 import { Dialog, DialogContent, DialogTitle } from "@real-life-stack/toolkit"
-import { WELT_ATTRIBUTE, rechenweg, type Bereich, type Erfolg, type Item, type Kaskade, type Quest, type QuestEintrag, type Spielstand } from "@trustdonation/core"
+import { WELT_ATTRIBUTE, questLog, rechenweg, type Bereich, type Erfolg, type Item, type Kaskade, type Quest, type QuestEintrag, type Spielstand } from "@trustdonation/core"
 import { Abschnitt, AbzeichenUndItems, QuestLogBaustein, type SpielPerson } from "./spiel-bausteine"
-import { FormZeichen, SpielWelt } from "./spiel-welt"
+import { FormZeichen, SpielWelt, type WeltGefaehrte } from "./spiel-welt"
 
 export { SpielWelt }
 
@@ -27,13 +27,8 @@ export const RAEUME = [
 ] as const
 export type RaumId = (typeof RAEUME)[number]["id"]
 
-/** Wer meine Taten bestätigt hat, mit Namen aus der App. */
-export interface GefaehrteAnzeige {
-  id: string
-  name: string
-  taten: number
-  zuletzt: string
-}
+/** Wer meine Taten bestätigt hat, mit Namen aus der App und seinem Bereich. */
+export type GefaehrteAnzeige = WeltGefaehrte
 
 export interface SpielHudProps {
   stand: Spielstand
@@ -90,6 +85,7 @@ export function SpielFenster(p: SpielHudProps & { offen: boolean; onOffen: (an: 
   const { stand, paketName, bereiche, person, offen, onOffen, raum, onRaum } = p
   const leben = stand.leben.gesamt
   const zurQuest = (id: string) => { onOffen(false); p.zurQuest?.(id) }
+  const erreicht = questLog(stand, p.eigeneErfolge).erfolge.filter((e) => e.erreicht).map((e) => e.erfolg.name)
   return (
     <Dialog open={offen} onOpenChange={onOffen}>
       <DialogContent showCloseButton={false} aria-describedby={undefined}
@@ -106,8 +102,8 @@ export function SpielFenster(p: SpielHudProps & { offen: boolean; onOffen: (an: 
         <div role="tabpanel" tabIndex={0} aria-label={RAEUME.find((r) => r.id === raum)?.titel} className="flex-1 overflow-y-auto p-4 outline-none focus-visible:ring-2 focus-visible:ring-[#3D7A45] sm:p-5">
           {raum === "weg" && <WegRaum {...p} zurQuest={zurQuest} />}
           {raum === "tagebuch" && <TagebuchRaum stand={stand} eigeneErfolge={p.eigeneErfolge} eigeneItems={p.eigeneItems} zurQuest={zurQuest} />}
-          {raum === "ich" && <SpielWelt stand={stand} bereiche={bereiche} paketName={paketName} person={person} kaskade={p.kaskade} onGesehen={p.onGesehen} />}
-          {raum === "netz" && <SpielWelt stand={stand} bereiche={bereiche} paketName={paketName} person={person} netz />}
+          {raum === "ich" && <SpielWelt stand={stand} bereiche={bereiche} paketName={paketName} person={person} kaskade={p.kaskade} onGesehen={p.onGesehen} gefaehrten={p.gefaehrten} erfolge={erreicht} />}
+          {raum === "netz" && <SpielWelt stand={stand} bereiche={bereiche} paketName={paketName} person={person} netz gefaehrten={p.gefaehrten} />}
           {raum === "gefaehrten" && <GefaehrtenRaum gefaehrten={p.gefaehrten ?? []} />}
         </div>
         {/* Die Räume unten, unter dem Daumen; „Ich“ in der Mitte. */}

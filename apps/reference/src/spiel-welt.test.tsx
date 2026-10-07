@@ -146,4 +146,23 @@ describe("Der Raum „Ich“", () => {
     // Noch keine Daten: nichts gilt als gesehen, und nichts Falsches wird gemerkt.
     expect([...gesehenIn(spielstand({ person: "mira", quests: [], teilnahmen: [], bestaetigungen: [] }), erster)]).toEqual([])
   })
+
+  it("Gefährten stehen an ihrem Bereich, das Band trägt die Erfolge (14.14, Schritt 5)", () => {
+    const quests = [questAus("q1", { title: "Hochbeet für die Grundschule", taetigkeit: "hochbeet-bauen@1", stunden: 4 })!]
+    const teilnahmen = [teilnahmeAus("t1", { quest: "q1", person: "mira", stand: "gemeldet", rolle: "traegt" })!]
+    const stand = spielstand({ person: "mira", quests, teilnahmen, bestaetigungen: [{ subjectId: "t1", issuerId: "anna", trustLevel: "signed-attested" }] })
+    const ort = document.createElement("div")
+    document.body.appendChild(ort)
+    const w = createRoot(ort)
+    wurzeln.push(w)
+    act(() => w.render(<SpielWelt stand={stand} paketName="Macher" bereiche={SPIELPAKET_MACHER.bereiche} person={{ name: "Mira", bild: null }}
+      gefaehrten={[{ id: "anna", name: "Anna Berg", taten: 1, zuletzt: "Hochbeet für die Grundschule", bereich: "holz" }, { id: "x", name: "Ohne Bereich", taten: 1, zuletzt: "", bereich: null }]}
+      erfolge={["Erster Schritt", "Gemeinsam"]} />))
+    expect(document.querySelector("aside")?.textContent).toContain("Dein Band trägt 2 Zeichen: Erster Schritt, Gemeinsam.")
+    expect(knoepfe()).toContain("Anna Berg, eine gemeinsame Tat")
+    // Ohne Bereich steht ein Gefährte nicht in der Welt (im Raum Gefährten schon).
+    expect(knoepfe().some((l) => l.startsWith("Ohne Bereich"))).toBe(false)
+    klicken("Anna Berg")
+    expect(document.querySelector("aside")?.textContent).toContain("Zuletzt: Hochbeet für die Grundschule")
+  })
 })

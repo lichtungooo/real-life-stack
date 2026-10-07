@@ -1747,6 +1747,8 @@ Heute zeigt das Spiel seine Rechnung als Listen mit Balken (HUD, großes Fenster
 
 **Schritt 4 gebaut am 07.10.2026:** Die Kaskade. Die Bindung `spiel-hud-daten.tsx` merkt sich je Space und Mensch, welche bestätigten Quests gesehen sind (`td:spiel-gesehen:<space>:<mensch>`; beim ersten Mal gilt alles schon Bestätigte als gesehen) und rechnet mit `kaskadeSeit` aus den Eingaben des Spielstands, was neu ist. Die Kapsel zeigt „Neu“ und führt in die Welt; `SpielWelt` legt eine Schicht mit Funken, Lichtlinien (Zweig zum Ast, Ast ins Bild, Bild in die Attribute) und Marken darüber, im Takt von 650 ms, CSS-Animationen ohne Bibliothek, mit `prefers-reduced-motion` sofort am Ende. Die Tafel „Neu bestätigt“ nennt Tat, Rechenweg, Gewachsenes und Stufen. Die Teilnahme trägt seit Schritt 3 ihre Zeit (`zeit`, `nachZeit`).
 
+**Schritt 5 gebaut am 07.10.2026:** Das Band und die Gefährten in der Welt. `gefaehrten` nennt je Gefährten den Bereich, in dem ihr am meisten getan habt (Anteile der Tätigkeiten aller gemeinsamen Quests). `SpielWelt` zeigt ihn dort (am nächsten sichtbaren gelebten Oberbereich, höchstens drei je Bereich), am Tag als Vogel, in der Nacht als Stern; Antippen zeigt die gemeinsamen Taten. Das Band trägt je erreichtem Erfolg ein gesticktes Zeichen unten am Kranz (höchstens zwölf), die Tafel nennt sie. Damit ist die Reihenfolge aus 14.14 vollständig gebaut.
+
 ---
 
 ## Teil 15: Die Musik-Werkstatt (Track-Forge als Modul)

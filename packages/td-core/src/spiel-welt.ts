@@ -25,6 +25,7 @@ import {
   type StufenStand,
   type Teilnahme,
 } from "./spiel.js"
+import { taetigkeitAus, type Taetigkeit } from "./taetigkeiten.js"
 
 // ── Formen, Plätze, Farben, Wörter ─────────────────────────────────────────
 
@@ -237,6 +238,8 @@ export interface Gefaehrte {
   taten: number
   /** Die jüngste gemeinsame Tat, nach der Zeit der Teilnahmen. */
   zuletzt: string
+  /** Der Bereich, in dem ihr am meisten zusammen getan habt (nach den Anteilen der Tätigkeiten); null ohne Bereich. Dort steht der Gefährte in der Welt (14.14, Schritt 5). */
+  bereich: string | null
 }
 
 /** Wer meine Taten bestätigt hat, die meisten gemeinsamen zuerst. Niemand ist sein eigener Gefährte. */
@@ -246,7 +249,11 @@ export function gefaehrten(a: {
   teilnahmen: readonly Teilnahme[]
   bestaetigungen: readonly Bestaetigung[]
   beispielwelt?: boolean
+  paket?: Spielpaket
+  /** Eigene Tätigkeiten des Space. */
+  eigene?: readonly Taetigkeit[]
 }): Gefaehrte[] {
+  const paket = a.paket ?? SPIELPAKET_MACHER
   const questJe = new Map(a.quests.map((q) => [q.id, q]))
   const je = new Map<string, { quests: Set<string>; zuletzt: string }>()
   for (const t of nachZeit(a.teilnahmen)) {
@@ -261,7 +268,18 @@ export function gefaehrten(a: {
       je.set(b.issuerId, g)
     }
   }
-  return [...je].map(([id, g]) => ({ id, taten: g.quests.size, zuletzt: g.zuletzt })).sort((x, y) => y.taten - x.taten)
+  // Der Bereich eines Gefährten: die Anteile der Tätigkeiten aller gemeinsamen Quests, der stärkste gewinnt.
+  const bereichVon = (quests: ReadonlySet<string>): string | null => {
+    const gewicht = new Map<string, number>()
+    for (const id of quests) {
+      const t = taetigkeitAus(questJe.get(id)?.taetigkeit, a.eigene)
+      for (const [b, anteil] of Object.entries(t?.bereiche[paket.id] ?? {})) gewicht.set(b, (gewicht.get(b) ?? 0) + anteil)
+    }
+    let best: string | null = null
+    for (const [b, w] of gewicht) if (best === null || w > (gewicht.get(best) ?? 0)) best = b
+    return best
+  }
+  return [...je].map(([id, g]) => ({ id, taten: g.quests.size, zuletzt: g.zuletzt, bereich: bereichVon(g.quests) })).sort((x, y) => y.taten - x.taten)
 }
 
 /**

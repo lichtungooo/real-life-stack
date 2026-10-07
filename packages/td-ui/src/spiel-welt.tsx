@@ -14,6 +14,7 @@ import {
   WELT_ATTRIBUTE,
   WELT_GRUND,
   WELT_RADIUS,
+  bereichsKette,
   stimme as stimmeAus,
   stufenwort,
   weltAnordnung,
@@ -101,8 +102,17 @@ export function FormZeichen({ form, s, farbe, gefuellt = true, staerke = 2 }: { 
   }
 }
 
-/** Was in der Tafel steht: ein Attribut, ein Bereich oder das Ich. */
-type Wahl = { art: "attribut"; id: string } | { art: "bereich"; knoten: WeltKnoten } | null
+/** Ein Gefährte in der Welt: wer bestätigt hat, mit Namen, und der Bereich, in dem ihr am meisten getan habt. */
+export interface WeltGefaehrte {
+  id: string
+  name: string
+  taten: number
+  zuletzt: string
+  bereich?: string | null
+}
+
+/** Was in der Tafel steht: ein Attribut, ein Bereich, ein Gefährte oder das Ich. */
+type Wahl = { art: "attribut"; id: string } | { art: "bereich"; knoten: WeltKnoten } | { art: "gefaehrte"; g: WeltGefaehrte } | null
 
 export interface SpielWeltProps {
   stand: Spielstand
@@ -115,6 +125,10 @@ export interface SpielWeltProps {
   kaskade?: { kaskade: Kaskade; neu: readonly QuestEintrag[] } | null
   /** Der Mensch hat die Kaskade gesehen. */
   onGesehen?: () => void
+  /** Wer meine Taten bestätigt hat; sie stehen an ihrem Bereich (14.14, Schritt 5). */
+  gefaehrten?: readonly WeltGefaehrte[]
+  /** Die Namen der erreichten Erfolge; je einer ist ein Zeichen im Band am Kranz. */
+  erfolge?: readonly string[]
 }
 
 /** Ein Schritt der Kaskade, an seinem Ort in der Welt. */
@@ -129,7 +143,7 @@ function wenigerBewegung(): boolean {
   return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
 }
 
-export function SpielWelt({ stand, paketName, bereiche, person, netz = false, kaskade = null, onGesehen }: SpielWeltProps) {
+export function SpielWelt({ stand, paketName, bereiche, person, netz = false, kaskade = null, onGesehen, gefaehrten = [], erfolge = [] }: SpielWeltProps) {
   const haut = useHaut()
   const g = WELT_GRUND[haut]
   const [ref, breite] = useBreite<HTMLDivElement>()
@@ -187,6 +201,24 @@ export function SpielWelt({ stand, paketName, bereiche, person, netz = false, ka
     }
     return aus
   }, [kaskade, anordnung, netz, haut]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Die Gefährten an ihrem Bereich; liegt er tiefer, als die Welt zeigt, am nächsten sichtbaren Oberbereich.
+  const gefaehrtenBild = useMemo(() => {
+    const je = new Map(anordnung.knoten.map((k) => [k.id, k]))
+    const proKnoten = new Map<string, number>()
+    const aus: { g: WeltGefaehrte; x: number; y: number }[] = []
+    for (const g of gefaehrten) {
+      if (!g.bereich) continue
+      const ort = bereichsKette(paket, g.bereich).map((id) => je.get(id)).find((k) => k && k.zustand === "gelebt")
+      if (!ort) continue
+      const n = proKnoten.get(ort.id) ?? 0
+      if (n >= 3) continue
+      proKnoten.set(ort.id, n + 1)
+      const [x, y] = punkt(ort.winkel + (n - 1) * 9, abstand(ort) + 30 + (n % 2) * 8)
+      aus.push({ g, x, y })
+    }
+    return aus
+  }, [gefaehrten, anordnung, paket, netz]) // eslint-disable-line react-hooks/exhaustive-deps
+
   const [schritt, setSchritt] = useState(0)
   useEffect(() => {
     if (!zeigtKaskade) return
@@ -290,6 +322,23 @@ export function SpielWelt({ stand, paketName, bereiche, person, netz = false, ka
             )
           })}
 
+          {/* Die Gefährten: Vögel an den Zweigen am Tag, kleine Sterne in der Nacht */}
+          {gefaehrtenBild.map(({ g: ge, x, y }) => {
+            const gewaehlt = wahl?.art === "gefaehrte" && wahl.g.id === ge.id
+            return (
+              <g key={`g-${ge.id}`} role="button" tabIndex={0} aria-label={`${ge.name}, ${ge.taten === 1 ? "eine gemeinsame Tat" : `${ge.taten} gemeinsame Taten`}`}
+                onClick={() => setWahl({ art: "gefaehrte", g: ge })} onKeyDown={taste(() => setWahl({ art: "gefaehrte", g: ge }))}
+                className="cursor-pointer outline-none [&:focus-visible>circle.fokus]:opacity-100">
+                <circle cx={x} cy={y} r={20} fill="transparent" />
+                <circle className="fokus" cx={x} cy={y} r={15} fill="none" stroke={g.tinte} strokeWidth={1.5} opacity={gewaehlt ? 0.8 : 0} />
+                {haut === "tag"
+                  ? <path d={`M${x - 9},${y} Q${x - 4.5},${y - 7} ${x},${y} Q${x + 4.5},${y - 7} ${x + 9},${y}`} fill="none" stroke={g.tinte} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />
+                  : <g><circle cx={x} cy={y} r={7} fill="#F3EBDD" opacity={0.3} filter={`url(#${glanzId})`} /><circle cx={x} cy={y} r={2.8} fill="#F3EBDD" /></g>}
+                <text x={x} y={y + 14} textAnchor="middle" fontSize={schrift * 0.72} fill={g.leise} stroke={g.grund} strokeWidth={schrift * 0.25} paintOrder="stroke">{ge.name.split(/\s+/)[0]}</text>
+              </g>
+            )
+          })}
+
           {/* Die Kaskade: Funken, Linien und Marken, Schritt für Schritt */}
           {zeigtKaskade && (
             <g aria-hidden pointerEvents="none">
@@ -352,6 +401,7 @@ export function SpielWelt({ stand, paketName, bereiche, person, netz = false, ka
             : (
               <g role="button" tabIndex={0} aria-label={`Du: Stufe ${leben.gesamt.stufe} im Leben`} onClick={() => setWahl(null)} onKeyDown={taste(() => setWahl(null))} className="cursor-pointer outline-none">
                 {aura(leben.attribute, summe, haut)}
+                {band(erfolge.length, haut)}
                 <circle r={ICH - 4} fill={haut === "tag" ? "#FFFDF7" : "#18263F"} />
                 {person?.bild
                   ? <image href={person.bild} x={-(ICH - 6)} y={-(ICH - 6)} width={2 * (ICH - 6)} height={2 * (ICH - 6)} clipPath={`url(#${bildId})`} preserveAspectRatio="xMidYMid slice" />
@@ -370,13 +420,13 @@ export function SpielWelt({ stand, paketName, bereiche, person, netz = false, ka
       {zeigtKaskade && kaskade
         ? <KaskadenTafel kaskade={kaskade.kaskade} neu={kaskade.neu} schritte={schritte} schritt={schritt} haut={haut}
             onAlles={() => setSchritt(schritte.length)} onFertig={() => onGesehen?.()} />
-        : <Tafel stand={stand} wahl={wahl} stimme={stimme} person={person} fokusName={anordnung.mitte?.name ?? null} haut={haut} />}
+        : <Tafel stand={stand} wahl={wahl} stimme={stimme} person={person} fokusName={anordnung.mitte?.name ?? null} haut={haut} erfolge={erfolge} />}
     </div>
   )
 }
 
 /** Die Tafel neben der Welt: was gewählt ist, mit Zahl und Rechenweg (Regel „jede Zahl erklärt sich“). */
-function Tafel({ stand, wahl, stimme, person, fokusName, haut }: { stand: Spielstand; wahl: Wahl; stimme: string; person?: SpielPerson | null; fokusName: string | null; haut: Haut }) {
+function Tafel({ stand, wahl, stimme, person, fokusName, haut, erfolge }: { stand: Spielstand; wahl: Wahl; stimme: string; person?: SpielPerson | null; fokusName: string | null; haut: Haut; erfolge: readonly string[] }) {
   const leben = stand.leben.gesamt
   let inhalt: ReactNode
   if (wahl?.art === "attribut") {
@@ -392,6 +442,15 @@ function Tafel({ stand, wahl, stimme, person, fokusName, haut }: { stand: Spiels
         <p className="text-sm text-muted-foreground">Jede bestätigte Tat bringt {w.name} ihren Anteil: 10 × Stunden × {anteilName(w.id)}.</p>
       </>
     )
+  } else if (wahl?.art === "gefaehrte") {
+    const ge = wahl.g
+    inhalt = (
+      <>
+        <p className="text-lg font-semibold">{ge.name}</p>
+        <p className="text-sm">{ge.taten === 1 ? "Eine gemeinsame Tat" : `${ge.taten} gemeinsame Taten`}, bestätigt von {ge.name.split(/\s+/)[0]}.</p>
+        <p className="text-sm text-muted-foreground">Zuletzt: {ge.zuletzt}</p>
+      </>
+    )
   } else if (wahl?.art === "bereich") {
     const k = wahl.knoten
     inhalt = k.zustand === "gelebt"
@@ -404,6 +463,7 @@ function Tafel({ stand, wahl, stimme, person, fokusName, haut }: { stand: Spiels
         <p className="text-sm">Stufe <strong>{leben.stufe}</strong> im Leben, {zahl(leben.xp)} XP.</p>
         <p className="text-sm text-muted-foreground">Noch {zahl(xpFuerStufe(leben.stufe + 1) - leben.xp)} XP bis Stufe {leben.stufe + 1}.</p>
         {stimme && <p className="rounded-2xl bg-muted/50 px-4 py-3 text-sm italic">„{stimme}“</p>}
+        {erfolge.length > 0 && <p className="text-sm">Dein Band trägt {erfolge.length === 1 ? "ein Zeichen" : `${erfolge.length} Zeichen`}: {erfolge.join(", ")}.</p>}
         <p className="text-sm text-muted-foreground">Tippe auf ein Blatt oder einen Stern, um zu sehen, woraus es wächst.</p>
       </>
     )
@@ -516,6 +576,17 @@ function blaetter(stufe: number, r: number, winkel: number) {
     const w = winkel - 70 + (140 * (i + 0.5)) / n
     const [x, y] = punkt(w, r * 0.9)
     return <ellipse key={i} cx={x} cy={y} rx={r * 0.55} ry={r * 0.26} transform={`rotate(${w - 90} ${x} ${y})`} fill="#3D7A45" fillOpacity={0.55} stroke="#2B3326" strokeOpacity={0.35} strokeWidth={0.8} />
+  })
+}
+
+/** Das Band: je erreichtem Erfolg ein gesticktes Zeichen unten am Kranz, höchstens zwölf. */
+function band(anzahl: number, haut: Haut) {
+  const n = Math.min(12, anzahl)
+  if (!n) return null
+  const g = WELT_GRUND[haut]
+  return Array.from({ length: n }, (_, i) => {
+    const [x, y] = punkt(180 + (i - (n - 1) / 2) * 13, ICH + 4)
+    return <path key={i} d={`M${x},${y - 5.5} L${x + 4},${y} L${x},${y + 5.5} L${x - 4},${y} Z`} fill={g.tinte} stroke={haut === "tag" ? "#FFFDF7" : "#18263F"} strokeWidth={1.5} />
   })
 }
 
